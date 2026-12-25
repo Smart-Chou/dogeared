@@ -17,6 +17,11 @@
             "decision": "public-2026-12-25",
             "date": "2026-12-25",
             "summary": "公开源码导出：补齐 overlay 基线、公开清单与可运行门禁。"
+        },
+        {
+            "decision": "public-2026-12-25-readme-zh",
+            "date": "2026-12-25",
+            "summary": "补充 README_zh.md 的 T 分类，保持主题文档覆盖完整。"
         }
     ],
     "classes": {
@@ -77,6 +82,7 @@
                 ".gitignore",
                 ".env.example",
                 "README.md",
+                "README_zh.md",
                 "CONTRIBUTING.md",
                 "AGENTS.md",
                 "rules/**",
