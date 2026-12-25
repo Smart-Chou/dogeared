@@ -73,8 +73,8 @@ export const site: SiteConfig = {
     logo: "logo.webp",
     coverImage: "cover.png",
     coverImageAlt: "Dogeared Cover",
-    url: "https://your-domain.com",
-    domains: ["your-domain.com"],
+    url: "https://dogeared.marxchou.com",
+    domains: ["dogeared.marxchou.com"],
     startYear: "2024",
     beian: "",
     beianURL: "",
@@ -109,7 +109,7 @@ export const twitter: TwitterConfig = {
  */
 export const author: AuthorConfig = {
     type: "Your Name",
-    url: "https://your-domain.com",
+    url: "https://dogeared.marxchou.com",
     motto: "写下你的想法，折起这一角。",
     avatar: "logo.webp",
 };
