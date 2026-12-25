@@ -1,0 +1,47 @@
+---
+/**
+ * /design/components/qrcard/ — QrCard doc page
+ * Data: src/pages/design/_docs/data/components/qrcard.json
+ *
+ * All demos omit image: component renders dashed placeholder box (`aria-hidden` icon) when no image,
+ * Visual proof of the "no image, no img rendered" contract.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import QrCard from "~/components/UI/QrCard.astro";
+
+const doc = byComponentSlug("qrcard");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="grid"
+        caption="Two forms: icon placeholder only (no QR) / with account and description (still no QR → placeholder box)"
+    >
+        <ul style="list-style: none; margin: 0; padding: 0; display: contents;">
+            <QrCard platformName="WeChat" iconName="tabler:brand-wechat" account="demo" />
+            <QrCard
+                platformName="Alipay"
+                iconName="tabler:brand-alipay"
+                account="demo@example.com"
+                note="After scanning, note your site so I can add the link."
+            />
+        </ul>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="With href, adds external link button: target=_blank + rel=noopener noreferrer, focus ring follows G4"
+    >
+        <ul style="list-style: none; margin: 0; padding: 0;">
+            <QrCard
+                platformName="PayPal"
+                iconName="tabler:brand-paypal"
+                href="https://www.paypal.com/"
+                actionLabel="Open PayPal"
+                note="This one has no QR, so only icon placeholder and a redirect button."
+            />
+        </ul>
+    </DemoFrame>
+</ComponentDoc>

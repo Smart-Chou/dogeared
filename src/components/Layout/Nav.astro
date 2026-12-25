@@ -1,0 +1,446 @@
+---
+import { getLocale } from "~/utils/i18n";
+import { getNavItems } from "~/utils/nav";
+
+const loc = getLocale(Astro.currentLocale || "zh");
+const isEn = loc === "en";
+
+const currentPath = Astro.url.pathname;
+const navItems = getNavItems(loc, currentPath);
+---
+
+<button
+    id="nav-menu-btn"
+    class="nav-menu-btn"
+    aria-label={loc === "en" ? "Open menu" : "打开菜单"}
+    aria-expanded="false"
+    type="button"
+>
+    <span class="nav-menu-btn-icon">
+        <span class="nav-menu-btn-bar"></span>
+        <span class="nav-menu-btn-bar"></span>
+        <span class="nav-menu-btn-bar"></span>
+    </span>
+    <span class="nav-menu-btn-label">{isEn ? "Menu" : "菜单"}</span>
+</button>
+
+<nav
+    id="nav-dropdown"
+    class="nav-dropdown"
+    aria-label={loc === "en" ? "Main navigation" : "主导航"}
+    inert
+>
+    <ul class="nav-dropdown-list" role="list">
+        {
+            navItems.map(({ label, href, active }) => {
+                return (
+                    <li>
+                        <a
+                            href={href}
+                            class:list={["nav-dropdown-link", { active }]}
+                            aria-current={active ? "page" : undefined}
+                        >
+                            {label}
+                        </a>
+                    </li>
+                );
+            })
+        }
+        {
+            /* overlay entries (keyboard cheatsheet / gesture cheatsheet). The gesture entry only appears at the mobile breakpoint
+               (`.nav-dropdown-extra--gesture` in overlays.css) and is hidden on desktop.
+               `?` also opens the keyboard cheatsheet directly (src/scripts/overlay.ts). */
+        }
+        <li class="nav-dropdown-extra">
+            <button
+                type="button"
+                class="nav-dropdown-link nav-dropdown-link--utility"
+                data-ovl-open="shortcuts"
+                data-ovl-locale={loc}
+            >
+                {isEn ? "Shortcuts" : "快捷键"}
+            </button>
+        </li>
+        <li class="nav-dropdown-extra nav-dropdown-extra--gesture">
+            <button
+                type="button"
+                class="nav-dropdown-link nav-dropdown-link--utility"
+                data-ovl-open="gestures"
+                data-ovl-locale={loc}
+            >
+                {isEn ? "Gestures" : "手势"}
+            </button>
+        </li>
+    </ul>
+</nav>
+
+<script>
+    /**
+     * Nav highlight: `active` class originally computed only at build time (isActive(currentPath)),
+     * After switching to swup, navigation is not replaced, so during SPA navigation the highlight always remains on the first-screen item.
+     * Here recalc once via location.pathname and refresh on every astro:page-load.
+     * Pagination routes (/blog/1/) match by base (/blog/), consistent with build-time scope.
+     */
+    function markActiveNav(): void {
+        const path = location.pathname;
+        // Dropdown menu and header inline nav share same highlight criteria (see src/utils/nav.ts for criteria).
+        document
+            .querySelectorAll<HTMLAnchorElement>(".nav-dropdown-link, .header-nav-link")
+            .forEach((link) => {
+                const href = link.getAttribute("href") || "";
+                if (!href) return;
+                const base = href.replace(/\/\d+\/$/, "/");
+                // Same criteria as build time: single-segment links (including "/") exact match, others prefix match by base.
+                // "/" must be explicitly treated as single segment, otherwise startsWith("/") lights up every page.
+                const isSingleSegment = href === "/" || /^\/[^/]*\/$/.test(href);
+                const active =
+                    isSingleSegment && !href.startsWith("/blog/")
+                        ? path === href
+                        : path.startsWith(base);
+                link.classList.toggle("active", active);
+                if (active) link.setAttribute("aria-current", "page");
+                else link.removeAttribute("aria-current");
+            });
+    }
+
+    markActiveNav();
+    document.addEventListener("astro:page-load", markActiveNav);
+
+    let open = false;
+    const supportsInert = "inert" in HTMLElement.prototype;
+
+    const getBtn = () => document.getElementById("nav-menu-btn") as HTMLButtonElement | null;
+    const getDropdown = () => document.getElementById("nav-dropdown") as HTMLElement | null;
+
+    const setOpen = (v: boolean) => {
+        open = v;
+        const btn = getBtn();
+        const dropdown = getDropdown();
+        if (btn) {
+            btn.setAttribute("aria-expanded", String(v));
+            btn.classList.toggle("nav-menu-btn--open", v);
+        }
+        if (dropdown) {
+            /* Close uses only inert, no longer stack aria-hidden.
+             *
+             * inert itself equals "entire subtree removed from accessibility tree + focus forbidden + unclickable",
+             * while aria-hidden only handles "prevent screen reader", stacking both triggers Chrome warning:
+             *   Blocked aria-hidden on an element because its descendant retained focus
+             *  — focus remains on.nav-dropdown-link during page change (user clicked it to navigate),
+             * and this runs in astro:after-swap, so every dropdown page change logs a warning.
+             * Keeping only inert lets browser move focus away, no more "hiding focused element" issue.
+             * Old browsers without inert fall back to aria-hidden (no inert means no above warning).
+             */
+            dropdown.toggleAttribute("inert", !v);
+            if (!supportsInert) dropdown.setAttribute("aria-hidden", String(!v));
+            dropdown.classList.toggle("nav-dropdown--open", v);
+        }
+    };
+
+    document.addEventListener("click", (e) => {
+        const btn = getBtn();
+        const dropdown = getDropdown();
+        const target = e.target as Node;
+
+        if (btn && btn.contains(target)) {
+            e.stopPropagation();
+            setOpen(!open);
+            return;
+        }
+
+        if (open && dropdown && !dropdown.contains(target)) {
+            setOpen(false);
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && open) {
+            setOpen(false);
+            getBtn()?.focus();
+        }
+    });
+
+    /* Keyboard shortcut cheatsheet / gesture cheatsheet entry — see end-of-file is:inline script.
+       No import() here: script with dynamic import gets hoisted by Astro into separate file,
+       equals one extra request and 0.8KB first-screen JS per page (observed list page JS exceeds budget). */
+
+    window.addEventListener(
+        "scroll",
+        () => {
+            if (open) setOpen(false);
+        },
+        { passive: true },
+    );
+
+    // After page change, actually close menu. Previously only `open = false` here (only mutated local variable),
+    // Not calling setOpen leaves class / aria-expanded / inert all in "open" state,
+    // menu visually stays open while open is already false; next button click equals "open again",
+    // so it takes two clicks to close. Navigation bar is outside <main> and not part of replacement, so must explicitly close.
+    document.addEventListener("astro:after-swap", () => {
+        setOpen(false);
+    });
+</script>
+
+<script is:inline>
+    /* keyboard / gesture quick-access entry.
+       overlay base is lazy-loaded (0 requests / 0 init in closed state); warm-up hook from Search.astro
+       module script injection (window.__ovlSheet). This only forwards — this segment is is:inline,
+       preventing Nav's module script from becoming a standalone first-paint file (would add 0.8KB JS + 1 request per page). */
+    (function () {
+        function open(name, el) {
+            // once base is loaded, it takes over (avoid opening two panels on same click).
+            if (window.__ovlLoaded || !window.__ovlSheet) return;
+            window.__ovlSheet(name, el);
+        }
+        document.addEventListener(
+            "click",
+            function (event) {
+                var hit = event.target && event.target.closest;
+                var trigger = hit && event.target.closest("[data-ovl-open]");
+                if (!trigger) return;
+                event.preventDefault();
+                open(trigger.getAttribute("data-ovl-open") || "shortcuts", trigger);
+            },
+            true,
+        );
+        document.addEventListener(
+            "keydown",
+            function (event) {
+                if (event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey) return;
+                var target = event.target;
+                if (
+                    target &&
+                    target.closest &&
+                    target.closest("input,textarea,select,[contenteditable=true]")
+                )
+                    return;
+                event.preventDefault();
+                open("shortcuts", document.getElementById("nav-menu-btn"));
+            },
+            true,
+        );
+    })();
+</script>
+
+<style>
+    ul li {
+        margin: 0.2rem;
+    }
+
+    /* hamburger button collapses into pill capsule, same height as search trigger / tool group (--shell-control-h). */
+    .nav-menu-btn {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2, 8px);
+        height: var(--shell-control-h);
+        padding: 0 var(--space-3, 12px);
+        border: 1px solid var(--shell-border);
+        border-radius: var(--shell-radius-md);
+        background: var(--shell-sunken);
+        color: var(--shell-fg-muted);
+        font-size: var(--text-sm, 0.875rem);
+        font-weight: 500;
+        font-family: var(--font-body);
+        cursor: pointer;
+        transition:
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out),
+            border-color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        .nav-menu-btn:hover {
+            background: var(--shell-sunken-strong);
+            color: var(--shell-fg);
+        }
+    }
+
+    .nav-menu-btn[aria-expanded="true"] {
+        background: var(--shell-accent);
+        border-color: var(--shell-accent);
+        color: var(--shell-accent-fg);
+    }
+
+    .nav-menu-btn:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 2px;
+    }
+
+    .nav-menu-btn-icon {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        width: 16px;
+    }
+
+    .nav-menu-btn-bar {
+        display: block;
+        width: 16px;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        transition:
+            transform 0.3s,
+            opacity 0.3s;
+    }
+
+    .nav-menu-btn-label {
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .nav-menu-btn--open .nav-menu-btn-bar:nth-child(1) {
+        transform: translateY(5px) rotate(45deg);
+    }
+
+    .nav-menu-btn--open .nav-menu-btn-bar:nth-child(2) {
+        opacity: 0;
+    }
+
+    .nav-menu-btn--open .nav-menu-btn-bar:nth-child(3) {
+        transform: translateY(-5px) rotate(-45deg);
+    }
+
+    @media screen and (max-width: 768px) {
+        .nav-menu-btn-label {
+            display: none;
+        }
+
+        .nav-menu-btn {
+            padding: 0;
+            width: var(--shell-control-h);
+            min-width: var(--shell-control-h);
+            height: var(--shell-control-h);
+            justify-content: center;
+        }
+    }
+
+    /* ── Dropdown panel ──
+       panel hangs directly below header (top uses same header height token), contains a row of capsules:
+       default transparent, hover switches to capsule bottom, current page fills entire capsule with accent color. */
+    .nav-dropdown {
+        position: fixed;
+        top: calc(var(--notice-height, 0px) + var(--shell-header-h) + var(--space-2, 8px));
+        left: 50%;
+        transform: translateX(-50%) translateY(-6px);
+        z-index: 10;
+        width: calc(100% - 2 * var(--space-6, 24px));
+        max-width: var(--layout-content-wide, var(--content-width-max));
+        padding: var(--space-3, 12px) var(--space-4, 16px);
+        background: var(--shell-surface-translucent);
+        -webkit-backdrop-filter: blur(20px) saturate(1.3);
+        backdrop-filter: blur(20px) saturate(1.3);
+        border: 1px solid var(--shell-border);
+        border-radius: var(--shell-radius-xl);
+        box-shadow: var(--shadow-4, var(--shadow-lg));
+        opacity: 0;
+        pointer-events: none;
+        transition:
+            opacity var(--duration-base, 0.2s) var(--ease-standard, ease),
+            transform var(--duration-base, 0.2s) var(--ease-standard, ease);
+    }
+
+    .nav-dropdown--open {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        pointer-events: auto;
+    }
+
+    .nav-dropdown-list {
+        display: flex;
+        justify-content: center;
+        gap: var(--space-1, 4px);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        flex-wrap: wrap;
+    }
+
+    .nav-dropdown-link {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2, 8px);
+        padding: 6px var(--space-3, 12px);
+        border-radius: var(--shell-radius-pill);
+        font-size: var(--text-sm, 0.875rem);
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--shell-fg-muted);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+        transition:
+            color var(--duration-fast) var(--ease-out),
+            background-color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        .nav-dropdown-link:hover {
+            color: var(--shell-fg);
+            background: var(--shell-sunken-strong);
+        }
+    }
+
+    .nav-dropdown-link:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 2px;
+    }
+
+    /* current page: whole capsule filled with accent color (design spec data-active-classes = bg-primary-container). */
+    .nav-dropdown-link.active,
+    .nav-dropdown-link[aria-current="page"] {
+        color: var(--shell-accent-fg);
+        background: var(--shell-accent);
+    }
+
+    @media (hover: hover) {
+        .nav-dropdown-link.active:hover,
+        .nav-dropdown-link[aria-current="page"]:hover {
+            color: var(--shell-accent-fg);
+            background: var(--shell-accent-hover);
+        }
+    }
+
+    .nav-dropdown-link--utility {
+        color: var(--shell-fg-muted);
+        background: transparent;
+        border: 0;
+    }
+
+    @media screen and (max-width: 768px) {
+        .nav-dropdown {
+            width: calc(100% - 2 * var(--space-5, 20px));
+            border-radius: var(--shell-radius-lg);
+            padding: var(--space-2, 8px) var(--space-3, 12px);
+        }
+
+        .nav-dropdown-list {
+            gap: 2px;
+        }
+
+        .nav-dropdown-link {
+            font-size: var(--text-sm, 0.875rem);
+            padding: 6px var(--space-2, 8px);
+        }
+    }
+
+    @media screen and (max-width: 450px) {
+        .nav-dropdown {
+            width: calc(100% - 2 * var(--space-4, 16px));
+            max-height: calc(100dvh - var(--shell-header-h) - var(--space-6, 24px));
+            overflow-y: auto;
+        }
+
+        .nav-dropdown-link {
+            padding: 6px var(--space-2, 8px);
+        }
+    }
+
+    /* light mode.nav-menu-btn background --shell-sunken, --shell-fg-muted only 4.41;
+       only change header-local text color to --shell-fg. Expanded state keeps --shell-accent-fg, using:not to exclude. */
+    :global(html:not([data-theme="dark"])) .nav-menu-btn:not([aria-expanded="true"]) {
+        color: var(--shell-fg);
+    }
+</style>

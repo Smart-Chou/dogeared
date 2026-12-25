@@ -1,0 +1,22 @@
+---
+import { getLocale, contentLocaleOf, t } from "~/utils/i18n";
+import SectionPage from "~/components/Layout/SectionPage.astro";
+import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import ServicesContent from "~/components/Pages/ServicesContent.astro";
+
+const locale = getLocale(Astro.currentLocale || "zh");
+// Service content only has zh/en two copy sets: new languages fall back to Chinese via contentLocaleOf
+const contentLocale = contentLocaleOf(locale);
+---
+
+<SectionPage
+    title={t(locale, "services.title")}
+    subtitle={t(locale, "services.description")}
+    publishedTime={new Date()}
+    modifiedTime={new Date()}
+    locale={locale}
+>
+    <DynamicIcon name="tabler:tools" slot="icon" />
+
+    <ServicesContent locale={contentLocale} />
+</SectionPage>

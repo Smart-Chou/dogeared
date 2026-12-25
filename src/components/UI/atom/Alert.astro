@@ -1,0 +1,173 @@
+---
+/**
+ * Alert — DESIGN.md §5.6.11 (atom)
+ *
+ * Prompt block in main content flow. live defaults to none: prompts existing on page load should not be live regions.
+ * dismissible only renders the close button; state is managed by parent (0 bytes JS).
+ * Dependency whitelist: Icon, Button.
+ */
+import Icon from "./Icon.astro";
+import Button from "./Button.astro";
+
+type Tone = "neutral" | "success" | "warning" | "danger" | "info";
+
+interface BaseProps {
+    tone?: Tone;
+    live?: "none" | "polite" | "assertive";
+    /** Optional title (short phrase); body uses default slot. */
+    title?: string;
+    icon?: boolean;
+    class?: string;
+}
+
+interface StaticProps extends BaseProps {
+    dismissible?: false;
+    closeLabel?: string;
+}
+
+interface DismissibleProps extends BaseProps {
+    dismissible: true;
+    /** Required when dismissible: aria-label for the close button (i18n). */
+    closeLabel: string;
+}
+
+export type Props = StaticProps | DismissibleProps;
+
+const {
+    tone = "info",
+    live = "none",
+    title,
+    dismissible = false,
+    closeLabel,
+    icon = true,
+    class: className,
+} = Astro.props;
+
+if (dismissible && !closeLabel?.trim()) {
+    throw new Error("Alert: closeLabel is required when dismissible is true");
+}
+
+const role = live === "polite" ? "status" : live === "assertive" ? "alert" : undefined;
+---
+
+<div class:list={["alert", `alert--${tone}`, className]} role={role}>
+    {
+        icon && (
+            <span class="alert__icon">
+                {tone === "neutral" && <Icon name="tabler:point-filled" size="sm" />}
+                {tone === "success" && <Icon name="tabler:circle-check" size="sm" />}
+                {tone === "warning" && <Icon name="tabler:alert-triangle" size="sm" />}
+                {tone === "danger" && <Icon name="tabler:alert-triangle-filled" size="sm" />}
+                {tone === "info" && <Icon name="tabler:info-circle" size="sm" />}
+            </span>
+        )
+    }
+    <div class="alert__content">
+        {title && <p class="alert__title">{title}</p>}
+        <div class="alert__message"><slot /></div>
+        {
+            Astro.slots.has("actions") && (
+                <div class="alert__actions">
+                    <slot name="actions" />
+                </div>
+            )
+        }
+    </div>
+    {
+        dismissible && closeLabel && (
+            <span class="alert__close">
+                <Button variant="ghost" size="sm" label={closeLabel}>
+                    <Icon name="tabler:x" size="sm" />
+                </Button>
+            </span>
+        )
+    }
+</div>
+
+<style>
+    .alert {
+        box-sizing: border-box;
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-3);
+        padding: var(--space-4);
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-md);
+        font-family: var(--font-sans);
+        /*
+         * a11y fix : --color-fg-link on tone background has only 4.32:1 contrast in dark mode
+         * (success-bg #1b261f / fg-link #e05d43), which is below 4.5; §5.6.13-B does not cover this color pair.
+         * Converge link colors within Alert subtree to --color-fg-default (≥8:1 against tone background).
+         * Only modify text color; geometry and underline/stroke remain unchanged — the interactive second channel remains underline and border (G7).
+         */
+        --color-fg-link: var(--color-fg-default);
+    }
+
+    .alert--neutral {
+        background-color: var(--color-bg-muted);
+        border-color: var(--color-border-default);
+        color: var(--color-fg-default);
+    }
+
+    .alert--success {
+        background-color: var(--color-status-success-bg);
+        border-color: var(--color-status-success-border);
+        color: var(--color-status-success-fg);
+    }
+
+    .alert--warning {
+        background-color: var(--color-status-warning-bg);
+        border-color: var(--color-status-warning-border);
+        color: var(--color-status-warning-fg);
+    }
+
+    .alert--danger {
+        background-color: var(--color-status-danger-bg);
+        border-color: var(--color-status-danger-border);
+        color: var(--color-status-danger-fg);
+    }
+
+    .alert--info {
+        background-color: var(--color-status-info-bg);
+        border-color: var(--color-status-info-border);
+        color: var(--color-status-info-fg);
+    }
+
+    .alert__icon {
+        display: inline-flex;
+        flex: none;
+        color: inherit;
+    }
+
+    .alert__content {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-inline-size: 0;
+    }
+
+    .alert__title {
+        margin: 0;
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--leading-snug);
+    }
+
+    .alert__message {
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+    }
+
+    .alert__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        margin-block-start: var(--space-3);
+    }
+
+    .alert__close {
+        display: inline-flex;
+        flex: none;
+    }
+</style>

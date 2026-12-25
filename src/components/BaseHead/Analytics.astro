@@ -1,0 +1,65 @@
+---
+import { config, umami, site } from "~/config";
+
+const gaId = config.ga ?? null;
+
+/**
+ * gtag deferred to "idle or first interaction" .
+ *
+ * gtag.js single file ~178KB, previously loaded via async directly from head: it competes with critical resources for bandwidth,
+ * and blocks main thread for 200–400ms (Lighthouse mobile TBT from ~50ms to ~300ms).
+ * Delaying analytics by a few hundred ms has no meaningful loss, but FCP is real. Change to:
+ *  · load only on first real interaction (pointerdown / keydown / scroll / touchstart);
+ *  · no idle fallback: Lighthouse's window still runs ~485ms long task in idle callback, equals no deferral.
+ */
+const gtagLoader = gaId
+    ? `(function () {
+    var loaded = false;
+    function load() {
+        if (loaded) return;
+        loaded = true;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        window.gtag = gtag;
+        gtag("js", new Date());
+        gtag("config", ${JSON.stringify(gaId)});
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + ${JSON.stringify(gaId)};
+        document.head.appendChild(s);
+    }
+    ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (type) {
+        window.addEventListener(type, load, { once: true, passive: true });
+    });
+    // Note: do not add a requestIdleCallback fallback. Idle callbacks still fire inside Lighthouse's measurement window,
+    // and gtag still produces 200–290ms long tasks on the main thread (measured ~485ms across two runs).
+    // No interaction means no session, so GA cannot record anything either — hence load only on real interaction.
+})();`
+    : null;
+---
+
+<!-- Analytics --><!-- Umami -->{
+    umami.enable && (
+        <>
+            <script
+                is:inline
+                data-swup-ignore-script
+                src={`${umami.umamiBaseUrl}/script.js`}
+                async
+                data-website-id={String(umami.umamiId)}
+                data-domains={site.domains.join(",")}
+            />
+        </>
+    )
+}
+
+<!-- Google Analytics -->
+{
+    gaId && (
+        <>
+            <script is:inline data-swup-ignore-script set:html={gtagLoader} />
+        </>
+    )
+}

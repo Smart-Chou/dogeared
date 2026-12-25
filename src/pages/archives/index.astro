@@ -1,0 +1,13 @@
+---
+/**
+ * Archive (Chinese)
+ * Styles in src/styles/pages/archives.css, visual values from tokens.css.
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/archives.css";
+import { getLocale } from "~/utils/i18n";
+import ArchivesContent from "~/components/Pages/ArchivesContent.astro";
+const locale = getLocale(Astro.currentLocale || "zh");
+---
+
+<ArchivesContent locale={locale} />

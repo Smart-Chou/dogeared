@@ -1,0 +1,349 @@
+/* ============================================================
+   game page (desktop `gaming_hub_2` / mobile `gaming_hub_1`)
+   ------------------------------------------------------------
+   This file only serves `/games/`: grouped containers, card grids, cards (no-image banner), streaming topology.
+   `.device-*` stays in `entities-b.css`; two pages share the outer shell (`.entities` root, `.entities-section`,
+   `.entities-notice`, `.main:has()` fixed-width) in `entities.css` — not copying them here.
+
+   Layout (per design, omit parts without data):
+   - Card = 16:9 color banner (index + platform·year) → title + rating → one-line review → status + duration.
+     `Game` has no `cover` field → no third-party cover, no empty `<img>` placeholder.
+   - Card has no denominator (only `hours`, no total) → no progress bar, only duration text.
+   - Streaming topology = desktop-only; nodes from device list, ≤767 entire block hidden.
+
+   Constraints (same criteria as entities.css / entities-b.css):
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizes use --space-* / --text-* / --radius-*; px only 1px / 2px, aspect-ratio and breakpoints.
+   - Ticks, indices, status dots are decorative (aria-hidden), semantics carried by text.
+   ============================================================ */
+
+/* ── Group Container ─────────────────────────────────────────────── */
+
+.game-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    min-inline-size: 0;
+}
+
+.game-state {
+    min-inline-size: 0;
+}
+
+/* ── Card Grid ─────────────────────────────────────────────── */
+
+/* auto-fill: 1440 three-col, 768 two-col, 375/390 single-col (min 20rem = 320px).
+   Status groups often have only one or two items, multi-col won't stretch cards into invisible horizontal lines. */
+.game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    align-items: stretch;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.game-card {
+    display: flex;
+    min-inline-size: 0;
+}
+
+.game-card__surface {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+/* ── Card: No-Image Banner ───────────────────────────────────── */
+
+/*
+ * 16:9 fixed ratio (same position as design), but no image — so banner only carries
+ * "which item + platform·year" two-line layout, held by bg color and whitespace, no fake cover.
+ */
+.game-card__banner {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    aspect-ratio: 16 / 9;
+    padding: var(--space-4) var(--space-5);
+    border-block-end: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-sunken);
+}
+
+.game-card__index {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.game-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    /* 12px small text on --color-bg-sunken: --color-fg-muted measured below 4.5,
+       use default foreground color, hierarchy by font-size and letter-spacing (same criteria as.device-card__spec). */
+    color: var(--color-fg-default);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    font-variant-numeric: tabular-nums;
+}
+
+.game-card__sep {
+    color: var(--color-border-strong);
+}
+
+/* ── Card: Body ───────────────────────────────────────────── */
+
+.game-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    min-inline-size: 0;
+}
+
+.game-card__title {
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--color-fg-heading);
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-tight);
+}
+
+.game-card__rating {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.game-card__scale {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.game-card__seg {
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-border-subtle);
+}
+
+.game-card__seg.is-on {
+    background-color: var(--color-accent-solid);
+}
+
+.game-card__score {
+    color: var(--color-fg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.game-card__note {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    color: var(--color-fg-default);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+}
+
+.game-card__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--color-border-subtle);
+    color: var(--color-fg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    font-variant-numeric: tabular-nums;
+}
+
+.game-card__state::before {
+    content: "";
+    display: inline-block;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    margin-inline-end: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+    vertical-align: middle;
+}
+
+.game-card[data-game-status="finished"] .game-card__state::before {
+    background-color: var(--color-status-success-solid);
+}
+
+.game-card[data-game-status="backlog"] .game-card__state::before {
+    background-color: var(--color-status-info-solid);
+}
+
+.game-card[data-game-status="shelved"] .game-card__state::before {
+    background-color: var(--color-fg-disabled);
+}
+
+/* ── Streaming Topology (Desktop Only) ─────────────────────────────────── */
+
+.game-topology {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+}
+
+.game-topology__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.game-topology__node {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-sunken);
+    min-inline-size: 0;
+}
+
+.game-topology__role {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--color-fg-default);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+}
+
+.game-topology__name {
+    margin: 0;
+    color: var(--color-fg-heading);
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+}
+
+.game-topology__specs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-fg-default);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+}
+
+.game-topology__spec {
+    overflow-wrap: anywhere;
+}
+
+.game-topology__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+}
+
+/* Tap target ≥44×44 (G-22): text links use padding to meet hit area, not just enlarge text. */
+.game-topology__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--space-11);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--color-fg-link);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .game-topology__link:hover {
+        color: var(--color-fg-link-hover);
+        text-decoration: underline;
+        text-underline-offset: var(--space-1);
+    }
+}
+
+.game-topology__link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+
+/* Topology is showpiece, not content: ≤767 entire block not rendered (selection.md §4.10). */
+@media (max-width: 767px) {
+    .game-topology {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .game-sections {
+        gap: var(--space-8);
+    }
+
+    .game-card__banner {
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .game-card__head {
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+}
+
+@media (max-width: 450px) {
+    .game-grid {
+        gap: var(--space-4);
+    }
+
+    .game-card__index {
+        font-size: var(--text-xl);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .game-topology__link {
+        transition: none;
+    }
+}

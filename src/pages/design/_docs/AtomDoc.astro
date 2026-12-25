@@ -1,0 +1,545 @@
+---
+/**
+ * AtomDoc — Shared layout for 15 component docs (12 from 该阶段 + 3 from 该阶段).
+ *
+ * Seven chapters corresponding to item 5 of 设计交付说明 §5:
+ *  1 Usage / When not to use · 2 Props · 3 Slots · 4 States · 5 Accessibility ·
+ *  6 Consumed token whitelist · 7 Example (real component instances passed via slot)
+ * Appendix A / B (dimensions, prohibitions) from DESIGN.md; not part of the seven required items, but missing them causes rework.
+ *
+ * This page is 0 JS: no <script>, no client:* directives; theme determined by `data-theme` prop.
+ * (Defaults to light, consistent with the specimen page in /design/atoms).
+ */
+import "../../../styles/tokens/tokens.css";
+import type { DocEntry } from "./types";
+import { DOCS } from "./index";
+import DocTable from "./DocTable.astro";
+import { rich } from "./rich";
+
+interface Props {
+    doc: DocEntry;
+    /**
+     * Documentation partitioning . Default = current atom docs (15 atom/molecule, /design/atoms/),
+     * if passed, the entire layout renders using the legacy UI directory and sibling order — there is only one layout, no duplication.
+     */
+    section?: DocSection;
+}
+
+interface DocSection {
+    /** URL prefix for sibling documents, e.g., `/design/components/`. */
+    base: string;
+    /** Sibling documents (prev / next / footer index are all pulled from here). */
+    peers: { slug: string; name: string }[];
+    /** Return link in the header. */
+    backHref: string;
+    backLabel: string;
+    /** Footer index title. */
+    indexTitle: string;
+    /** A single line of description below the footer index. */
+    indexHint: string;
+}
+
+const ATOM_SECTION: DocSection = {
+    base: "/design/atoms/",
+    peers: DOCS.map((entry) => ({ slug: entry.slug, name: entry.name })),
+    backHref: "/design/atoms/",
+    backLabel: "← specimen lab page",
+    indexTitle: "All 15 component docs",
+    indexHint:
+        "Contract source is `DESIGN.md §5.6`; this page only places contract and implementation together, without changing components or tokens.",
+};
+
+const { doc, section = ATOM_SECTION } = Astro.props as Props;
+const { a11y, tokens } = doc;
+
+const peers = section.peers;
+const index = peers.findIndex((entry) => entry.slug === doc.slug);
+const prev = peers[(index - 1 + peers.length) % peers.length];
+const next = peers[(index + 1) % peers.length];
+
+const SECTIONS = [
+    { id: "purpose", label: "Purpose" },
+    { id: "props", label: "Props" },
+    { id: "slots", label: "Slots" },
+    { id: "states", label: "States" },
+    { id: "a11y", label: "Accessibility" },
+    { id: "tokens", label: "Token" },
+    { id: "example", label: "example" },
+];
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>{doc.name} Component documentation - Design system.</title>
+    </head>
+    <body>
+        <header class="doc-head">
+            <p class="doc-kicker">
+                Design system · {doc.layer} · {doc.spec}
+            </p>
+            <h1 class="doc-title">
+                {doc.name}<span class="doc-cn">{doc.cn}</span>
+            </h1>
+            <p class="doc-meta">
+                Implementation:<code class="tok">{doc.source}</code>
+            </p>
+            <nav class="doc-nav" aria-label="Documentation navigation.">
+                <a class="doc-nav__link" href={section.backHref}>{section.backLabel}</a>
+                <a class="doc-nav__link" href={`${section.base}${prev.slug}/`}>
+                    ← {prev.name}
+                </a>
+                <a class="doc-nav__link" href={`${section.base}${next.slug}/`}>{next.name} →</a>
+            </nav>
+            <nav class="doc-toc" aria-label="This page section.">
+                {
+                    SECTIONS.map((section, i) => (
+                        <a class="doc-toc__link" href={`#${section.id}`}>
+                            {`${i + 1} · ${section.label}`}
+                        </a>
+                    ))
+                }
+            </nav>
+        </header>
+
+        <main class="doc-main">
+            <section class="doc-section" id="purpose">
+                <h2 class="doc-h2">1. Use case / When not to use.</h2>
+                <p class="doc-lead" set:html={rich(doc.purpose)} />
+                <h3 class="doc-h3">When not to use</h3>
+                <ul class="doc-list">
+                    {doc.notFor.map((item) => <li set:html={rich(item)} />)}
+                </ul>
+            </section>
+
+            <section class="doc-section" id="props">
+                <h2 class="doc-h2">2 · Props</h2>
+                <DocTable
+                    label={`${doc.name} Props`}
+                    columns={["Name", "Type", "Default", "Values", "Description"]}
+                    rows={doc.props.map((p) => [p.name, p.type, p.default, p.values, p.notes])}
+                />
+            </section>
+
+            <section class="doc-section" id="slots">
+                <h2 class="doc-h2">3 · Slots</h2>
+                <DocTable
+                    label={`${doc.name} Slots`}
+                    columns={["Name", "Required", "Description"]}
+                    rows={doc.slots.map((s) => [s.name, s.required, s.notes])}
+                />
+            </section>
+
+            <section class="doc-section" id="states">
+                <h2 class="doc-h2">4 · States</h2>
+                <p class="doc-hint">
+                    State words come from the eight-word closed set in §5.4; list only the states
+                    this component actually has and mark the rest "N/A".
+                </p>
+                <DocTable
+                    label={`${doc.name} States`}
+                    columns={["State", "Trigger", "Visual token", "ARIA"]}
+                    rows={doc.states.map((s) => [s.state, s.trigger, s.visual, s.aria])}
+                />
+            </section>
+
+            <section class="doc-section" id="a11y">
+                <h2 class="doc-h2">5. Accessibility.</h2>
+                <dl class="doc-dl">
+                    <dt>Semantic elements.</dt>
+                    <dd set:html={rich(a11y.semantics)} />
+                    <dt>Keyboard</dt>
+                    <dd set:html={rich(a11y.keyboard)} />
+                    <dt>ARIA</dt>
+                    <dd set:html={rich(a11y.aria)} />
+                    <dt>focus ring</dt>
+                    <dd set:html={rich(a11y.focusRing)} />
+                    <dt>Pointer targets</dt>
+                    <dd set:html={rich(a11y.target)} />
+                    <dt>reduced-motion</dt>
+                    <dd set:html={rich(a11y.reducedMotion)} />
+                </dl>
+                <h3 class="doc-h3">Contrast (light/dark, §5.6.13-B measured).</h3>
+                <DocTable
+                    label={`${doc.name} Contrast`}
+                    columns={["Color pair", "light", "dark", "Threshold"]}
+                    rows={a11y.contrast.map((c) => [c.pair, c.light, c.dark, c.threshold])}
+                />
+                {
+                    a11y.notes && a11y.notes.length > 0 && (
+                        <div class="doc-note">
+                            <h3 class="doc-h3">Notes</h3>
+                            <ul class="doc-list">
+                                {a11y.notes.map((note) => (
+                                    <li set:html={rich(note)} />
+                                ))}
+                            </ul>
+                        </div>
+                    )
+                }
+            </section>
+
+            <section class="doc-section" id="tokens">
+                <h2 class="doc-h2">6. Consumed token whitelist.</h2>
+                <p class="doc-hint">
+                    Never use a token outside this whitelist; every name here comes from
+                    <code class="tok">src/styles/tokens/tokens.json</code>.
+                </p>
+                {
+                    tokens.color.length > 0 ? (
+                        <div class="doc-token-group">
+                            <h3 class="doc-h3">Colors ({tokens.color.length})</h3>
+                            <ul class="doc-chips">
+                                {tokens.color.map((token) => (
+                                    <li>
+                                        <code class="tok">{token}</code>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : (
+                        <p class="doc-lead" set:html={rich(tokens.none ?? "Color: none.")} />
+                    )
+                }
+                {
+                    tokens.metric.length > 0 && (
+                        <div class="doc-token-group">
+                            <h3 class="doc-h3">Metrics ({tokens.metric.length})</h3>
+                            <ul class="doc-chips">
+                                {tokens.metric.map((token) => (
+                                    <li>
+                                        <code class="tok">{token}</code>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )
+                }
+                {
+                    tokens.other && tokens.other.length > 0 && (
+                        <div class="doc-token-group">
+                            <h3 class="doc-h3">Other ({tokens.other.length})</h3>
+                            <ul class="doc-chips">
+                                {tokens.other.map((token) => (
+                                    <li>
+                                        <code class="tok">{token}</code>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )
+                }
+                {
+                    tokens.color.length > 0 && tokens.none && (
+                        <p class="doc-hint" set:html={rich(tokens.none)} />
+                    )
+                }
+            </section>
+
+            <section class="doc-section" id="example">
+                <h2 class="doc-h2">7. Example.</h2>
+                <p class="doc-hint">
+                    Real component instances (not screenshots) follow; markings included.
+                    <code class="tok">/design/atoms/</code> Specimen is homologous; can be directly tabbed,
+                    hovered, or clicked.
+                </p>
+                <slot />
+            </section>
+
+            {
+                doc.sizes && (
+                    <section class="doc-section" id="sizes">
+                        <h2 class="doc-h2">Appendix A · {doc.sizes.title}</h2>
+                        <DocTable
+                            label={`${doc.name} size`}
+                            columns={doc.sizes.columns}
+                            rows={doc.sizes.rows}
+                        />
+                    </section>
+                )
+            }
+
+            {
+                doc.forbidden && doc.forbidden.length > 0 && (
+                    <section class="doc-section" id="forbidden">
+                        <h2 class="doc-h2">Appendix B · Prohibitions (component-specific)</h2>
+                        <ol class="doc-list">
+                            {doc.forbidden.map((item) => (
+                                <li set:html={rich(item)} />
+                            ))}
+                        </ol>
+                    </section>
+                )
+            }
+        </main>
+
+        <footer class="doc-foot">
+            <h2 class="doc-h2">{section.indexTitle}</h2>
+            <ul class="doc-index">
+                {
+                    peers.map((entry) => (
+                        <li>
+                            <a
+                                class="doc-index__link"
+                                href={`${section.base}${entry.slug}/`}
+                                aria-current={entry.slug === doc.slug ? "page" : undefined}
+                            >
+                                {entry.name}
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+            <p class="doc-hint" set:html={rich(section.indexHint)} />
+        </footer>
+    </body>
+</html>
+
+<style>
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        background-color: var(--color-bg-canvas);
+        color: var(--color-fg-default);
+    }
+
+    body {
+        margin: 0 auto;
+        max-inline-size: var(--layout-content);
+        padding: var(--space-8) var(--space-6);
+        background-color: var(--color-bg-canvas);
+        font-family: var(--font-sans);
+        line-height: var(--leading-normal);
+        overflow-wrap: break-word;
+    }
+
+    .doc-head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding-block-end: var(--space-6);
+        border-block-end: 1px solid var(--color-border-subtle);
+    }
+
+    .doc-kicker {
+        margin: 0;
+        color: var(--color-fg-muted);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+    }
+
+    .doc-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--space-3);
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-family: var(--font-serif);
+        font-size: var(--text-3xl);
+        line-height: var(--leading-tight);
+    }
+
+    .doc-cn {
+        color: var(--color-fg-muted);
+        font-family: var(--font-sans);
+        font-size: var(--text-lg);
+        font-weight: var(--font-weight-regular);
+    }
+
+    .doc-meta {
+        margin: 0;
+        color: var(--color-fg-muted);
+        font-size: var(--text-sm);
+    }
+
+    .doc-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-4);
+    }
+
+    .doc-nav__link,
+    .doc-toc__link,
+    .doc-index__link {
+        color: var(--color-fg-link);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 2px;
+    }
+
+    .doc-nav__link {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--space-11);
+        font-size: var(--text-sm);
+    }
+
+    .doc-toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+    }
+
+    .doc-toc__link {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--space-6);
+        color: var(--color-fg-muted);
+        font-size: var(--text-sm);
+        text-decoration: none;
+    }
+
+    .doc-nav__link:focus-visible,
+    .doc-toc__link:focus-visible,
+    .doc-index__link:focus-visible {
+        outline: 2px solid var(--color-ring-focus);
+        outline-offset: 2px;
+    }
+
+    .doc-main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-12);
+        padding-block: var(--space-8);
+    }
+
+    .doc-section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        padding-block-end: var(--space-8);
+        border-block-end: 1px solid var(--color-border-subtle);
+    }
+
+    .doc-h2 {
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-family: var(--font-serif);
+        font-size: var(--text-2xl);
+        line-height: var(--leading-snug);
+    }
+
+    .doc-h3 {
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--leading-snug);
+    }
+
+    .doc-lead {
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        font-size: var(--text-base);
+        line-height: var(--leading-relaxed);
+    }
+
+    .doc-hint {
+        margin: 0;
+        color: var(--color-fg-muted);
+        font-size: var(--text-sm);
+        line-height: var(--leading-normal);
+    }
+
+    .doc-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        padding-inline-start: var(--space-6);
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+    }
+
+    .doc-dl {
+        display: grid;
+        grid-template-columns: minmax(min-content, var(--layout-toc)) minmax(0, 1fr);
+        gap: var(--space-2) var(--space-4);
+        margin: 0;
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+    }
+
+    .doc-dl dt {
+        color: var(--color-fg-muted);
+        font-weight: var(--font-weight-medium);
+    }
+
+    .doc-dl dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .doc-note,
+    .doc-token-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+
+    .doc-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .doc-chips code {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--space-6);
+        padding-inline: var(--space-2);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-sm);
+        background-color: var(--color-bg-muted);
+        color: var(--color-fg-default);
+        font-size: var(--text-xs);
+    }
+
+    .doc-foot {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding-block-start: var(--space-6);
+        border-block-start: 1px solid var(--color-border-subtle);
+    }
+
+    .doc-index {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-4);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--text-sm);
+    }
+
+    .doc-index__link {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--space-6);
+    }
+
+    .doc-index__link[aria-current="page"] {
+        color: var(--color-fg-default);
+        font-weight: var(--font-weight-medium);
+        text-decoration: none;
+    }
+
+    .tok {
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+    }
+</style>

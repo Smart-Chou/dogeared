@@ -1,0 +1,194 @@
+---
+export interface Props {
+    text: string | string[];
+    speed?: number;
+    deleteSpeed?: number;
+    pauseTime?: number;
+    class?: string;
+}
+
+const {
+    text,
+    speed = 100,
+    deleteSpeed = 50,
+    pauseTime = 2000,
+    class: className = "",
+} = Astro.props;
+const textData = Array.isArray(text) ? JSON.stringify(text) : text;
+const isEmpty = Array.isArray(text) && text.length === 0;
+// First sentence rendered at build time, don't leave to JS :
+// Originally span empty, JS typed from zero; first-screen line empty throughout typing,
+// browser couldn't find "largest contentful element", LCP fell to 64px logo — measured LCP 2.8–3.1s,
+// all time spent in logo load queue (Load Delay 0–535ms, Load Time 0–1936ms).
+// Now first sentence arrives with HTML; user sees content on first paint, JS only handles subsequent loop (pause→delete→next).
+const firstText = Array.isArray(text) ? (text[0] ?? "") : text;
+---
+
+{
+    !isEmpty && (
+        <span
+            class={`typewriter ${className}`}
+            data-text={textData}
+            data-speed={speed}
+            data-delete-speed={deleteSpeed}
+            data-pause-time={pauseTime}
+        >
+            {firstText}
+        </span>
+    )
+}
+
+<script>
+    class TypewriterEffect {
+        private element: HTMLElement;
+        private texts: string[];
+        private currentTextIndex: number = 0;
+        private speed: number;
+        private deleteSpeed: number;
+        private pauseTime: number;
+        private currentIndex: number = 0;
+        private isDeleting: boolean = false;
+        private timeoutId: number | null = null;
+
+        constructor(element: HTMLElement, initialText = "") {
+            this.element = element;
+            const textData = element.dataset.text || "";
+            try {
+                const parsed = JSON.parse(textData);
+                this.texts = Array.isArray(parsed) ? parsed : [textData];
+            } catch {
+                this.texts = [textData];
+            }
+            this.speed = parseInt(element.dataset.speed || "100");
+            this.deleteSpeed = parseInt(element.dataset.deleteSpeed || "50");
+            this.pauseTime = parseInt(element.dataset.pauseTime || "2000");
+
+            if (this.texts.length > 1 && !this.isTypewriterEnabled()) {
+                this.showRandomText();
+            } else if (initialText) {
+                // First sentence already in HTML: pause pauseTime first, then run "delete → type next" loop,
+                // don't restart from zero (flashes blank, also erases already-painted first-screen content).
+                this.currentTextIndex = 0;
+                this.currentIndex = this.segmentText(initialText).length;
+                if (this.texts.length > 1) {
+                    this.timeoutId = window.setTimeout(() => {
+                        this.isDeleting = true;
+                        this.type();
+                    }, this.pauseTime);
+                }
+            } else {
+                this.start();
+            }
+        }
+
+        private isTypewriterEnabled(): boolean {
+            return (
+                this.element.dataset.speed !== undefined ||
+                this.element.dataset.deleteSpeed !== undefined ||
+                this.element.dataset.pauseTime !== undefined
+            );
+        }
+
+        private showRandomText() {
+            const randomIndex = Math.floor(Math.random() * this.texts.length);
+            this.element.textContent = this.texts[randomIndex];
+        }
+
+        private start() {
+            if (this.texts.length === 0) return;
+            this.type();
+        }
+
+        private getCurrentText(): string {
+            return this.texts[this.currentTextIndex] || "";
+        }
+
+        private type() {
+            const currentText = this.getCurrentText();
+            const segments = this.segmentText(currentText);
+
+            if (this.isDeleting) {
+                if (this.currentIndex > 0) {
+                    this.currentIndex--;
+                    this.element.textContent = segments.slice(0, this.currentIndex).join("");
+                    this.timeoutId = window.setTimeout(() => this.type(), this.deleteSpeed);
+                } else {
+                    this.isDeleting = false;
+                    this.currentTextIndex = (this.currentTextIndex + 1) % this.texts.length;
+                    this.timeoutId = window.setTimeout(() => this.type(), this.speed);
+                }
+            } else {
+                if (this.currentIndex < segments.length) {
+                    this.currentIndex++;
+                    this.element.textContent = segments.slice(0, this.currentIndex).join("");
+                    this.timeoutId = window.setTimeout(() => this.type(), this.speed);
+                } else {
+                    if (this.texts.length > 1) {
+                        this.isDeleting = true;
+                        this.timeoutId = window.setTimeout(() => this.type(), this.pauseTime);
+                    }
+                }
+            }
+        }
+
+        public destroy() {
+            if (this.timeoutId) {
+                clearTimeout(this.timeoutId);
+            }
+        }
+
+        private segmentText(text: string): string[] {
+            const segmenter = new Intl.Segmenter(undefined, {
+                granularity: "grapheme",
+            });
+            return Array.from(segmenter.segment(text), (s) => s.segment);
+        }
+    }
+
+    function initTypewriterElements() {
+        document.querySelectorAll(".typewriter").forEach((element) => {
+            const el = element as HTMLElement & {
+                __typewriterInstance?: TypewriterEffect;
+            };
+            // Already-taken-over elements skipped directly: initTypewriterElements runs twice
+            // (once immediate + 220ms fallback once); duplicate takeover would clear and retype already-visible first sentence.
+            if (el.__typewriterInstance) return;
+            const initialText = (el.textContent || "").trim();
+            el.__typewriterInstance = new TypewriterEffect(el, initialText);
+        });
+    }
+
+    function runInitWithDelay() {
+        initTypewriterElements();
+        setTimeout(initTypewriterElements, 220);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", runInitWithDelay);
+    } else {
+        runInitWithDelay();
+    }
+
+    document.addEventListener("astro:page-load", runInitWithDelay);
+</script>
+
+<style>
+    .typewriter {
+        position: relative;
+    }
+    .typewriter::after {
+        content: "|";
+        animation: blink 1s infinite;
+        margin-left: 2px;
+    }
+    @keyframes blink {
+        0%,
+        50% {
+            opacity: 1;
+        }
+        51%,
+        100% {
+            opacity: 0;
+        }
+    }
+</style>

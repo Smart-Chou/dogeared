@@ -1,0 +1,39 @@
+---
+/**
+ * /design/atoms/sectionhead/ — SectionHead documentation page
+ * Data: src/pages/design/_docs/data/sectionhead.json · Contract: DESIGN.md §5.6.14
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import SectionHead from "~/components/UI/atom/SectionHead.astro";
+import Link from "~/components/UI/atom/Link.astro";
+
+const doc = bySlug("sectionhead");
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Title only: id required (page <section aria-labelledby> depends on it)"
+    >
+        <SectionHead title="Recent updates" id="recent" />
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="Title + meta: plain text on right, not a Tag pill">
+        <SectionHead title="Series" id="series" meta="Fixed order" />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Title + action: single link at far right (wraps to second line at ≤768)"
+    >
+        <SectionHead title="Album" id="albums" meta="12 cards">
+            <Link slot="action" href="/gallery/">View all</Link>
+        </SectionHead>
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="level=3: used in pages with existing h2, no skipping levels">
+        <SectionHead title="Subgroup" id="nested" level={3} meta="h3" />
+    </DemoFrame>
+</AtomDoc>

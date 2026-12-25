@@ -1,0 +1,77 @@
+---
+/**
+ * CultureItemCard — presentation layer  a single entry card on the cultural life track
+ *
+ * Contract: consumes only `CultureMedia` (exported here). Zero data fetching, zero site-private copy —
+ * Title / meta / rating / tags all computed from real JSON by the page and passed in.
+ * Data honesty: bangumi's `ep_status` full library is 0 (no watch progress), so **no**
+ * progress bar; design's "Ep 09 / 12" "75%" does not exist in real data, not rendered.
+ *
+ * Structure: cover (poster / thumbnail, missing or load failure leaves only placeholder layer) / source kicker /
+ * Title + arrow (external link) / meta / my rating.
+ * One link per card, `::after` covers entire card as hit area (same criterion as CultureCard).
+ *
+ * Styles in `src/styles/pages/culture.css` (`.culture-media*`); this component carries no <style>.
+ */
+export interface CultureMedia {
+    /** Stable keys (`bgm-1773` / `douban-35517044` / `music-3711014`). */
+    id: string;
+    title: string;
+    /** Single meta line ("2006 · 37 eps" / "Douban · 2026 · Watching"). */
+    meta: string;
+    /** My rating (with scope prefix); omitted if absent, never faked as 0. */
+    rating?: string;
+    /** Category/source tag ("Mystery" / "Single" / "Want to Read"); omitted if empty. */
+    tag?: string;
+    /** External link (bgm.tv / douban.com), verified http(s) at build time. */
+    href: string;
+    /** Source name (Bangumi / Douban / Playlist), used for kicker. */
+    source: string;
+    /**
+     * Cover: Douban / Playlist use internal `/images/douban/...`, Bangumi uses official image host direct link.
+     * Empty value = only placeholder layer. On image load failure, placeholder stays under image as fallback (0 JS).
+     */
+    cover?: string;
+}
+
+interface Props {
+    item: CultureMedia;
+}
+
+const { item } = Astro.props;
+---
+
+<li class="culture-media__cell">
+    <article
+        class="culture-media"
+        data-culture-media={item.id}
+        data-culture-media-source={item.source}
+    >
+        <span class="culture-media__cover">
+            {
+                item.cover && (
+                    <img class="culture-media__cover-img" src={item.cover} alt="" loading="lazy" />
+                )
+            }
+        </span>
+        <div class="culture-media__body">
+            <p class="culture-media__source">
+                <span class="culture-media__source-name">{item.source}</span>
+                {item.tag && <span class="culture-media__tag">{item.tag}</span>}
+            </p>
+            <h3 class="culture-media__title">
+                <a
+                    class="culture-media__link"
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <span class="culture-media__title-text">{item.title}</span>
+                    <span class="culture-media__arrow" aria-hidden="true"></span>
+                </a>
+            </h3>
+            <p class="culture-media__meta">{item.meta}</p>
+            {item.rating && <p class="culture-media__rating">{item.rating}</p>}
+        </div>
+    </article>
+</li>

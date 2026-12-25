@@ -1,0 +1,48 @@
+---
+import { config, site } from "~/config";
+
+interface Props {
+    title: string;
+    description: string;
+    image: string;
+    imageAlt: string;
+    modifiedTime?: Date | string;
+}
+
+const { title, description, image, imageAlt, modifiedTime } = Astro.props;
+
+const fullUrl = new URL(Astro.url.pathname, Astro.site).toString();
+
+/** Browser and search engine related */
+const getSafeModifiedTime = (time: Date | string | null | undefined): string | null => {
+    if (time instanceof Date) return Number.isNaN(time.getTime()) ? null : time.toISOString();
+    if (typeof time === "string") {
+        const d = new Date(time);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+    return null;
+};
+
+const safeModifiedTime = getSafeModifiedTime(modifiedTime);
+---
+
+<!-- Open Graph -->
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{
+    image && (
+        <>
+            <meta property="og:image" content={image} />
+            {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:type" content="image/png" />
+        </>
+    )
+}
+<meta property="og:url" content={fullUrl} />
+<meta property="og:site_name" content={site.title} />
+<meta
+    property="og:locale"
+    content={Astro.url.pathname.startsWith("/en/") ? "en-US" : config.lang}
+/>
+{safeModifiedTime && <meta property="og:updated_time" content={safeModifiedTime} />}

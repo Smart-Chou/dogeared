@@ -1,0 +1,286 @@
+/* =========================================
+   Comments — 该阶段 · Mobile comment drawer (≤640)
+   =========================================
+   One DOM, two breakpoints (same implementation as 该阶段 TOC drawer):
+
+     Desktop (≥641): Drawer shell is fully `display: contents` — generates no box model footprint,
+                   comments remain inline blocks within the main flow, pixel-perfect with the previous layout;
+                   `#comment-wrapper` / `#waline-toggle` / `#waline` baseline
+                   Rules are provided by `src/styles/article.css` (not redeclared in this file).
+
+     Mobile (≤640): Shell becomes a bottom sheet (88dvh) with a top toolbar + scrollable body.
+                   Closed state `visibility: hidden` + `translateY(100%)`: takes no viewport space,
+                   removed from accessibility tree, and does not block scrolling; open state is set to `data-state="open"` via JS.
+
+   Why not use `display: none` in closed state: the drawer needs a 'slide up from bottom' transition, which display cannot
+   animate; `visibility` can move the subtree out of the accessibility tree and hit testing after closing while preserving the animation.
+
+   Styles only apply to pages where this component is rendered (`import` within WalineComment.astro),
+   without modifying `article.css` or `overlays.css`.
+   ========================================= */
+
+/* ---------- Desktop Baseline: Zero-footprint shell ---------- */
+
+.comment-drawer,
+.comment-drawer__sheet,
+.comment-drawer__body {
+    display: contents;
+}
+
+.comment-drawer__scrim,
+.comment-drawer__bar {
+    display: none;
+}
+
+/* =========================================
+   Waline skin: all breakpoints 
+   =========================================
+   only reskinned mobile drawer; desktop inline comments still Waline default #27ae60 green +
+   #999 gray, 1440 open state has 8 color-contrast (2.7-2.9:1) and 1
+   aria-prohibited-attr (dead upload label). This card promotes same overrides globally: only change color
+   variables, no structure/font-size/spacing/interaction changes.
+
+   Variables declared on `[data-waline]` (Waline's own declarations also here, must use
+   `#comment-wrapper #waline [data-waline]` to stack enough specificity to override). Values all
+   Reference on-site tokens; they auto-flip under `[data-theme="dark"]`. */
+
+#comment-wrapper #waline [data-waline] {
+    --waline-theme-color: var(--color-accent);
+    --waline-active-color: var(--color-link);
+    --waline-color: var(--color-body);
+    --waline-bg-color: var(--color-bg-surface);
+    --waline-bg-color-light: var(--color-surface-secondary);
+    --waline-bg-color-hover: var(--color-hover);
+    --waline-border-color: var(--color-border);
+    --waline-disable-bg-color: var(--color-surface-secondary);
+    --waline-disable-color: var(--color-muted);
+    --waline-info-color: var(--color-muted);
+    --waline-info-bg-color: var(--color-surface-secondary);
+    --waline-light-grey: var(--color-muted);
+    --waline-dark-grey: var(--color-muted);
+    --waline-bq-color: var(--color-surface-secondary);
+    --waline-badge-color: var(--color-accent);
+}
+
+/* Image upload remains a dead-end "not yet open" (imageUploader rejects directly).
+   Its <label aria-label> lacks a valid role, triggering axe aria-prohibited-attr.
+   Hidden at all breakpoints (`display: none` subtree excluded from accessibility tree; rule disappears with it). */
+#comment-wrapper #waline label[for="wl-image-upload"] {
+    display: none;
+}
+
+/* =========================================
+   Mobile drawer (≤640)
+   ========================================= */
+
+@media screen and (max-width: 640px) {
+    /* On open, lock page scroll: scroll position recorded/restored in JS, restored on close.
+       `scrollbar-gutter: stable` (base.css, hover:hover desktop only) permanently occupies 15px
+       slot, leaving fixed drawer at 375px wide with a gap on the right; reclaim slot during scroll lock. */
+    html.comment-drawer-open,
+    html.comment-drawer-open body {
+        overflow: hidden;
+    }
+
+    html.comment-drawer-open {
+        scrollbar-gutter: auto;
+    }
+
+    .comment-drawer {
+        position: fixed;
+        inset: 0;
+        /* 1100 = overlays.css overlay base; header is z-index 100,
+           Drawer must sit above it, otherwise header steals clicks on top 12% of overlay. */
+        z-index: 1100;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        visibility: hidden;
+        pointer-events: none;
+        /* Hide subtree after close animation finishes; visible immediately on open (delay zeroed below). */
+        transition: visibility 0s linear var(--duration-normal);
+    }
+
+    .comment-drawer[data-state="open"] {
+        visibility: visible;
+        pointer-events: auto;
+        transition-delay: 0s;
+    }
+
+    .comment-drawer__scrim {
+        display: block;
+        position: absolute;
+        inset: 0;
+        background-color: var(--color-bg-scrim);
+        opacity: 0;
+        transition: opacity var(--duration-normal) var(--ease-out);
+    }
+
+    .comment-drawer[data-state="open"] .comment-drawer__scrim {
+        opacity: 1;
+    }
+
+    .comment-drawer__sheet {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        inline-size: 100%;
+        block-size: 88dvh;
+        max-block-size: 88dvh;
+        overflow: hidden;
+        /* #comment-wrapper is text-align:center (article.css); drawer copy forced left-aligned. */
+        text-align: start;
+        border-start-start-radius: var(--radius-xl);
+        border-start-end-radius: var(--radius-xl);
+        background-color: var(--color-surface);
+        color: var(--color-body);
+        box-shadow: var(--shadow-5);
+        transform: translateY(100%);
+        transition: transform var(--duration-normal) var(--ease-out);
+    }
+
+    .comment-drawer[data-state="open"] .comment-drawer__sheet {
+        transform: none;
+    }
+
+    /* Slide-in start frame (Chrome 117+ / Safari 17.4+); degrades to instant appear if unsupported. */
+    @starting-style {
+        .comment-drawer[data-state="open"] .comment-drawer__sheet {
+            transform: translateY(100%);
+        }
+    }
+
+    /* ---------- Top Toolbar ---------- */
+
+    .comment-drawer__bar {
+        display: block;
+        flex: none;
+        padding: var(--space-2) var(--space-5) var(--space-4);
+        border-block-end: 1px solid var(--color-border-subtle);
+        background-color: var(--color-surface);
+    }
+
+    /* Grip bar: indicates sheet is swipe-down (no drag gesture, visual only). */
+    .comment-drawer__grip {
+        display: block;
+        inline-size: 40px;
+        block-size: 4px;
+        margin: var(--space-2) auto var(--space-3);
+        border-radius: var(--radius-pill);
+        background-color: var(--color-border-default);
+    }
+
+    .comment-drawer__head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-3);
+    }
+
+    .comment-drawer__heading {
+        min-inline-size: 0;
+    }
+
+    .comment-drawer__title {
+        margin: 0;
+        font-family: var(--font-heading);
+        font-size: var(--text-2xl);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--leading-snug);
+        letter-spacing: var(--tracking-tight);
+        color: var(--color-heading);
+    }
+
+    .comment-drawer__meta {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 2px 0 0;
+        overflow: hidden;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-wide);
+        text-transform: uppercase;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--color-muted);
+    }
+
+    .comment-drawer__dot {
+        flex: none;
+        inline-size: 6px;
+        block-size: 6px;
+        border-radius: var(--radius-pill);
+        background-color: var(--color-accent);
+    }
+
+    /* `#comment-wrapper` prefix required: `.post button:focus-visible` (pages/article.css)
+       's (0,2,1) overrides bare class selector, resetting radius to 4px — focus lands on this key when drawer opens. */
+    #comment-wrapper .comment-drawer__close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 40px;
+        block-size: 40px;
+        padding: 0;
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-pill);
+        background-color: var(--color-bg-surface);
+        color: var(--color-fg-default);
+        cursor: pointer;
+        transition: background-color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        #comment-wrapper .comment-drawer__close:hover {
+            background-color: var(--color-hover);
+        }
+    }
+
+    #comment-wrapper .comment-drawer__close:focus-visible {
+        border-radius: var(--radius-pill);
+        outline: 2px solid var(--color-ring-focus);
+        outline-offset: 2px;
+    }
+
+    /* ---------- Scrollable Body ---------- */
+
+    .comment-drawer__body {
+        display: block;
+        flex: 1 1 auto;
+        min-block-size: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: var(--space-4) var(--space-5) max(env(safe-area-inset-bottom), var(--space-6));
+        scrollbar-width: thin;
+    }
+
+    /* Drawer's #waline no longer a "38rem placeholder block in main flow"; delegated to outer scroll container.
+       Add one `#comment-wrapper` layer to selector to override article.css's `#waline`. */
+    #comment-wrapper #waline {
+        display: none;
+        min-block-size: 0;
+        max-inline-size: none;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+        content-visibility: visible;
+        contain-intrinsic-size: auto 20rem;
+    }
+
+    #comment-wrapper #waline.visible {
+        display: block;
+    }
+}
+
+/* ---------- Reduce Motion Preference ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .comment-drawer,
+    .comment-drawer__scrim,
+    .comment-drawer__sheet,
+    .comment-drawer__close {
+        transition: none;
+    }
+}

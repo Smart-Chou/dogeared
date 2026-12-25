@@ -1,0 +1,105 @@
+---
+import { normalizeTag } from "~/utils/article-stats";
+import PostCardShell from "~/components/UI/PostCardShell.astro";
+import PostTag from "~/components/Article/PostTag.astro";
+import PostMeta from "~/components/Article/PostMeta.astro";
+import PostCardImage from "~/components/Article/PostCardImage.astro";
+import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+
+interface Props {
+    key?: string;
+    altText: string;
+    imagePath: string;
+    title: string;
+    description: string;
+    publishedTime: Date;
+    tags?: string[];
+    postUrl: string;
+    wordCount: number;
+    readTime: string;
+    currentSlug: string;
+    loading?: "lazy" | "eager";
+    sticky?: number;
+    modifiedTime?: Date | string;
+}
+
+const {
+    altText,
+    imagePath,
+    title,
+    description,
+    publishedTime,
+    modifiedTime,
+    tags,
+    postUrl,
+    wordCount,
+    readTime,
+    currentSlug,
+    loading,
+    sticky,
+} = Astro.props;
+---
+
+<PostCardShell>
+    <div class="post-card-header">
+        {(<PostCardImage imagePath={imagePath} altText={altText} loading={loading} />)}
+        {
+            (sticky ?? 0) > 0 && (
+                <span class="post-card-sticky" role="img" aria-label="Sticky post">
+                    <DynamicIcon name="tabler:flame" />
+                </span>
+            )
+        }
+    </div>
+    <h2 class="post-card-title" aria-label={title}>{title}</h2>
+    <p class="post-card-description">{description}</p>
+    <PostMeta
+        publishedTime={publishedTime}
+        modifiedTime={modifiedTime}
+        wordCount={wordCount}
+        readTime={readTime}
+        currentSlug={currentSlug}
+    />
+    <div class="post-tags post-card-tags">
+        {
+            tags?.map((tag: string) => {
+                const normalized = normalizeTag(tag);
+                const tagPrefix = Astro.url.pathname.startsWith("/en/") ? "/en" : "";
+                return <PostTag tag={normalized} url={`${tagPrefix}/tags/${normalized}/`} />;
+            })
+        }
+    </div>
+    <a href={postUrl} class="post-card-link" aria-label={`Read more: ${title}`}>Read More</a>
+</PostCardShell>
+
+<style>
+    .post-card-header {
+        margin: calc(var(--space) * -1) calc(var(--space) * -1) calc(var(--space) / 2);
+        overflow: hidden;
+        border-radius: var(--radius) var(--radius) 0 0;
+        position: relative;
+        display: inline-block;
+    }
+
+    .post-card-header:empty {
+        display: none;
+    }
+
+    .post-card-header img {
+        display: block;
+    }
+
+    .post-card-sticky {
+        position: absolute;
+        inset-block-start: var(--space-3);
+        inset-inline-end: var(--space-3);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--space-8);
+        block-size: var(--space-8);
+        font-size: var(--space-8);
+        line-height: 0;
+        color: var(--color-status-danger-fg);
+    }
+</style>

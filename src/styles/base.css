@@ -1,0 +1,257 @@
+/* =========================================
+   Base — Editorial defaults
+   ========================================= */
+
+/* =========================================
+   Shell aliases -- semantic tokens first, legacy names as fallback 
+   -----------------------------------------
+   tokens package imported per page (`src/styles/tokens/tokens.css`), so not every route can
+   resolve `--color-*` semantic layer. Shell (header/nav/footer/atoms) uniformly reads `--shell-*`:
+   Semantic layer present -> use 既有决策 frozen palette; semantic layer absent -> fall back to variables.css legacy values,
+   no "transparent canvas / invisible text". 该阶段 boundary must not modify `src/pages/**`
+   import list, so this indirection stays inside base.css.
+   ========================================= */
+:root {
+    --shell-canvas: var(--color-bg-canvas, var(--color-bg));
+    --shell-surface: var(--color-bg-surface, var(--color-surface));
+    --shell-surface-translucent: var(
+        --color-bg-surface-translucent,
+        var(--color-surface-translucent)
+    );
+    --shell-sunken: var(--color-bg-sunken, var(--color-surface-secondary));
+    --shell-sunken-strong: var(--color-bg-muted, var(--color-surface-secondary));
+    --shell-hover: var(--color-bg-hover, var(--color-hover));
+    --shell-fg: var(--color-fg-default, var(--color-text));
+    --shell-fg-strong: var(--color-fg-heading, var(--color-title));
+    --shell-fg-muted: var(--color-fg-muted, var(--color-text-muted));
+    --shell-border: var(--color-border-subtle, var(--color-border));
+    --shell-border-strong: var(--color-border-default, var(--color-border));
+    --shell-accent: var(--color-accent-solid, var(--color-accent));
+    --shell-accent-hover: var(--color-accent-solid-hover, var(--color-accent));
+    --shell-accent-fg: var(--color-fg-on-accent, var(--color-on-accent));
+    --shell-accent-subtle: var(--color-accent-subtle, var(--color-hover));
+    --shell-ring: var(--color-ring-focus, var(--color-accent));
+    --shell-radius-sm: var(--radius-sm, 6px);
+    --shell-radius-md: var(--radius-md, 8px);
+    --shell-radius-lg: var(--radius-lg, 12px);
+    --shell-radius-xl: var(--radius-xl, 16px);
+    --shell-radius-pill: var(--radius-pill, 9999px);
+    --shell-gutter: var(--space-6, 24px);
+    --shell-header-h: var(--layout-header-height, var(--header-height));
+    /* Header controls unified height: search/menu/language/theme/avatar same height.
+       32 from `--space-8`, matches avatar; changing this one line updates entire row of controls. */
+    --shell-control-h: var(--space-8, 32px);
+}
+
+/* shell muted text on the dark translucent header is only 4.24:1 (#8c867a on #22252c),
+   axe site-wide dark smoke would flag it as serious. Only propose a shell alias; do not change palette / body text tokens. */
+html[data-theme="dark"] {
+    --shell-fg-muted: var(--color-fg-subtle, #a39d91);
+}
+
+.skip-link {
+    position: absolute;
+    top: -100%;
+    left: 16px;
+    z-index: 10000;
+    padding: 8px 16px;
+    background: var(--shell-accent);
+    color: var(--shell-accent-fg);
+    border-radius: 0 0 var(--shell-radius-sm) var(--shell-radius-sm);
+    font-size: var(--text-sm, 0.875rem);
+    text-decoration: none;
+    transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+    top: 0;
+}
+
+html {
+    font-size: var(--base-font-size);
+    scroll-padding-top: 100px;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    touch-action: manipulation;
+}
+
+/* Desktop only: reserve scrollbar space to prevent content width jitter */
+/* Mobile (touch devices) scrollbar is semi-transparent overlay; reserving space creates unwanted right whitespace */
+@media (hover: hover) and (pointer: fine) {
+    html {
+        scrollbar-gutter: stable;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--shell-canvas);
+    color: var(--shell-fg);
+    font-family: var(--font-body);
+    font-weight: 400;
+    margin: 0;
+    padding: 0;
+    line-height: var(--leading-relaxed);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Enable transition only during theme switch, avoid continuous triggers on scroll */
+html.theme-transitions-enabled body {
+    transition:
+        color var(--duration-slower),
+        background-color var(--duration-slower);
+}
+
+body ::selection {
+    background-color: var(--color-selection);
+}
+
+img {
+    height: auto;
+    max-width: 100%;
+}
+
+hr {
+    text-align: center;
+    border: none;
+    margin: calc(var(--space) / 2) 0;
+    color: var(--color-text-muted);
+}
+
+hr:before {
+    content: "· · ·";
+    letter-spacing: 0.8em;
+    font-size: 1em;
+}
+
+#app {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.main {
+    margin: 0 auto;
+    width: 100%;
+    /* Header and body share 1140 outer frame + 24 padding (design max-w-[1140px] px-gutter),
+       otherwise header brand sits one gutter right of body left edge. */
+    max-width: var(--layout-content-wide, var(--content-width-max));
+    /* After header becomes full-width sticky bar, body start = header height + one 24px beat;
+       Old calc(3.5vw + header) at 1440 ~114px, left dead space under header. */
+    padding: calc(var(--shell-header-h) + var(--shell-gutter)) var(--shell-gutter) 0;
+    flex: 1;
+}
+
+.content {
+    max-width: none;
+    margin-inline: 0;
+}
+
+/* Section rhythm : Adjacent sections default to 48px beat.
+   This file at @layer base; page's own margin still takes priority. */
+.content > section + section,
+.content > .section + .section {
+    margin-block-start: var(--space-12, 3rem);
+}
+
+.content > :first-child {
+    margin-block-start: 0;
+}
+
+.content--full {
+    width: 100%;
+    margin-inline: 0;
+    padding: 0;
+}
+
+.full-width #app {
+    max-width: 100%;
+}
+
+/* ---- Mobile ----
+   Mobile horizontal padding **keeps legacy values** (<=768 12px / <=450 10px).
+   Design spec is 20px, but `e2e/pages.visual.spec.ts` freezes article@375 horizontal overflow at
+   16px (wide tables, page card); widening padding pushes to 21px, visual gate fails.
+   Table line break fix is outside the 该阶段 10-file boundary, so only vertical rhythm is tightened here. */
+@media screen and (max-width: 768px) {
+    .main {
+        padding: calc(var(--shell-header-h) + var(--space-4, 16px)) 12px 0;
+    }
+
+    .content-box {
+        padding: calc(var(--space) * 0.75);
+    }
+
+    .post-content p {
+        line-height: 1.7;
+        text-align: justify;
+        hyphens: auto;
+    }
+
+    pre {
+        padding: calc(var(--space) / 4) calc(var(--space) / 2);
+        margin: 1em 0;
+        font-size: 0.9em;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media screen and (max-width: 450px) {
+    .main {
+        padding: calc(var(--shell-header-h) + var(--space-3, 12px)) 10px 0;
+    }
+
+    .post-title {
+        padding: calc(var(--space) * 0.75) 0 calc(var(--space) * 0.75) !important;
+    }
+}
+
+/* Page transition animation  — opacity only, no transform:
+   Any transform on main creates new containing blocks for fixed TOC / Back to Top, causing jumps during scroll. */
+/* Start value is not 0: if the animation is throttled/paused by the browser (background tabs, power saving),
+   the page would freeze on the first frame — starting from 0 means the whole page is invisible. Starting at 0.55 ensures it is only slightly dimmed at worst. */
+@keyframes page-enter {
+    from {
+        opacity: 0.55;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* No fill-mode: when the animation hasn't run or finished, the element's default opacity 1 remains active. */
+main.page-enter {
+    animation: page-enter 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    main.page-enter {
+        animation: none;
+    }
+}
+
+/* =========================================
+   Accessibility utility classes
+   ========================================= */
+/* Screen reader only: used to provide h1 for pages without visible titles (list pages rely on cards for content;
+   visually no large header is needed, but every page must have exactly one h1 — swup's a11y plugin
+   checks `main h1` and throws `No main heading found` if missing). */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}

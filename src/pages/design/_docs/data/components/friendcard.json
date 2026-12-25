@@ -1,0 +1,173 @@
+{
+    "slug": "friendcard",
+    "kind": "ui",
+    "name": "FriendCard",
+    "cn": "Friend link cards",
+    "layer": "ui",
+    "spec": "src/components/UI/FriendCard.astro (per implementation)",
+    "source": "src/components/UI/FriendCard.astro",
+    "styleSource": ["src/styles/pages/home.css", "src/styles/home.css"],
+    "purpose": "One row in friend link list: avatar + site name + latest update time. Styles not in component — same markup painted twice by friend page (`.friends-list`, tokenized) and home friend block (`.home-page`, legacy keys).",
+    "notFor": [
+        "Friend entry needing description + tags → friend page uses layout with description, not this row.",
+        "Repeatedly sortable/filterable dynamic list: component holds no state, one row per item, page decides order.",
+        "Internal link card (related posts): `target=\"_blank\"` + `rel=\"nofollow\"` written for external links.",
+        "Avatar load fallback: component has no `onerror`, no placeholder bg; broken link shows browser broken-image icon.",
+        "Reusable independent of two host contexts: styles scoped to `.friends-list` / `.home-page` ancestors; outside those containers it's bare text."
+    ],
+    "props": [
+        {
+            "name": "name",
+            "type": "`string`",
+            "default": "— (required)",
+            "values": "Site/author name",
+            "notes": "`alt` used only for avatar. Visually hidden — visible text is `title`, so `alt` in this link actually reads \"invisible name\" once."
+        },
+        {
+            "name": "avatar",
+            "type": "`string`",
+            "default": "— (required)",
+            "values": "Local asset path or remote URL",
+            "notes": "First pass `getLocalImage()` to check local map; if hit, use built asset URL, else pass through. Fixed 48×48."
+        },
+        {
+            "name": "title",
+            "type": "`string`",
+            "default": "— (required)",
+            "values": "Site title.",
+            "notes": "Link text, also only visible site name; truncation via host CSS `text-overflow: ellipsis` when long."
+        },
+        {
+            "name": "url",
+            "type": "`string`",
+            "default": "— (required)",
+            "values": "http(s) address",
+            "notes": "When empty `href` degrades to `#` (still focusable link). Opens in new tab, `rel=\"noopener nofollow\"`."
+        },
+        {
+            "name": "updated",
+            "type": "`string`",
+            "default": "— (required)",
+            "values": "Formatted relative time",
+            "notes": "Output as-is. The element's `title` attribute holds the **build timestamp** (`new Date().toISOString()`), not the link's update time — the hover tooltip is unrelated to the visible text."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Five-section structure is fixed. To add description or tags, swap to a different component instead of stuffing slots here."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "The same token looks completely different in two contexts: under `.friends-list` it's a horizontal row of \"avatar + site name + time\" (`space-3` spacing); under `.home-page` it's a pill (`0.5rem 1.2rem 0.5rem 0.5rem` padding + 50% radius avatar + 32px avatar)",
+            "aria": "`<a>` carries site name, `<img alt=\"name\">`, time is plain `<div>`"
+        },
+        {
+            "state": "hover",
+            "trigger": "Pointer hovers over link",
+            "visual": "Under `.friends-list` link color `color-fg-default` → `color-fg-link`; under `.home-page` the whole block `translateY(-2px)` + border changes to `color-accent` (legacy key, missing → no color change)",
+            "aria": "No change"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Tab to link",
+            "visual": "No custom focus ring, falls back to browser default outline",
+            "aria": "No change"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: no disabled state; when `url` is empty the link remains focusable, just navigates to `#`",
+            "aria": "—"
+        },
+        {
+            "state": "selected",
+            "trigger": "—",
+            "visual": "N/A: friend links have no selected state",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<div class=\"fri-item\">` contains \"image + container (link + time)\". The whole row is not a link — only the site name is — clicking the avatar does not navigate, which differs from typical friend-link card behavior.",
+        "keyboard": "One focusable target per row (site name link). Tab order = DOM order, no internal focus management.",
+        "aria": "Avatar `alt=\"{name}\"` and link text `{title}` are usually the same name → screen readers read both. Better approach is `alt=\"\"` (link text already carries semantics). Link lacks `aria-label` indicating \"opens in new tab\".",
+        "contrast": [
+            {
+                "pair": "Site name link (`.friends-list`: `color-fg-default`) / canvas",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5 (body link)"
+            },
+            {
+                "pair": "Update time (`.friends-list`: `color-fg-muted`) / canvas",
+                "light": "4.64",
+                "dark": "5.14",
+                "threshold": "≥ 4.5 (body)"
+            },
+            {
+                "pair": "Site name (`.home-page`: `color-text` missing → inherit) / pill bottom `color-bg` (missing → transparent → canvas)",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5 (body link)"
+            }
+        ],
+        "focusRing": "No custom focus ring (G4 not wired).",
+        "target": "Under `.friends-list` the link's hit area is text height (`padding-block: space-1` + `text-sm`) ≈ 22px; under `.home-page` `.fri-title a` has explicit `min-height: 24px`. Both sit on the WCAG 2.2 24px threshold.",
+        "reducedMotion": "Component has no transitions; `.home-page .fri-item`'s `translateY(-2px)` and three transition groups live in `home.css`, **no** `prefers-reduced-motion` branch.",
+        "notes": [
+            "Measured scope: two host CSS files each declare colors, computed separately (`.friends-list` uses v2 semantic keys, `.home-page` uses legacy keys), 2 decimal places. Doc page loads neither CSS, so the preview shows \"naked layout\" — exactly the component's real coupling surface: its visuals entirely parasite on the host page.",
+            "**One markup, two skins**: the same component is tokenized on the friend-links page (`color-fg-default` / `color-fg-muted` / `space-*` / `radius-pill`), but on the homepage friend-links block it still uses legacy keys (`color-text` / `color-bg` / `color-border` / `color-accent` / `radius-full` / `shadow-sm`) plus raw values. This is the classic \"style-component separation\" debt in 该阶段.",
+            "**`title` attribute has wrong semantics**: the time in `<div class=\"fri-updated\" title={new Date().toISOString()}>` is the build timestamp, not this friend link's update time; readers see a moment unrelated to \"updated on\" on hover.",
+            "`img` explicitly sets `width=\"48\" height=\"48\"` to prevent CLS, but `.home-page`'s CSS overrides it to 32×32 — attribute and CSS disagree; attribute only affects layout reservation, not final size.",
+            "From item 6 onward `content-visibility: auto` + `contain-intrinsic-size: auto 64px`: long-list render optimization, side effect is off-screen rows estimated at 64px height — when actual row height ≠ 64, scrollbar jumps during scroll."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": [],
+        "none": "Colors / metrics: component file owns 0 tokens (only one `content-visibility` rule). All visuals come from two host CSS files: `.friends-list` uses v2 keys (`color-fg-default` / `color-fg-muted` / `space-*` / `radius-pill`), `.home-page` uses legacy keys (`color-text` / `color-bg` / `color-border` / `color-accent` / `radius-full` / `shadow-sm`), the latter are all absent in tokens.json."
+    },
+    "sizes": {
+        "title": "Dimensions (two host CSS files)",
+        "columns": ["Part", "`.friends-list`", "`.home-page`", "Notes"],
+        "rows": [
+            [
+                "Avatar",
+                "`space-8` (32×32)",
+                "32×32 (literal)",
+                "Component prop says 48×48, inconsistent with both CSS files"
+            ],
+            [
+                "Inline margin",
+                "`padding-block: space-2`",
+                "`0.5rem 1.2rem 0.5rem 0.5rem`",
+                "Pill shape only on homepage"
+            ],
+            ["Line spacing", "`space-3`", "0.6rem", "Two different rhythms"],
+            [
+                "Site name truncation",
+                "`text-overflow: ellipsis`",
+                "`max-width: 200px` + ellipsis",
+                "Homepage extra max-width"
+            ],
+            [
+                "Off-screen placeholder",
+                "—",
+                "`contain-intrinsic-size: auto 64px`",
+                "Effective from item 6"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Add visual styles in component: that would create a third skin alongside the friend-links page and homepage, only increasing conflicts.",
+        "Treat `title` attribute as update-time tooltip: it holds the build timestamp.",
+        "Add descriptive text to avatar `alt`: link text is already the accessible name, would cause duplicate announcement.",
+        "Omit `width` / `height` attributes: long-list avatars would shift layout on load.",
+        "Depend on pill shape outside `.home-page`: those rules hang on an ancestor class; change the container and they disappear."
+    ],
+    "related": ["friendpill", "card"]
+}

@@ -1,0 +1,73 @@
+---
+/**
+ * /design/atoms/pagination/ — Pagination doc page
+ * Data: src/pages/design/_docs/data/pagination.json · Contract: DESIGN.md §5.6.10
+ *
+ * All example links point back to this page's hash (baseHref = this page), ensuring they are real and clickable paths rather than dead links.
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import Pagination from "~/components/UI/molecule/Pagination.astro";
+
+const doc = bySlug("pagination");
+const base = "/design/atoms/pagination/";
+const template = "/design/atoms/pagination/#page-{page}";
+const labels = {
+    prevLabel: "Previous page",
+    nextLabel: "Next page",
+    pageLabel: "Page {page}",
+};
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="total=5 · current=1: left arrow is aria-disabled span, not a link"
+    >
+        <Pagination
+            current={1}
+            total={5}
+            baseHref={base}
+            hrefTemplate={template}
+            navLabel="Pagination, 5 pages total"
+            {...labels}
+        />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="total=12 · current=6: ellipses appear on both sides of window (non-focusable)"
+    >
+        <Pagination
+            current={6}
+            total={12}
+            baseHref={base}
+            hrefTemplate={template}
+            navLabel="Pagination, middle window"
+            {...labels}
+        />
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="total=12 · current=12: right arrow disabled">
+        <Pagination
+            current={12}
+            total={12}
+            baseHref={base}
+            hrefTemplate={template}
+            navLabel="Pagination, last page"
+            {...labels}
+        />
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="total=1: renders empty per contract (no elements below)">
+        <Pagination
+            current={1}
+            total={1}
+            baseHref={base}
+            hrefTemplate={template}
+            navLabel="Pagination, single page"
+            {...labels}
+        />
+    </DemoFrame>
+</AtomDoc>

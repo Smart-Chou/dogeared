@@ -1,0 +1,198 @@
+/* =========================================
+   Design Tokens — Dogeared
+   Editorial Archive · Warm, tactile, print-inspired · Vermillion accent
+
+   Naming convention: --<category>-<role>[-<variant>]
+     --color-*    semantic colors
+     --font-*     typography families
+     --text-*     type scale sizes
+     --leading-*  line heights
+     --space-*    spacing scale (4pt-based)
+     --duration-* animation durations
+     --ease-*     easing curves
+     --radius-*   border radii
+     --shadow-*   elevation shadows
+
+   See: docs/DESIGN.md (design spec and value source)
+   ========================================= */
+
+/* =========================================
+   1. Typography — Font Families
+   ========================================= */
+/* 2. Type Scale (1.25 Major Third) */
+/* 3. Line Heights */
+/* 4. Colors — Light Mode (Warm Editorial) */
+/* 5. Colors — Dark Mode (Warm Charcoal) */
+/* 6. Semantic Colors (Both Modes) */
+/* 7. Bangumi Status Colors (Data Visualization) */
+/* 8. Layout */
+/* 9. Spacing Scale (4pt-based) */
+/* 10. Shadow / Elevation */
+/* 11. Transition Durations */
+/* 12. Easing Curves */
+/* 13. Border Radii */
+/* 14. Hero / Page Surface Tokens */
+
+html {
+    /* ---- Typography — Font Families ---- */
+    --font-body:
+        "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
+        "Source Han Sans SC", "Noto Sans CJK SC", "Sarasa Gothic SC", "Microsoft YaHei", sans-serif,
+        "Apple Color Emoji", "Segoe UI Emoji";
+    --font-heading:
+        "DM Serif Display", "Playfair Display", Georgia, "Times New Roman", "Source Han Serif SC",
+        "Noto Serif CJK SC", serif, "Apple Color Emoji", "Segoe UI Emoji";
+    --font-mono:
+        "JetBrains Mono", "IBM Plex Mono", "Ubuntu Mono", Consolas, "Liberation Mono", Menlo,
+        monospace;
+
+    /* ---- Type Scale (1.25 Major Third) ---- */
+    --text-xs: 12px;
+    --text-sm: 14px;
+    --text-base: 16px;
+    --text-lg: 18px;
+    --text-xl: 20px;
+    --text-2xl: 24px;
+    --text-3xl: 30px;
+    --text-4xl: 36px;
+    --base-font-size: var(--text-base);
+
+    /* ---- Line Heights ---- */
+    --leading-relaxed: 1.75;
+    --leading-snug: 1.3;
+    --leading-code: 1.5;
+
+    /* ---- Colors — Light Mode (Warm Editorial) ---- */
+    --color-bg: #fbf8f4;
+    --color-surface: #fffcf8;
+    --color-surface-translucent: #fffcf8ee;
+    --color-surface-secondary: #f3eee7;
+    /* Chip background must be clearly distinct from --color-surface (#fffcf8): original #f2eee9 contrast only 1.13, barely perceptible (deepened to 1.23 on 2026-10-04) */
+    --color-code-bg: #ece4d9;
+    --color-body: #2d2822;
+    --color-title: #1a1714;
+    --color-link: #c2413b;
+    --color-accent: #c2413b;
+    /* text on accent background. Light (#c2413b) on paper white 5.1:1; dark accent is bright coral
+       (#e8736a), white text only 2.96:1, must switch to dark ink — see dark block below. */
+    --color-on-accent: #fffcf8;
+    --color-code-accent: #8b3a36;
+    --color-code-fg: #2d2822;
+    --color-border: rgba(45, 40, 34, 0.12);
+    --color-selection: #fde8e5;
+    --color-muted: #635d59;
+    --color-hover: rgba(45, 40, 34, 0.04);
+    --color-text-dimmed: #736d67;
+    --color-surface-hover: #f5f1ea;
+    --color-heading: #1a1714;
+
+    /* ---- Colors — Dark Mode (Warm Charcoal) ---- */
+    &[data-theme="dark"] {
+        --color-bg: #1c1917;
+        --color-surface: #262220;
+        --color-surface-translucent: #262220ee;
+        --color-surface-secondary: #302b28;
+        /* Original #302b28 vs surface contrast only 1.13; weaker readability in dark, needs larger step (2026-10-04 → #403930 ≈1.38) */
+        --color-code-bg: #403930;
+        --color-body: #e8e3de;
+        --color-title: #faf7f2;
+        --color-link: #e8736a;
+        --color-accent: #e8736a;
+        --color-on-accent: #15181e;
+        --color-code-accent: #f0a8a2;
+        --color-code-fg: #e8e3de;
+        --color-border: rgba(232, 227, 222, 0.14);
+        --color-selection: #3d1815;
+        --color-muted: #a8a19b;
+        --color-hover: rgba(232, 227, 222, 0.04);
+        --color-text-dimmed: #938c85;
+        --color-surface-hover: #2d2a27;
+        --color-heading: #faf7f2;
+    }
+
+    /* ---- Semantic Colors ---- */
+    --color-success: #4d7c4d;
+    --color-warning: #b0803c;
+    --color-error: #c2413b;
+
+    /* ---- Bangumi Status Colors ---- */
+    --status-wish: #ec4899;
+    --status-watched: #22c55e;
+    --status-watching: #f97316;
+    --status-on-hold: #eab308;
+    --status-dropped: #ef4444;
+    --status-unknown: #6b7280;
+    /* badge text color. Status backgrounds are light (viz semantics), white text only 1.9–3.5:1;
+       dark ink achieves 4.7–9.3:1 on five status colors (passes AA 4.5). Unknown gray #6b7280 conversely only works with white text (4.83). */
+    --status-badge-fg: #15181e;
+    --status-badge-fg-inverse: #ffffff;
+
+    /* ---- Layout ---- */
+    --space: 3.5rem;
+    --header-width: 1440px;
+    --header-height: 64px;
+    --content-width: 860px;
+    --content-width-max: 1440px;
+    --content-width-medium: 668px;
+    --toast-width: 400px;
+
+    /* ---- Spacing Scale (4pt-based) ---- */
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 32px;
+    --space-2xl: 48px;
+    --space-3xl: 64px;
+
+    /* ---- Shadow / Elevation ---- */
+    --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
+    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+
+    /* ---- Transition Durations ---- */
+    --duration-fast: 150ms;
+    --duration-normal: 200ms;
+    --duration-slow: 300ms;
+    --duration-slower: 500ms;
+
+    /* ---- Easing Curves ---- */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+    /* ---- Border Radii ---- */
+    --radius: 4px;
+    --radius-sm: 2px;
+    --radius-md: 4px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius-full: 9999px;
+
+    /* ---- Primary color ---- */
+    --primary-color: #c2413b;
+
+    &[data-theme="dark"] {
+        --primary-color: #e8736a;
+    }
+
+    /* ---- Responsive Overrides ---- */
+    @media screen and (max-width: 1024px) {
+        --content-width: 90vw;
+    }
+    @media screen and (max-width: 768px) {
+        --base-font-size: 16px;
+        --space: 20.8px;
+        --header-height: 56px;
+        --toast-width: 280px;
+    }
+    @media screen and (max-width: 450px) {
+        --space: 16px;
+        --header-height: 52px;
+        --radius: 3px;
+        --radius-md: 3px;
+    }
+}

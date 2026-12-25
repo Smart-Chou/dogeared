@@ -1,0 +1,416 @@
+---
+/**
+ * Friends Page
+ *
+ * Structure (follows 该阶段 editorial layout: mono kicker + serif heading + accent short rule):
+ *  1. hero — h1 / one-sentence positioning / friend count / jump to application
+ *  2. Friends' Sites — Three states: ok (card grid) / empty (empty state block) / error (warning block)
+ *  3. Apply for Link — This site info (copyable) + three-step process + template + GitHub entry
+ *  4. Precautions — Four mutual exchange rules
+ *  5. Comments — Placed outside `.friends`: third-party components are outside the page body's style/accessibility scope
+ *
+ * Constraints:
+ * - Data comes exclusively from props.feed (friends adapter artifact); this component has 0 data and 0 site-private copy.
+ * - Styles are in src/styles/pages/friends.css (0 color literals, all dimensions use tokens).
+ * - Heading hierarchy h1 → h2 → h3; no skipping levels in any state (e2e covered).
+ * - Empty/error states are page states: route remains 200, apply entry and comments unaffected.
+ */
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Card from "~/components/UI/atom/Card.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+import Alert from "~/components/UI/atom/Alert.astro";
+import FriendPill from "~/components/UI/FriendPill.astro";
+import FriendCard from "~/components/UI/FriendCard.astro";
+import FriendApply from "~/components/UI/FriendApply.astro";
+import Comments from "~/components/UI/Comments.astro";
+import { site, author, comments, friendsPage } from "~/config";
+import siteAvatar from "~/assets/logo.svg";
+import { t, getLocale, type Locale } from "~/utils/i18n";
+import type { FriendsFeed } from "~/data/adapters/friends";
+
+interface Props {
+    locale?: string;
+    /** Friends adapter three-state artifact; defaults to empty state (component does not crash when rendered alone). */
+    feed?: FriendsFeed;
+    /**
+     * Friends articles (build-time snapshot normalized artifact). 该阶段: empty array = snapshot missing/empty/all entries invalid
+     * → Entire "Friends" section not rendered (no empty shell), rest of page works normally.
+     */
+    articles?: readonly FriendsArticle[];
+}
+
+/** Friends article entry (same shape as FriendCard props). */
+interface FriendsArticle {
+    site: string;
+    title: string;
+    url: string;
+    updated: string;
+    avatar?: string;
+}
+
+const { locale = "zh", feed, articles = [] } = Astro.props;
+const loc: Locale = getLocale(locale);
+const isEn = loc === "en";
+
+const resolved: FriendsFeed = feed ?? {
+    status: "empty",
+    items: [],
+    total: 0,
+    dropped: 0,
+    issue: { code: "source-missing" },
+};
+
+const siteInfo = {
+    name: site.title,
+    description: t(loc, "site.subtitle"),
+    link: site.url,
+    avatar: `${site.url}/${author.avatar}`,
+};
+
+const siteInfoFields = [
+    { key: "siteName", label: t(loc, "friends.fieldLabels.siteName"), value: siteInfo.name },
+    {
+        key: "siteDescription",
+        label: t(loc, "friends.fieldLabels.siteDescription"),
+        value: siteInfo.description,
+    },
+    { key: "siteLink", label: t(loc, "friends.fieldLabels.siteLink"), value: siteInfo.link },
+    { key: "avatarLink", label: t(loc, "friends.fieldLabels.avatarLink"), value: siteInfo.avatar },
+];
+
+const templatePlaceholder = siteInfoFields
+    .map((field) => `${field.label}：${isEn ? "<your site info>" : "<你的站点信息>"}`)
+    .join("\n");
+
+const steps = [
+    { title: t(loc, "friends.steps.step1Title"), text: t(loc, "friends.steps.step1Desc") },
+    { title: t(loc, "friends.steps.step2Title"), text: t(loc, "friends.steps.step2Desc") },
+    { title: t(loc, "friends.steps.step3Title"), text: t(loc, "friends.steps.step3Desc") },
+];
+
+const notes = [
+    { title: t(loc, "friends.notes.exchangeTitle"), text: t(loc, "friends.notes.exchangeDesc") },
+    {
+        title: t(loc, "friends.notes.maintenanceTitle"),
+        text: t(loc, "friends.notes.maintenanceDesc"),
+    },
+    { title: t(loc, "friends.notes.contentTitle"), text: t(loc, "friends.notes.contentDesc") },
+    { title: t(loc, "friends.notes.siteTitle"), text: t(loc, "friends.notes.siteDesc") },
+];
+
+const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位友人`;
+---
+
+<BaseLayout
+    locale={loc}
+    title={`${t(loc, "friends.title")} - ${site.title}`}
+    description={`${t(loc, "friends.description")} - ${site.title}`}
+    image={`${Astro.site + site.coverImage}`}
+    imageAlt={t(loc, "friends.title")}
+    keywords={["Friends", "友链", "RSS"]}
+>
+    <article
+        class="friends"
+        data-friends-status={resolved.status}
+        data-friends-total={resolved.total}
+        aria-labelledby="friends-title"
+    >
+        <header class="friends-hero">
+            <p class="friends-kicker">{isEn ? "FRIENDS · RSS" : "友人 · RSS"}</p>
+            <h1 class="friends-title" id="friends-title">{t(loc, "friends.title")}</h1>
+            <p class="friends-lede">{t(loc, "friends.description")}</p>
+            <div class="friends-hero__meta">
+                <span class="friends-count">
+                    <Icon name="tabler:heart-handshake" size="xs" />
+                    {countLabel}
+                </span>
+                <a class="friends-jump" href="#friends-apply">
+                    {t(loc, "friends.addFriend")}
+                    <Icon name="tabler:chevron-right" size="xs" />
+                </a>
+            </div>
+        </header>
+
+        <section class="friends-section" id="friends-list" aria-labelledby="friends-list-title">
+            <div class="friends-section__head">
+                <h2 class="friends-section__title" id="friends-list-title">
+                    {isEn ? "Friends' sites" : "朋友的小站"}
+                </h2>
+                <p class="friends-section__meta">
+                    {isEn ? "Each card opens in a new tab" : "每张卡片在新标签页打开"}
+                </p>
+            </div>
+
+            {
+                resolved.status === "ok" && (
+                    <ul class="friends-grid" role="list">
+                        {resolved.items.map((friend) => (
+                            <FriendPill
+                                name={friend.name}
+                                url={friend.url}
+                                avatar={friend.avatar}
+                                description={friend.description}
+                            />
+                        ))}
+                    </ul>
+                )
+            }
+
+            {
+                resolved.status === "error" && (
+                    <div
+                        class="friends-state"
+                        data-friends-error={resolved.issue?.code ?? "unknown"}
+                    >
+                        <Alert
+                            tone="warning"
+                            title={isEn ? "Friend links could not be read" : "友链数据读取失败"}
+                        >
+                            {isEn
+                                ? "The friend-link file exists but its shape is invalid, so nothing is listed here. The application steps and comments below are unaffected."
+                                : "友链数据文件存在但格式不合法，这里暂不列出。下方的申请流程与评论区不受影响。"}
+                        </Alert>
+                        <p class="friends-state__hint">
+                            {isEn
+                                ? `Reason code: ${resolved.issue?.code ?? "unknown"}`
+                                : `原因代码：${resolved.issue?.code ?? "unknown"}`}
+                        </p>
+                    </div>
+                )
+            }
+
+            {
+                resolved.status === "empty" && (
+                    <div
+                        class="friends-state friends-state--empty"
+                        data-friends-empty={resolved.issue?.code ?? "unknown"}
+                    >
+                        <span class="friends-state__icon" aria-hidden="true">
+                            <Icon name="tabler:user-circle" size="lg" />
+                        </span>
+                        <p class="friends-state__title">
+                            {isEn ? "No friend links yet" : "还没有友链"}
+                        </p>
+                        <p class="friends-state__text">
+                            {isEn
+                                ? "This site has not published a friends list yet — you can be the first one here."
+                                : "这个站点还没挂上友链，欢迎成为这里的第一位。"}
+                        </p>
+                        <a class="friends-state__cta" href="#friends-apply">
+                            {t(loc, "friends.addFriend")}
+                            <Icon name="tabler:chevron-right" size="xs" />
+                        </a>
+                    </div>
+                )
+            }
+        </section>
+
+        {
+            articles.length > 0 && (
+                <section
+                    class="friends-section"
+                    id="friends-feed"
+                    aria-labelledby="friends-feed-title"
+                >
+                    <div class="friends-section__head">
+                        <h2 class="friends-section__title" id="friends-feed-title">
+                            {isEn ? "Latest from friends" : "友圈最新文章"}
+                        </h2>
+                        <p class="friends-section__meta">
+                            {isEn
+                                ? `${articles.length} posts from friends' RSS`
+                                : `来自友链 RSS 的 ${articles.length} 篇文章`}
+                        </p>
+                    </div>
+
+                    <ul class="friends-articles" role="list" data-friends-feed={articles.length}>
+                        {articles.map((article) => (
+                            <FriendCard
+                                as="li"
+                                site={article.site}
+                                name={article.site}
+                                avatar={article.avatar}
+                                title={article.title}
+                                url={article.url}
+                                updated={article.updated}
+                            />
+                        ))}
+                    </ul>
+                </section>
+            )
+        }
+
+        <section class="friends-section" id="friends-apply" aria-labelledby="friends-apply-title">
+            <div class="friends-section__head">
+                <h2 class="friends-section__title" id="friends-apply-title">
+                    {t(loc, "friends.steps.title")}
+                </h2>
+                <p class="friends-section__meta">{t(loc, "friends.note")}</p>
+            </div>
+
+            <div class="friends-apply">
+                <Card variant="raised" padding="lg" as="div" class="friends-panel">
+                    <div class="friends-identity">
+                        <img
+                            class="friends-identity__avatar"
+                            src={siteAvatar.src}
+                            alt=""
+                            width="48"
+                            height="48"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                        <div class="friends-identity__text">
+                            <h3 class="friends-identity__name">{siteInfo.name}</h3>
+                            <p class="friends-identity__desc">{siteInfo.description}</p>
+                        </div>
+                    </div>
+
+                    <dl class="friends-fields">
+                        {
+                            siteInfoFields.map((field) => (
+                                <div class="friends-field">
+                                    <dt class="friends-field__label">{field.label}</dt>
+                                    <dd class="friends-field__value">
+                                        <span class="friends-field__text">{field.value}</span>
+                                        <button
+                                            class="friends-copy"
+                                            type="button"
+                                            data-copy={field.value}
+                                            data-copied-label={t(loc, "common.copied")}
+                                            aria-label={`${t(loc, "friends.copy")}：${field.label}`}
+                                        >
+                                            <span class="friends-copy__glyph friends-copy__glyph--copy">
+                                                <Icon name="tabler:copy" size="xs" />
+                                            </span>
+                                            <span class="friends-copy__glyph friends-copy__glyph--done">
+                                                <Icon name="tabler:check" size="xs" />
+                                            </span>
+                                        </button>
+                                    </dd>
+                                </div>
+                            ))
+                        }
+                    </dl>
+                </Card>
+
+                <Card variant="raised" padding="lg" as="div" class="friends-panel">
+                    <ol class="friends-steps">
+                        {
+                            steps.map((step, index) => (
+                                <li class="friends-step">
+                                    <div class="friends-step__body">
+                                        <h3 class="friends-step__title">{step.title}</h3>
+                                        <p class="friends-step__text">{step.text}</p>
+                                        {index === 1 && (
+                                            <div class="friends-template">
+                                                <pre
+                                                    class="friends-template__code"
+                                                    set:text={templatePlaceholder}
+                                                />
+                                                <button
+                                                    class="friends-copy friends-copy--template"
+                                                    type="button"
+                                                    data-copy={templatePlaceholder}
+                                                    data-copied-label={t(loc, "common.copied")}
+                                                    aria-label={t(loc, "friends.copyTemplate")}
+                                                >
+                                                    <span class="friends-copy__glyph friends-copy__glyph--copy">
+                                                        <Icon name="tabler:copy" size="xs" />
+                                                    </span>
+                                                    <span class="friends-copy__glyph friends-copy__glyph--done">
+                                                        <Icon name="tabler:check" size="xs" />
+                                                    </span>
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </li>
+                            ))
+                        }
+                    </ol>
+
+                    {
+                        friendsPage.friendLinkApplyUrl && (
+                            <a
+                                class="friends-gh"
+                                href={friendsPage.friendLinkApplyUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <Icon name="tabler:brand-github" size="xs" />
+                                {t(loc, "friends.steps.viaGithub")}
+                            </a>
+                        )
+                    }
+                </Card>
+            </div>
+        </section>
+
+        <section class="friends-section" aria-labelledby="friends-notes-title">
+            <div class="friends-section__head">
+                <h2 class="friends-section__title" id="friends-notes-title">
+                    {t(loc, "friends.notes.title")}
+                </h2>
+                <p class="friends-section__meta">
+                    {isEn ? "Read before you apply" : "申请前请先读一遍"}
+                </p>
+            </div>
+            <ul class="friends-notes" role="list">
+                {
+                    notes.map((note) => (
+                        <li class="friends-note">
+                            <strong class="friends-note__title">{note.title}</strong>
+                            <span class="friends-note__text">{note.text}</span>
+                        </li>
+                    ))
+                }
+            </ul>
+        </section>
+    </article>
+
+    {
+        /* apply dialog (native dialog, hidden when closed; trigger = "Apply via GitHub" in the card above) */
+    }
+    <FriendApply locale={loc} />
+
+    {comments.provider !== "none" && <Comments locale={loc} />}
+    <script>
+        /**
+         * Copy button: event delegation → no rebind needed after swup navigation.
+         * Insecure context (http) clipboard unavailable: silent degradation, button remains focusable and readable.
+         */
+        const FEEDBACK_MS = 1500;
+        const boundKey = Symbol.for("friends-copy");
+
+        if (!Reflect.get(window, boundKey)) {
+            Reflect.set(window, boundKey, true);
+
+            document.addEventListener("click", async (event) => {
+                const target = event.target;
+                const button = target instanceof Element ? target.closest("[data-copy]") : null;
+                if (!button) return;
+                if (!(button instanceof HTMLButtonElement)) return;
+
+                const text = button.dataset.copy ?? "";
+                if (!text) return;
+
+                const originalLabel = button.getAttribute("aria-label");
+                try {
+                    await navigator.clipboard.writeText(text);
+                } catch {
+                    return;
+                }
+
+                button.classList.add("is-copied");
+                if (button.dataset.copiedLabel) {
+                    button.setAttribute("aria-label", button.dataset.copiedLabel);
+                }
+                window.setTimeout(() => {
+                    button.classList.remove("is-copied");
+                    if (originalLabel) button.setAttribute("aria-label", originalLabel);
+                }, FEEDBACK_MS);
+            });
+        }
+    </script>
+</BaseLayout>

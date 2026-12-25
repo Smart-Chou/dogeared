@@ -1,0 +1,12 @@
+---
+/**
+ * projects (English route, 该阶段)
+ *
+ * Same origin as Chinese page: data, components, structure identical; language inferred by `Astro.currentLocale` from `/en/` route.
+ * Here we **do not copy a separate markup**: copying causes both pages to drift on subsequent changes (display-layer cards also reused in 该阶段).
+ * If English page ever needs independent structure, extract shared components instead of copying pages.
+ */
+import ProjectsPage from "~/pages/projects/index.astro";
+---
+
+<ProjectsPage />

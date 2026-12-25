@@ -1,0 +1,209 @@
+---
+import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import { getLocale, t } from "~/utils/i18n";
+
+const loc = getLocale(Astro.currentLocale || "zh");
+---
+
+<button
+    id="theme-btn"
+    aria-label={t(loc, "common.themeToggle")}
+    aria-pressed="false"
+    data-label-light={t(loc, "common.themeSwitchToLight")}
+    data-label-dark={t(loc, "common.themeSwitchToDark")}
+    class="toggle-theme"
+>
+    <DynamicIcon name="tabler:sun" class="feather feather-sun" />
+    <DynamicIcon name="tabler:moon-stars" class="feather feather-moon" />
+</button>
+
+<script is:inline data-swup-ignore-script>
+    (function () {
+        const STORAGE_KEY = "preferredTheme";
+
+        const getStoredTheme = () => {
+            if (typeof localStorage === "undefined") return null;
+            try {
+                return localStorage.getItem(STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        };
+
+        const getSystemTheme = () => {
+            return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        };
+
+        const getCurrentTheme = () => {
+            return getStoredTheme() || getSystemTheme();
+        };
+
+        let themeTransitionTimer = null;
+
+        const setTheme = (theme, { persist = true } = {}) => {
+            const root = document.documentElement;
+
+            // enable theme transition, no trigger on scroll.
+            if (themeTransitionTimer) clearTimeout(themeTransitionTimer);
+            root.classList.add("theme-transitions-enabled");
+
+            if (theme === "dark") {
+                root.classList.add("dark");
+                root.setAttribute("data-theme", "dark");
+            } else {
+                root.classList.remove("dark");
+                root.setAttribute("data-theme", "light");
+            }
+
+            if (persist) {
+                try {
+                    if (typeof localStorage !== "undefined") {
+                        localStorage.setItem(STORAGE_KEY, theme);
+                    }
+                } catch (e) {
+                    // silent fail if localStorage unavailable, theme switch still works.
+                }
+            }
+
+            updateButton(theme);
+
+            // remove marker after transition (500ms = --duration-slower), avoid scroll-triggered transition.
+            themeTransitionTimer = setTimeout(() => {
+                root.classList.remove("theme-transitions-enabled");
+            }, 500);
+        };
+
+        const updateButton = (theme) => {
+            const btn = document.getElementById("theme-btn");
+            if (!btn) return;
+
+            const isDark = theme === "dark";
+            btn.setAttribute("data-theme", theme);
+            btn.setAttribute("aria-label", isDark ? btn.dataset.labelLight : btn.dataset.labelDark);
+            btn.setAttribute("aria-pressed", isDark.toString());
+        };
+
+        // read current theme from DOM (priority over localStorage).
+        const getThemeFromDOM = () => {
+            const root = document.documentElement;
+            const domTheme = root.getAttribute("data-theme");
+            if (domTheme === "dark" || domTheme === "light") {
+                return domTheme;
+            }
+            // fallback to class.
+            if (root.classList.contains("dark")) {
+                return "dark";
+            }
+            return getCurrentTheme(); // final fallback.
+        };
+
+        const toggleTheme = () => {
+            const currentTheme = getThemeFromDOM();
+            const newTheme = currentTheme === "dark" ? "light" : "dark";
+            setTheme(newTheme);
+        };
+
+        const initThemeToggle = () => {
+            const btn = document.getElementById("theme-btn");
+            if (!btn) return;
+
+            // prefer button's existing data-theme attribute (set by BaseHead).
+            let currentTheme = btn.getAttribute("data-theme");
+
+            if (!currentTheme || (currentTheme !== "dark" && currentTheme !== "light")) {
+                // fallback to reading from DOM.
+                currentTheme = getThemeFromDOM();
+            }
+
+            updateButton(currentTheme);
+
+            if (!btn.dataset.initialized) {
+                btn.addEventListener("click", toggleTheme);
+
+                btn.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleTheme();
+                    }
+                });
+
+                btn.dataset.initialized = "true";
+            }
+        };
+
+        // use window property for cross-page persistence, prevent duplicate listener registration on View Transitions.
+        if (!window.__themeInitialized) {
+            window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+                if (getStoredTheme()) return; // explicitly chosen: system changes don't interfere.
+                setTheme(e.matches ? "dark" : "light", { persist: false });
+            });
+            window.__themeInitialized = true;
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initThemeToggle);
+        } else {
+            initThemeToggle();
+        }
+
+        document.addEventListener("astro:page-load", initThemeToggle);
+    })();
+</script>
+
+<style>
+    .toggle-theme {
+        background: none;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        border-radius: 50%;
+        transition:
+            background-color var(--duration-slow) var(--ease-out),
+            transform var(--duration-slow) var(--ease-out),
+            opacity var(--duration-slow) var(--ease-out);
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    /* hide focus ring only on mouse click, keep visible on keyboard navigation (WCAG 2.1 AA). */
+    .toggle-theme:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    @media (hover: hover) {
+        .toggle-theme:hover {
+            background-color: var(--color-hover);
+            transform: scale(1.1);
+            opacity: 0.8;
+        }
+    }
+
+    .toggle-theme :global(.feather) {
+        transition: all var(--duration-slow) var(--ease-out);
+    }
+
+    .toggle-theme :global(.feather-sun) {
+        display: none;
+        width: 30px;
+        height: 30px;
+        color: #f59e0b;
+    }
+
+    .toggle-theme :global(.feather-moon) {
+        display: block;
+        width: 30px;
+        height: 24px;
+        color: #3b82f6;
+    }
+
+    .toggle-theme[data-theme="dark"] :global(.feather-sun) {
+        display: block;
+    }
+
+    .toggle-theme[data-theme="dark"] :global(.feather-moon) {
+        display: none;
+    }
+</style>

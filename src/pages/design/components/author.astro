@@ -1,0 +1,25 @@
+---
+/**
+ * /design/components/author/ — Author doc page
+ * Data: src/pages/design/_docs/data/components/author.json
+ *
+ * Component takes no props; reads `~/config` (author name, bio sentence 2, categories, social links).
+ * So this page's example is the "production config artifact"; styles live in `src/styles/article.css`'s `.author`
+ * scope; doc page doesn't load it → example area is bare layout (avatar no radius, title no font size).
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Author from "~/components/UI/Author.astro";
+
+const doc = byComponentSlug("author");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Single form: avatar + site title + one-line bio + two rows of icon links"
+    >
+        <Author />
+    </DemoFrame>
+</ComponentDoc>

@@ -1,0 +1,146 @@
+:root {
+    --heatmap-cell-size: 11px;
+    --heatmap-gap: 2px;
+    --heatmap-radius: 3px;
+
+    /* Heat level colors — GitHub-style green ramp */
+    --heatmap-empty: #d6d8db;
+    --heatmap-level-1: #9ad99b;
+    --heatmap-level-2: #68be67;
+    --heatmap-level-3: #3f7f46;
+    --heatmap-level-4: #2f6336;
+    --heatmap-hover-outline: #555;
+}
+
+/* Height must be reserved from the start.
+ *
+ * Previously, using `content-visibility: auto` + `contain-intrinsic-size` to reserve height was wrong:
+ * Placeholder size **only applies when the element is skipped during rendering**. For an in-viewport heatmap, once it enters the render branch before JS has filled in the cells,
+ * The container's actual height is 0 — all content below it jumps up once as a whole; once JS fills it, the content jumps back down.
+ * The two CLS scores on /archives/ (0.097 + 0.070) are this up-and-down jump.
+ *
+ * Actual height = month row 18 + grid 7×(cell + 2 gaps) + 8 spacing + legend 17 + 12 top margin
+ *  = 144 (desktop, cell 11px) / 130 (≤768px, cell 9px, see media query at the end of the file).
+ * When changing --heatmap-cell-size, update these values in tandem.
+ */
+.heatmap-container {
+    min-height: 144px;
+    margin-left: -8px;
+}
+
+.heatmap-months {
+    display: grid;
+    /* The month row must not hard-code 53 columns — mobile renders only 26 weeks (the <768 window in heatmap.ts); 
+       an implicit grid with 53 hard-coded columns makes this row 300px wider than the grid, so the whole card can scroll horizontally on mobile.
+       Switch to "generate columns on demand": width is determined solely by the actual week count. */
+    grid-auto-columns: var(--heatmap-cell-size);
+    gap: var(--heatmap-gap);
+    margin-left: 1.25rem;
+    margin-bottom: 8px;
+    min-width: max-content;
+    font-size: 0.7rem;
+    color: var(--color-text);
+}
+
+.heatmap-y-labels {
+    display: grid;
+    grid-template-rows: repeat(7, var(--heatmap-cell-size));
+    gap: var(--heatmap-gap);
+    font-size: 0.65rem;
+    color: var(--color-text);
+    width: 1rem;
+    flex-shrink: 0;
+}
+
+.heatmap-wrapper {
+    display: flex;
+    gap: 8px;
+    min-width: max-content;
+}
+
+.heatmap-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, var(--heatmap-cell-size));
+    grid-auto-columns: var(--heatmap-cell-size);
+    gap: var(--heatmap-gap);
+    min-width: max-content;
+}
+
+.heatmap-day {
+    width: var(--heatmap-cell-size);
+    height: var(--heatmap-cell-size);
+    border-radius: var(--heatmap-radius);
+    cursor: pointer;
+}
+
+.color-empty {
+    background-color: var(--heatmap-empty);
+}
+.color-github-1 {
+    background-color: var(--heatmap-level-1);
+}
+.color-github-2 {
+    background-color: var(--heatmap-level-2);
+}
+.color-github-3 {
+    background-color: var(--heatmap-level-3);
+}
+.color-github-4 {
+    background-color: var(--heatmap-level-4);
+}
+
+@media (hover: hover) {
+    .heatmap-day:hover {
+        outline: 1px solid var(--heatmap-hover-outline);
+    }
+}
+
+.heatmap-tooltip {
+    position: fixed;
+    background: var(--color-title);
+    color: var(--color-bg);
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+}
+
+.heatmap-tooltip-date {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.heatmap-tooltip-content {
+    opacity: 0.85;
+}
+
+.heatmap-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    font-size: 0.65rem;
+    color: var(--color-text);
+    margin-top: 0.75rem;
+}
+
+.heatmap-legend-item {
+    width: var(--heatmap-cell-size);
+    height: var(--heatmap-cell-size);
+    border-radius: var(--heatmap-radius);
+}
+
+@media (max-width: 768px) {
+    :root {
+        --heatmap-cell-size: 9px;
+        --heatmap-gap: 2px;
+    }
+
+    /* Height tracks the actual height at this breakpoint (the grid overflowing its container on small screens is **intentional design**; do not add overflow clipping). */
+    .heatmap-container {
+        min-height: 130px;
+    }
+}

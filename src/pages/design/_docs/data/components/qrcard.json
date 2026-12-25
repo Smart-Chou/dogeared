@@ -1,0 +1,216 @@
+{
+    "slug": "qrcard",
+    "kind": "ui",
+    "name": "QrCard",
+    "cn": "Payment method card",
+    "layer": "ui",
+    "spec": "src/components/UI/QrCard.astro (per implementation · 该阶段)",
+    "source": "src/components/UI/QrCard.astro",
+    "purpose": "A payment method for the appreciation page: QR code image (or icon placeholder if no code) + platform name + account + description + optional external link button. Fully tokenized, the latest version in this group.",
+    "notFor": [
+        "Copyable account text block (no code/icon required) → use standard `<p>` + `code`.",
+        "Payment with form (requires amount input) → this component only displays, does not initiate payment.",
+        "Small footer icon link → `FriendPill` or `Link`.",
+        "Multiple accounts from the same platform → one card per account, connected by `<ul>` on the page (component outputs `<li>`)."
+    ],
+    "props": [
+        {
+            "name": "image",
+            "type": "`ImageMetadata | null`",
+            "default": "—",
+            "values": "Build-time image object",
+            "notes": "**Do not render `<figure>/<img>` if no image exists**: the adapter has already discarded empty strings; the component provides a fallback to ensure no `src=\"\"` in the artifact."
+        },
+        {
+            "name": "alt",
+            "type": "`string`",
+            "default": "Fallback to `platformName`",
+            "values": "—",
+            "notes": "Readable name for the QR code; describe its purpose (e.g., \"WeChat Donation Code\") instead of just \"QR Code\"."
+        },
+        {
+            "name": "platformName",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "Card title (also the default text for the link button)."
+        },
+        {
+            "name": "iconName",
+            "type": "`string`",
+            "default": "—",
+            "values": "Registered Tabler icon name",
+            "notes": "When no QR image is present, render an icon in the placeholder box; when a QR image is present and iconName is provided, the icon appears to the left of the title."
+        },
+        {
+            "name": "href",
+            "type": "`string`",
+            "default": "—",
+            "values": "http(s), page validated",
+            "notes": "Render the link button only when `target=\"_blank\"` + `rel=\"noopener noreferrer\"` are present."
+        },
+        {
+            "name": "actionLabel",
+            "type": "`string`",
+            "default": "Fallback to `platformName`",
+            "values": "—",
+            "notes": "Visible text of the link button; also the accessible name."
+        },
+        {
+            "name": "account",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "Account text (monospace font); render only when present."
+        },
+        {
+            "name": "note",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "A short note (e.g. 'Add a note after scanning'); render only when present; do not leave `<p>` empty."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slot: all content comes from props, preventing callers from injecting non-tokenized markup."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`--color-bg-surface` background + `--color-border-subtle` 1px border + `--radius-lg`; code block inner layer `--color-bg-sunken`",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "`@media (hover: hover)` and hovered link button",
+            "visual": "Button text color changes to `--color-fg-link-hover` + underline (`text-underline-offset: --space-1`)",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "keyboard-focused link button",
+            "visual": "**G4 focus ring**: 2px `--color-ring-focus` + offset 2px (the only one wired up in this group)",
+            "aria": "None (native)"
+        },
+        {
+            "state": "active",
+            "trigger": "—",
+            "visual": "N/A: button has no pressed state",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: no disabled state",
+            "aria": "—"
+        },
+        {
+            "state": "loading",
+            "trigger": "—",
+            "visual": "Image `loading=\"lazy\"` + `decoding=\"async\"`; no skeleton",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<li>` root node + `div` section + `<p>` text + optional `<a>`. List semantics are provided by the caller's `<ul>`.",
+        "keyboard": "Only the link button is tabbable; the card itself is not focusable.",
+        "aria": "Do not inject ARIA. Decorative icons are rendered by `Icon`; when no QR code image is present, the placeholder box is marked `aria-hidden=\"true\"` and the icon name is not announced. `alt` must describe the purpose.",
+        "contrast": [
+            {
+                "pair": "Platform name `--color-fg-heading` / card background `--color-bg-surface`",
+                "light": "17.09",
+                "dark": "14.57",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Account `--color-fg-default` / card background",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Description `--color-fg-muted` / card background",
+                "light": "4.87",
+                "dark": "4.71",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Link button `--color-fg-link` / card background",
+                "light": "6.04",
+                "dark": "4.72",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Placeholder icon `--color-fg-muted` / code box background `--color-bg-sunken`",
+                "light": "4.41",
+                "dark": "4.24",
+                "threshold": "Non-text icons ≥ 3."
+            }
+        ],
+        "focusRing": "G4 integrated (`outline: 2px solid var(--color-ring-focus)` + `outline-offset: 2px`).",
+        "target": "The link button has text-only height (`--text-sm` × `--leading-snug` + `--space-1` top margin), measured at < 44px; meets the 24px threshold, fails the 44px touch target.",
+        "reducedMotion": "N/A: no transition animation (only instant color and underline changes).",
+        "notes": [
+            "\"Do not render `<img>` without an image\" is this card's core contract: when `image` is null/omitted, render `qr-card__icon-alone` (dashed box + icon, `aria-hidden`). This ensures the artifact never contains `src=\"\"`—an empty `src` is treated by the browser as the current page URL and requested again.",
+            "\"Render only when present\" covers three places: `account`, `note`, `href`. So passing an empty string via props leaves no empty `<p>` or empty link.",
+            "Of the 12 components in this group, only it and `FriendPill` / `DonatorsList` achieved 0 color literals and 0 size literals (`verify-surface-tokens`'s C1 had 0 hits against them)."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-bg-surface",
+            "--color-border-subtle",
+            "--color-bg-sunken",
+            "--color-border-default",
+            "--color-fg-muted",
+            "--color-fg-heading",
+            "--color-fg-default",
+            "--color-fg-link",
+            "--color-fg-link-hover",
+            "--color-ring-focus"
+        ],
+        "metric": [
+            "--space-1",
+            "--space-2",
+            "--space-3",
+            "--space-4",
+            "--space-5",
+            "--radius-sm",
+            "--radius-md",
+            "--radius-lg",
+            "--font-sans",
+            "--font-mono",
+            "--text-xs",
+            "--text-sm",
+            "--text-base",
+            "--font-weight-medium",
+            "--font-weight-semibold",
+            "--leading-snug"
+        ],
+        "none": "Shadow: none (cards rely on a 1px stroke for layering; no shadow). The only size exceptions are QR code image `inline-size: 10rem` and placeholder box `10rem × 10rem`—they are not on tokens.json's measurement axes."
+    },
+    "sizes": {
+        "title": "Size (tokenized, excluding code frame)",
+        "columns": ["Element", "Value", "Source"],
+        "rows": [
+            ["Card padding", "`--space-5`", "token"],
+            ["Code frame padding", "`--space-3`", "token"],
+            ["QR code", "`inline-size: 10rem`, `aspect-ratio: 1`", "Literals (sole exception)"],
+            ["placeholder box", "`10rem × 10rem`", "Literal"],
+            ["Radius", "Card `--radius-lg` / Frame `--radius-md` / Image `--radius-sm`", "token"]
+        ]
+    },
+    "forbidden": [
+        "Passing `image={null}` but expecting a scannable code (a placeholder box is not a QR code).",
+        "`alt`: write \"QR code\", \"image\", or leave blank.",
+        "Use directly under a parent without `<ul>` (root node is `<li>`).",
+        "Override colors/radius in page via `class` (§6.1 N3).",
+        "Making account text a clickable link without `actionLabel` (accessible name becomes the account number)."
+    ],
+    "related": ["donatorslist", "friendpill"]
+}

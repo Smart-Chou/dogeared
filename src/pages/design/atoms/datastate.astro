@@ -1,0 +1,58 @@
+---
+/**
+ * /design/atoms/datastate/ — DataState doc page
+ * Data: src/pages/design/_docs/data/datastate.json · Contract: DESIGN.md §5.6.15
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import DataState from "~/components/UI/molecule/DataState.astro";
+import Link from "~/components/UI/atom/Link.astro";
+
+const doc = bySlug("datastate");
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="empty: circular icon background + h2 + description (actual empty set, not loading state)"
+    >
+        <DataState
+            kind="empty"
+            title="No posts under this tag yet"
+            message="Switch tag, or view all notes directly."
+            icon="tag"
+        />
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="empty + action: operation area supplied by default slot.">
+        <DataState
+            kind="empty"
+            title="No matching results"
+            message="Try a shorter keyword, or clear filter criteria."
+            icon="search"
+        >
+            <Link href="/blog/">Back to all notes</Link>
+        </DataState>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="error: Alert tone=warning + optional mono error code (no line rendered if missing)"
+    >
+        <DataState
+            kind="error"
+            title="Failed to load friend circle snapshot"
+            message="This data is a build-time snapshot; if unavailable, the page skips the block; rebuild later."
+            code="FRIENDS_SNAPSHOT_INVALID"
+        />
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="error (no code): omit error code line when code is missing.">
+        <DataState
+            kind="error"
+            title="Failed to fetch album index"
+            message="No album list retrieved at build time; check data source."
+        />
+    </DemoFrame>
+</AtomDoc>

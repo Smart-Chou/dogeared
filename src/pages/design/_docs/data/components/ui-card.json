@@ -1,0 +1,185 @@
+{
+    "slug": "ui-card",
+    "kind": "ui",
+    "name": "Card",
+    "cn": "Cover card",
+    "layer": "ui",
+    "spec": "src/components/UI/Card.astro (per implementation)",
+    "source": "src/components/UI/Card.astro",
+    "purpose": "Fixed-ratio media card: the whole card is a link, image cropped by `aspectRatio`, badge and title stacked on image. Used for \"image + one line\" lists like anime / Douban / bookshelf.",
+    "notFor": [
+        "Body card (title, excerpt, meta three layers) → compose with layout container yourself, don't stuff text into cover card.",
+        "Need a second link inside card (author, tag) → nested `<a>` illegal, and screen reader will read entire card as one link.",
+        "Content only needs image placeholder → use `EmptyState`; this component's placeholder is emoji block, only suitable for \"image not arrived yet\".",
+        "Need click to expand details (no navigation URL) → wrap content with `<button>`, don't use `href=\"#\"`."
+    ],
+    "props": [
+        {
+            "name": "href",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "The only navigation target of the whole card."
+        },
+        {
+            "name": "image",
+            "type": "`ImageMetadata | string`",
+            "default": "—",
+            "values": "Build-time image object / URL string",
+            "notes": "When passing `ImageMetadata`, goes through `astro:assets`'s `<Image>` (auto sizing); when passing string, it's a bare `<img>`."
+        },
+        {
+            "name": "dataSrc",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "Lazy-load placeholder: written on `data-src`, swapped into `src` by caller's scroll script. Mutually exclusive with `image`."
+        },
+        {
+            "name": "alt",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "Accessible name of cover image. **Must not be empty** — empty `alt` makes the whole card an \"unnamed link\"."
+        },
+        {
+            "name": "aspectRatio",
+            "type": "`string`",
+            "default": "`\"2/3\"`",
+            "values": "Arbitrary CSS ratio",
+            "notes": "Written on `style`'s `aspect-ratio`; default 2/3 is poster ratio."
+        },
+        {
+            "name": "placeholderEmoji",
+            "type": "`string`",
+            "default": "`\"📷\"`",
+            "values": "Arbitrary string",
+            "notes": "Only rendered when neither `image` nor `dataSrc` present. Emoji is non-BMP char, axe's contrast check skips it (incomplete), so don't rely on gate to catch this."
+        },
+        {
+            "name": "target / rel",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "External link scenario provided by caller (CardGrid always passes `_blank` + `noreferrer`)."
+        },
+        {
+            "name": "class",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        },
+        {
+            "name": "data-tags",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "Passed through to root `<a>` for page filter scripts to read (`...rest` expanded)."
+        }
+    ],
+    "slots": [
+        {
+            "name": "badges",
+            "required": "No",
+            "notes": "Badge stacked at top-left of cover (CardGrid uses it for rating). Content sits on image, contrast ensured by caller."
+        },
+        {
+            "name": "overlay",
+            "required": "No",
+            "notes": "Title bar stacked at bottom of cover (black gradient + white text). No visible text rendered when no content."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`--color-bg-surface` bg + `--radius-xl` radius + `shadow-sm` (old key missing → measured no shadow)",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "`@media (hover: hover)`",
+            "visual": "Whole card `translateY(-4px)`, cover image `scale(1.05)`, shadow replaced with `shadow-xl` (also missing)",
+            "aria": "none"
+        },
+        {
+            "state": "active",
+            "trigger": "—",
+            "visual": "N/A: no pressed state.",
+            "aria": "—"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "keyboard focus",
+            "visual": "No custom focus ring → browser default outline (§5.4 requires G4 ring)",
+            "aria": "None (native)"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: links have no disabled state.",
+            "aria": "—"
+        },
+        {
+            "state": "loading",
+            "trigger": "—",
+            "visual": "Image lazy-load (`loading=\"lazy\"` + `decoding=\"async\"`), component has no skeleton placeholder",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<a>` wraps entire visual card, internals are `div.media-cover` + `img` + two named slots. Link name composed from `img`'s `alt` and overlay text.",
+        "keyboard": "Enter opens card; Tab stops only once (whole card one link).",
+        "aria": "No ARIA injected. Requirements: `alt` required and must describe \"what this is\", not \"image\"; overlay title and `alt` must not repeat same sentence (screen reader reads twice).",
+        "contrast": [
+            {
+                "pair": "Overlay title white text / `rgba(0,0,0,.8)` over white cover",
+                "light": "12.63",
+                "dark": "20.28",
+                "threshold": "≥ 4.5 (calculated against worst-case background)"
+            },
+            {
+                "pair": "Badge content (determined by slot, e.g. CardGrid's rating)",
+                "light": "—",
+                "dark": "—",
+                "threshold": "Caller responsible"
+            }
+        ],
+        "focusRing": "**No integration with G4** (`:focus-visible` missing). Whole card is hot area, keyboard users can only rely on browser default outline for positioning.",
+        "target": "Whole card ≥ 160px × 240px (2/3 ratio), far exceeds 24px.",
+        "reducedMotion": "**Unresolved**: `:hover`'s `translateY` and `scale` have no `prefers-reduced-motion` branch (debt).",
+        "notes": [
+            "Overlay bg is `linear-gradient(transparent, rgba(0,0,0,.8))`: gradient itself has no definite bg color, so axe may report color-contrast incomplete in demo area. Doc gives 12.63 / 20.28 per \"worst case\" (0.8 black over white cover).",
+            "When no image, `cover-placeholder` uses `color-surface-secondary`'s fallback `#f0f0f0`: this old key doesn't exist in tokens.json, dark theme yields 1.54:1 light gray block on dark bg (debt). Doc examples therefore always pass real images, not emoji placeholder."
+        ]
+    },
+    "tokens": {
+        "color": ["--color-bg-surface"],
+        "metric": ["--radius-xl", "--duration-slow"],
+        "none": "Remaining colors/metrics still on literals: four old keys `shadow-sm` / `shadow-xl` / `ease-out` / `color-surface-secondary` all absent in tokens.json; overlay white and black gradient, placeholder bg `#f0f0f0` are hard-coded."
+    },
+    "sizes": {
+        "title": "Dimensions (implementation measured)",
+        "columns": ["Item", "Value", "Source"],
+        "rows": [
+            [
+                "Cover aspect ratio",
+                "2/3 (default, overridable via `aspectRatio`)",
+                "Props default values"
+            ],
+            ["Radius", "`--radius-xl`", "token"],
+            ["Overlay padding", "12px", "Literal (not tokenized)"],
+            ["Placeholder font size", "3rem", "Literal"]
+        ]
+    },
+    "forbidden": [
+        "Put another `<a>` inside card (nested link: HTML illegal, screen reader reads whole card as one).",
+        "`alt` left empty or written as \"image\"/\"cover\".",
+        "Use `href=\"#\"` to fake clickable (must have real URL first).",
+        "Use `class` in page to override visuals beyond cover ratio (§6.1 N3).",
+        "Stuff body paragraphs into overlay: only one-line title belongs there.",
+        "Rely on emoji placeholder to show to users (dark theme it's a 1.54:1 light gray block)."
+    ],
+    "related": ["card", "cardgrid"]
+}

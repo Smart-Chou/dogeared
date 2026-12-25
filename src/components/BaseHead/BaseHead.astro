@@ -1,0 +1,174 @@
+---
+import GlobalMeta from "~/components/BaseHead/GlobalMeta.astro";
+import OpenGraph from "~/components/BaseHead/OpenGraph.astro";
+import Article from "~/components/BaseHead/Article.astro";
+import Twitter from "~/components/BaseHead/Twitter.astro";
+import Robots from "~/components/BaseHead/Robots.astro";
+import Favicon from "~/components/BaseHead/Favicon.astro";
+import JsonLd from "~/components/BaseHead/JsonLd.astro";
+import Analytics from "~/components/BaseHead/Analytics.astro";
+import Scripts from "~/components/BaseHead/Scripts.astro";
+import KatexManager from "~/components/Layout/KatexManager.astro";
+import SeoLinks from "~/components/BaseHead/SeoLinks.astro";
+import FontPreload from "~/components/BaseHead/FontPreload.astro";
+import SpritePreload from "~/components/BaseHead/SpritePreload.astro";
+import ExternalResources from "~/components/BaseHead/ExternalResources.astro";
+import ContentSecurityPolicy from "~/components/BaseHead/ContentSecurityPolicy.astro";
+import SitePlayerCopy from "~/components/BaseHead/SitePlayerCopy.astro";
+import { radioHasStations } from "~/config/radio";
+
+interface Props {
+    title: string;
+    description: string;
+    image?: string;
+    imageAlt?: string;
+    mathjax?: boolean;
+    katex?: boolean;
+    mermaid?: boolean;
+    keywords?: string | string[];
+    publishedTime?: Date | string;
+    modifiedTime?: Date | string;
+    prevUrl?: string | null;
+    nextUrl?: string | null;
+    noindex?: boolean;
+    noEnAlternate?: boolean;
+    /** this page has no Chinese counterpart (English series page only, see SeoLinks) */
+    noZhAlternate?: boolean;
+    /** follow-up: decide `site-player-copy` data block language */
+    locale?: string;
+}
+
+const {
+    title,
+    description,
+    image = "",
+    imageAlt = "",
+    mathjax,
+    katex,
+    mermaid,
+    keywords = [],
+    publishedTime,
+    modifiedTime,
+    prevUrl,
+    nextUrl,
+    noindex = false,
+    noEnAlternate = false,
+    noZhAlternate = false,
+    locale = "zh",
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+const isArticleRoute = /^\/(en\/)?article\//.test(currentPath) && currentPath.split("/").length > 3;
+---
+
+<head>
+    <meta charset="UTF-8" />
+    <!-- Critical theme CSS, prevent flash - place before scripts to ensure immediate application -->
+    <style>
+        /* Inline critical theme variables, prevent flash from external CSS load delay */
+        html {
+            background-color: #fbf8f4;
+            color: #2d2822;
+        }
+
+        html[data-theme="dark"] {
+            background-color: #1c1917;
+            color: #e8e3de;
+        }
+
+        /* Initially disable all transitions, prevent flash during page load */
+        html:not(.theme-transitions-enabled),
+        html:not(.theme-transitions-enabled) body {
+            transition: none;
+        }
+
+        /* Class to enable transitions (added after page load or on user interaction) */
+        html.theme-transitions-enabled {
+            transition:
+                background-color 0.3s ease,
+                color 0.3s ease,
+                border-color 0.3s ease;
+        }
+    </style>
+
+    <script is:inline data-swup-ignore-script>
+        (function () {
+            function getTheme() {
+                try {
+                    return localStorage.getItem("preferredTheme");
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function applyTheme() {
+                const saved = getTheme();
+                const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+                const isDark = saved === "dark" || (saved === null && systemDark);
+                document.documentElement.classList.toggle("dark", isDark);
+                document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+                document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+            }
+
+            // Above the fold: apply theme immediately, avoid flash
+            applyTheme();
+
+            // View Transitions re-apply theme before/after switch
+            document.addEventListener("astro:before-swap", applyTheme);
+            document.addEventListener("astro:after-swap", applyTheme);
+
+            // Freeze page CSS animations/transitions during transition, prevent view jitter
+            document.addEventListener("astro:before-swap", function () {
+                document.documentElement.classList.add("vt-freeze");
+            });
+            document.addEventListener("astro:after-swap", function () {
+                document.documentElement.classList.remove("vt-freeze");
+            });
+        })();
+    </script>
+
+    <GlobalMeta title={title} description={description} keywords={keywords} />
+    <OpenGraph
+        title={title}
+        description={description}
+        image={image}
+        imageAlt={imageAlt}
+        modifiedTime={isArticleRoute ? modifiedTime : undefined}
+    />
+    <Article
+        keywords={keywords}
+        publishedTime={publishedTime}
+        modifiedTime={isArticleRoute ? modifiedTime : undefined}
+    />
+    <Twitter title={title} description={description} image={image} imageAlt={imageAlt} />
+    <Robots noindex={noindex} />
+    <Favicon />
+    <JsonLd
+        title={title}
+        description={description}
+        image={image}
+        modifiedTime={isArticleRoute ? modifiedTime : undefined}
+    />
+
+    <Analytics />
+    <KatexManager mathjax={mathjax} katex={katex} />
+    <Scripts mathjax={mathjax} katex={katex} mermaid={mermaid} />
+
+    <SeoLinks
+        prevUrl={prevUrl}
+        nextUrl={nextUrl}
+        noEnAlternate={noEnAlternate}
+        noZhAlternate={noZhAlternate}
+    />
+    <FontPreload />
+    <SpritePreload />
+    <ExternalResources />
+    <ContentSecurityPolicy />
+    {
+        /* follow-up: player UI copy (per page locale). Placed in head so swup's
+        HeadPlugin swaps it on navigation — the player language follows the page across locales.
+        Without a radio station the whole block is not rendered: that page has no player and a 0.4KB copy block is pure waste,
+        and the S0 "0-byte player" should not leave a `site-player-*` marker behind . */
+    }
+    {radioHasStations && <SitePlayerCopy locale={locale} />}
+</head>

@@ -1,0 +1,27 @@
+---
+interface Props {
+    mathjax?: boolean;
+    katex?: boolean;
+    mermaid?: boolean;
+}
+
+const { mathjax, katex, mermaid } = Astro.props;
+---
+
+<!-- Style / Scripts -->{
+    /* MathJax is loaded only when mathjax is explicitly declared. KaTeX runs through build-time rehype-katex,
+       so it does not need this client script (KaTeX CSS is gated separately by KatexManager on katex). */
+}
+{
+    mathjax && (
+        <script
+            is:inline
+            src="https://cdn.bootcdn.net/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js"
+        />
+    )
+}
+{
+    // mermaid is no longer loaded synchronously here (S3 / 既有决策): the 3.3MB CDN script would block parsing,
+    // Local measurement: 26s for a single resource. MermaidRenderer instead loads mermaid when the page actually has a ```mermaid block
+    // Dynamic loading: render body content first, then add charts.
+}

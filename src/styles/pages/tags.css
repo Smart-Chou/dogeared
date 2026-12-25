@@ -1,0 +1,433 @@
+/* ============================================================
+   Tag (该阶段)
+   ------------------------------------------------------------
+   Three pages share this file (same "badge + serif title + lede" header language,
+   list page visuals have single source):
+   - `.tags-hub` Tag index (reflow archive sidebar tag cloud into full page —
+                      272+ tags pure CSS columns, no JS graph / d3)
+   - `.tag-detail` Single tag post list (reuses TagsPostCard)
+   - `.tag-detail__hero` Single tag header variant
+   Series  `.series-*` moved to `series.css` in 该阶段 — previously lived here,
+   changing series would affect tag page; split keeps both sides independent
+   Constraint: consume only tokens.css semantic tokens; no hex / rgb() / hsl()
+   Sizes use --space-* / --text-*; px only for 1px / 2px and breakpoints.
+   ============================================================ */
+
+.tags-hub,
+.tag-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding-block: var(--space-2) var(--space-16);
+}
+
+.tags-hub > *,
+.tag-detail > * {
+    min-inline-size: 0;
+}
+
+/* ── Header (same as archive: badge + serif title + lede) ─────── */
+
+.tags-hero,
+.tag-detail__hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block: var(--space-4) var(--space-2);
+}
+
+.tags-hero__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.tags-kicker {
+    margin: 0;
+}
+
+.tags-title,
+.tag-detail__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: var(--font-weight-semibold);
+    font-size: clamp(var(--text-3xl), 4.4vw, var(--text-4xl));
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    overflow-wrap: anywhere;
+}
+
+.tag-detail__title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+}
+
+.tag-detail__hash {
+    color: var(--color-accent-solid);
+    font-size: var(--text-3xl);
+}
+
+.tags-lede,
+.tag-detail__lede {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-muted);
+}
+
+.tags-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: var(--space-1) 0 0;
+    color: var(--color-fg-muted);
+}
+
+.tags-meta span + span::before {
+    content: "/";
+    margin-inline-end: var(--space-2);
+    color: var(--color-border-default);
+}
+
+.tag-detail__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    align-self: flex-start;
+    min-block-size: var(--space-8);
+    color: var(--color-fg-muted);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .tag-detail__back:hover {
+        color: var(--color-fg-link);
+    }
+}
+
+/* ── View capsule (mobile only, same as /archives/) ──────────────── */
+
+.tags-switch {
+    display: none;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-surface);
+}
+
+.tags-switch__item {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--space-11);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    color: var(--color-fg-muted);
+    text-decoration: none;
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        color var(--duration-fast) var(--ease-standard);
+}
+
+.tags-switch__item[aria-current="page"] {
+    background-color: var(--color-accent-solid);
+    color: var(--color-fg-on-accent);
+}
+
+/* ── Tag stats (3 narrow cards) ──────────────────────────────────── */
+
+.tags-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.tags-stat {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+    box-shadow: var(--shadow-1);
+}
+
+.tags-stat__icon {
+    color: var(--color-fg-link);
+}
+
+.tags-stat__value {
+    font-size: var(--text-xl);
+}
+
+.tags-stat__label {
+    font-size: var(--text-sm);
+    color: var(--color-fg-muted);
+}
+
+/* ── Section title ─────────────────────────────────────────────── */
+
+.tags-section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-block-end: var(--space-5);
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.tags-section-header__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+.tags-section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.01em;
+    color: var(--color-fg-heading);
+}
+
+.tags-section-title::before {
+    content: "";
+    flex: none;
+    inline-size: 3px;
+    block-size: 1.05em;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+}
+
+.tags-section-note {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-muted);
+}
+
+.tags-section-link {
+    flex: none;
+    color: var(--color-fg-muted);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .tags-section-link:hover {
+        color: var(--color-fg-link);
+    }
+}
+
+/* ── Tag matrix: pure CSS columns ────────────────────────────────── */
+
+/* `columns` uses min-width instead of fixed column count: auto 4 cols at 1092, 2–3 at 768, 1 at 390, browser balances column heights — no script, no measurement, no CLS
+   First 12 primary themes each on own line: multicol would pack them all into first column, visually left-heavy */
+.tag-cloud {
+    columns: 15rem;
+    column-gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Keep the first 12 primary topics on their own rows: `columns` would push them all into the first column, leaving the layout visually heavy on the left */
+.tag-cloud--featured {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-end: var(--space-4);
+}
+
+.tag-cloud--featured .tag-cloud__item {
+    margin-block-end: 0;
+}
+
+.tag-cloud__item {
+    /* Capsule cannot be split across two columns */
+    break-inside: avoid;
+    max-inline-size: 100%;
+    margin-block-end: 2px;
+}
+
+/* count pushed to far end by margin-inline-start:auto, two tags look like broken table
+   The count is pushed to the far end of the column by margin-inline-start:auto, making the two labels look like a broken table. */
+.tag-cloud--tail .tag-cloud__link {
+    display: inline-flex;
+}
+
+.tag-cloud__link {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+    min-block-size: var(--space-8);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    color: var(--color-fg-default);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard),
+        color var(--duration-fast) var(--ease-standard);
+}
+
+/* Use pseudo-elements to draw "#", not in HTML: 272 tags × one <span> = 13KB */
+.tag-cloud__link::before {
+    content: "#";
+    flex: none;
+    color: var(--color-fg-muted);
+}
+
+.tag-cloud__count {
+    margin-inline-start: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Weight tiers: Top 12 solid emphasis, 13–48 regular, long tail grayed out (visual only, no reorder) */
+.tag-cloud__item[data-weight="3"] .tag-cloud__link {
+    border-color: var(--color-border-accent);
+    background-color: var(--color-accent-subtle);
+    color: var(--color-fg-heading);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+}
+
+.tag-cloud__item[data-weight="3"] .tag-cloud__count {
+    color: var(--color-fg-heading);
+}
+
+.tag-cloud__item[data-weight="1"] .tag-cloud__link {
+    color: var(--color-fg-muted);
+}
+
+@media (hover: hover) {
+    .tag-cloud__link:hover {
+        border-color: var(--color-border-default);
+        background-color: var(--color-bg-hover);
+        color: var(--color-fg-link);
+    }
+
+    .tag-cloud__item[data-weight="3"] .tag-cloud__link:hover {
+        background-color: var(--color-bg-selected);
+        color: var(--color-fg-heading);
+    }
+}
+
+/* ── Tag Details: Article List ───────────────────────────────────── */
+
+.tag-detail .posts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    width: 100%;
+}
+
+/* axe color-contrast on content-visibility:auto cards is incomplete (background indeterminate,
+   same root as 该阶段 TOC scroll clipping). Tag page has limited cards (≤37), disable render skip to make contrast testable. */
+.tag-detail .post-card {
+    content-visibility: visible;
+}
+
+/* ── Focus Ring: Consolidated to --color-ring-focus (global.css old --color-accent loads later) ── */
+
+.tags-hub a[href]:focus-visible,
+.tags-hub button:focus-visible,
+.tags-hub [tabindex]:focus-visible,
+.tag-detail a[href]:focus-visible,
+.tag-detail button:focus-visible,
+.tag-detail [tabindex]:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* ── Breakpoints ─────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+    .tags-switch {
+        display: flex;
+    }
+}
+
+@media (max-width: 768px) {
+    .tags-hub,
+    .tag-detail {
+        padding-block: var(--space-2) var(--space-12);
+        gap: var(--space-6);
+    }
+
+    .tags-hero,
+    .tag-detail__hero {
+        padding-block: var(--space-2) 0;
+    }
+
+    .tags-stats {
+        gap: var(--space-2);
+    }
+
+    .tags-stat {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-1);
+        padding: var(--space-3);
+    }
+}
+
+@media (max-width: 450px) {
+    .tag-cloud {
+        columns: 1;
+    }
+
+    .tag-cloud__item[data-weight="3"] .tag-cloud__link {
+        font-size: var(--text-sm);
+    }
+
+    .tags-section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tag-cloud__link,
+    .tags-switch__item,
+    .tag-detail__back,
+    .tags-section-link {
+        transition: none;
+    }
+}
+
+/* Dark mode: `.badge-section` accent-400 on accent-subtle is 4.25:1 (axe critical)
+   Raise to accent-300 (5.37:1); only for tag page, does not change 该阶段 shared atom. */
+html[data-theme="dark"] .tags-hub .badge-section,
+html[data-theme="dark"] .tag-detail .badge-section {
+    color: var(--color-accent-solid-hover);
+}

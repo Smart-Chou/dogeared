@@ -1,0 +1,43 @@
+---
+/**
+ * /design/components/hitokoto/ — Hitokoto doc page
+ * Data: src/pages/design/_docs/data/components/hitokoto.json
+ *
+ * **This page makes a real request to v1.hitokoto.cn at build time** (in component frontmatter's
+ * `await fetch()`). If it fails, the component silently returns null and the example area is empty — which is itself a fact the docs should state
+ * Fact: Hitokoto is not stable content.
+ *
+ * After 60 seconds on page, it rotates (component has built-in timer + fade out/in).
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Hitokoto from "~/components/UI/Hitokoto.astro";
+
+const doc = byComponentSlug("hitokoto");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Real instance: copy fetched at build time (may differ each build); rotates automatically after 60 seconds."
+    >
+        <Hitokoto />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="When unavailable: entire block not rendered—no placeholder, no skeleton, no fallback copy."
+    >
+        <p>
+            Component is declared in frontmatter, <code>return</code> so "API down" renders as "nothing
+            here" on the page, not an empty quote box. This block currently shows only this note.
+        </p>
+        <p>
+            Source color is hard-coded mid-gray (see measured value in section 5): comment notes it
+            once relied on
+            <code>opacity 0.55</code> tuning gray, pushing contrast to 3.41, later changed to direct color
+            assignment.
+        </p>
+    </DemoFrame>
+</ComponentDoc>

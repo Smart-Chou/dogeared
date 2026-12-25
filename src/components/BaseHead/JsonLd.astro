@@ -1,0 +1,57 @@
+---
+import { author } from "~/config";
+
+interface Props {
+    title: string;
+    description: string;
+    image: string;
+    modifiedTime?: Date | string;
+}
+
+const currentPath = Astro.url.pathname;
+let ldJson = "website";
+if (/^\/(en\/)?article\//.test(currentPath) && currentPath.split("/").length > 3) {
+    ldJson = "article";
+}
+
+const { title, description, image, modifiedTime } = Astro.props;
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site).toString();
+
+// Safely handle dates, ensuring each is a valid Date object.
+const getSafeDateISOString = (time: Date | string | null | undefined) => {
+    if (time instanceof Date && !isNaN(time.getTime())) {
+        return time.toISOString();
+    }
+    if (typeof time === "string") {
+        const date = new Date(time);
+        if (!isNaN(date.getTime())) {
+            return date.toISOString();
+        }
+    }
+    if (time === null || time === undefined) {
+        return "";
+    }
+    return "";
+};
+
+const safeDateModified = getSafeDateISOString(modifiedTime);
+
+const ldJsonSchema = {
+    "@context": "https://schema.org",
+    "@type": ldJson,
+    ...(ldJson === "article" ? { headline: title } : { name: title }),
+    description: description,
+    image: image,
+    url: pageUrl,
+    ...(safeDateModified ? { dateModified: safeDateModified } : {}),
+    author: {
+        "@type": "Person",
+        name: author.type,
+        url: author.url,
+    },
+};
+---
+
+<!-- JSON-LD -->
+<script is:inline type="application/ld+json" set:html={JSON.stringify(ldJsonSchema)} />

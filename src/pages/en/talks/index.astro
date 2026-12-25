@@ -1,0 +1,15 @@
+---
+/**
+ * essays (English route)
+ * Same adapter, same site data; only copy varies by locale .
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/talks.css";
+import { talksPage } from "~/config/ui";
+import { loadSiteTalks } from "~/data/adapters/talks";
+import TalksContent from "~/components/Pages/TalksContent.astro";
+
+const feed = loadSiteTalks(talksPage.dataFile);
+---
+
+<TalksContent locale="en" feed={feed} />

@@ -1,0 +1,115 @@
+---
+/**
+ * Article meta
+ *
+ * Two layouts, no cross-contamination:
+ * - variant="card" (default, list card): preserves pre-M2 original markup and copy, zero change on blog/tag list pages.
+ * - variant="article" (article page): new editorial layout, styles in src/styles/pages/article.css.
+ *
+ * Behavior: view count placeholder remains `.waline-pageview-count[data-path]` — 既有决策's
+ *  `~/scripts/pageview` backfills by this selector after build; changing class name fails silently.
+ */
+import { formatDateToYYYYMMDD } from "~/utils";
+import { waline } from "~/config";
+
+interface Props {
+    publishedTime: Date;
+    modifiedTime?: Date | string;
+    wordCount: number;
+    readTime: string;
+    currentSlug: string;
+    /** Layout: list card (default) or article page header */
+    variant?: "card" | "article";
+}
+
+const {
+    publishedTime,
+    modifiedTime,
+    wordCount,
+    readTime,
+    currentSlug,
+    variant = "card",
+} = Astro.props;
+
+// View count path: follows current language prefix; English page drops -en suffix (Chinese page not trimmed)
+const isEnPage = Astro.url.pathname.startsWith("/en");
+const pathPrefix = isEnPage ? "/en/article" : "/article";
+const cleanSlug = isEnPage ? currentSlug.replace(/-en$/, "") : currentSlug;
+const viewPath = `${pathPrefix}/${cleanSlug}/`;
+
+/** Safely convert to Date for subsequent comparison and formatting */
+const safeModified: Date | null = (() => {
+    if (!modifiedTime) return null;
+    const d = modifiedTime instanceof Date ? modifiedTime : new Date(modifiedTime);
+    return isNaN(d.getTime()) ? null : d;
+})();
+
+/** Determine if updated date differs from published date (only show if > 1 day) */
+const showUpdated =
+    safeModified &&
+    Math.abs(safeModified.getTime() - publishedTime.getTime()) / (1000 * 60 * 60 * 24) > 1;
+
+// reading-time package only outputs English ("8 min read"); Chinese pages swap units at the display layer, leaving utils untouched.
+const readLabel = isEnPage ? readTime : readTime.replace(/min read/i, "分钟");
+const isArticle = variant === "article";
+---
+
+{
+    isArticle ? (
+        <div class="post-meta">
+            <span class="post-meta__item">
+                <span class="post-meta__key">{isEnPage ? "Published" : "发布于"}</span>
+                <time datetime={publishedTime.toISOString()}>
+                    {formatDateToYYYYMMDD(publishedTime)}
+                </time>
+            </span>
+            {showUpdated && safeModified && (
+                <span class="post-meta__item">
+                    <span class="post-meta__key">{isEnPage ? "Updated" : "更新于"}</span>
+                    <time datetime={safeModified.toISOString()}>
+                        {formatDateToYYYYMMDD(safeModified)}
+                    </time>
+                </span>
+            )}
+            <span class="post-meta__item">
+                <span class="post-meta__key">{isEnPage ? "Words" : "字数"}</span>
+                <span>{wordCount.toLocaleString(isEnPage ? "en-US" : "zh-CN")}</span>
+            </span>
+            <span class="post-meta__item">
+                <span class="post-meta__key">{isEnPage ? "Reading" : "阅读"}</span>
+                <span>{readLabel}</span>
+            </span>
+            {waline.enable && (
+                <span class="post-meta__item">
+                    <span class="post-meta__key">{isEnPage ? "Views" : "浏览"}</span>
+                    {/* Placeholder uses —: real numbers wait for Waline /article API backfill (~1–3s on SPA entry).
+                        Writing 0 makes people think "no one has read this" . */}
+                    <span class="waline-pageview-count" data-path={viewPath}>
+                        —
+                    </span>
+                </span>
+            )}
+        </div>
+    ) : (
+        <div class="post-meta post-card-meta">
+            Posted {formatDateToYYYYMMDD(publishedTime)}.<slot name="after-posted" />
+            {showUpdated && safeModified && (
+                <span>&nbsp;Updated {formatDateToYYYYMMDD(safeModified)}.</span>
+            )}
+            <span class="meta-break" />
+            <span class="word-count">{wordCount} words.</span>&nbsp;
+            <span class="read-time">{readTime}.</span>
+            {waline.enable && (
+                <>
+                    &nbsp;
+                    <span class="waline-pageview-count" data-path={viewPath}>
+                        —
+                    </span>
+                    <span> views.</span>
+                </>
+            )}
+        </div>
+    )
+}
+
+<!-- Styles moved to src/styles/pages/article.css (article page's own page-level stylesheet) -->

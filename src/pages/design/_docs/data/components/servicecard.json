@@ -1,0 +1,144 @@
+{
+    "slug": "servicecard",
+    "kind": "ui",
+    "name": "ServiceCard",
+    "cn": "Service card",
+    "layer": "ui",
+    "spec": "src/components/UI/ServiceCard.astro (per implementation)",
+    "source": "src/components/UI/ServiceCard.astro",
+    "purpose": "A card in a service/commission list: top-left icon, two Badge components at top right (delivery method + billing method), title and description below. The card is static display only, with no link—the host page determines the entry point.",
+    "notFor": [
+        "Clickable service card (navigates to the detail page) → component does not render `<a>`; wrap it in an outer element and handle focus and hit area.",
+        "Pricing table / plan comparison: it only displays a single price label, with no table semantics.",
+        "Marketing card with CTA: no button area or accent color block.",
+        "Long list with more than 6 service items: card has no collapse or density variants.",
+        "Service content requiring language switching: input is a data object with the language already selected."
+    ],
+    "props": [
+        {
+            "name": "service",
+            "type": "`ServiceItem`",
+            "default": "— (required)",
+            "values": "`{ id, title, icon, description, deliveryMode, deliveryLabel, pricing, priceLabel }`",
+            "notes": "`icon` is an iconify name, rendered via `DynamicIcon`; when `pricing === \"fixed\"`, the second Badge uses `success`, otherwise `note`. `deliveryMode` only goes into data; the current template does not display it."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Fixed three-part structure (icon + two Badge components / title / description). To add a tail such as \"Learn more\", use a different component."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "White card: `color-bg-surface` background + 1px `color-border` border + `radius-xl` radius + `shadow-sm`; 48×48 icon box uses `color-surface-secondary`, 24×24 icon uses `color-accent`",
+            "aria": "`<div>` container + `<h3>` title + `<p>` description; the two Badge components are `<span>`"
+        },
+        {
+            "state": "hover",
+            "trigger": "Pointer hovering over the card",
+            "visual": "`translateY(-4px)` + `shadow-lg` + border changes to `color-accent`, transition `duration-slow` + `ease-out`",
+            "aria": "No change (card is not clickable, yet provides clickable feedback)"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "—",
+            "visual": "N/A: No focusable elements within the card",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: No disabled state; removed services should be deleted from data",
+            "aria": "—"
+        },
+        {
+            "state": "selected",
+            "trigger": "—",
+            "visual": "N/A: No selected state",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<div class=\"service-card\">` wraps `h3` and `p`: Heading hierarchy is correct (one H3 per item in service list), description is a sibling paragraph. Icon is decorative (`DynamicIcon` defaults to `aria-hidden`).",
+        "keyboard": "Completely unreachable: Neither the card nor its elements are focusable. If the host page wraps the entire card in a link, the hit area and focus ring must be handled separately.",
+        "aria": "No ARIA. The readable text for the two Badges is \"Setup Service\" and \"From ¥500\"—screen readers will read them in order. The copy is readable, but the semantic meaning of \"Delivery Method / Price\" is missing (purely visual partitioning).",
+        "contrast": [
+            {
+                "pair": "Heading (declares `color-text-heading` missing → inherits body color) / Card background `color-bg-surface`",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5 (heading)"
+            },
+            {
+                "pair": "Description (declares `color-text-muted` missing → inherits body color) / Card background",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5 (body)"
+            },
+            {
+                "pair": "Delivery Badge text (`color-text-muted` missing → inherits) / Badge background `color-surface-secondary` (missing → transparent → card background)",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5 (small text)"
+            },
+            {
+                "pair": "Price Badge (`fixed`: `color-accent` font / `color-selection` background; both missing → inherits font / transparent background)",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5 (small text)"
+            }
+        ],
+        "focusRing": "N/A (no focusable elements). If the host wraps the card in a link, `outline` must be manually added—the card itself lacks it.",
+        "target": "N/A (card is not clickable). If wrapped in a link, the hit area is the entire card, much larger than 24×24.",
+        "reducedMotion": "**No** reduced-motion branch: The `translateY(-4px)` lift effect still applies to users with reduced motion. This is technical debt.",
+        "notes": [
+            "Measured metric: All four declarations fall on old keys where tokens.json is missing (`color-text-heading` / `color-text-muted` / `color-surface-secondary` / `color-selection` / `color-accent`). Once declarations fail, colors inherit body text color and badge background reverts to transparent—resulting in identical readings across four lines (light 9.39 / dark 9.69). This \"four-line identical value\" is a fingerprint of collective declaration failure. Calculated via WCAG formula, 2 decimal places.",
+            "**14 of 22 token references cannot be resolved**: `space-md` / `space-sm` / `space-xl` / `space-xs` spacing keys are all missing (card padding is effectively 0), and `shadow-sm` / `shadow-lg` / `ease-out` / `radius-full` do not exist. The card's whitespace and hierarchy do not take effect on the production page.",
+            "**Legacy badge rules remain in styles** (`.badge` / `.badge-delivery` / `.badge-pricefixed` / `.badge-pricenegotiable`): The template has long since switched to the `<Badge>` component; these four blocks are dead code (`radius-full` is also missing).",
+            "**Hover feedback contradicts non-clickability**: The 4px lift + deepened shadow + border color change is a visual promise of clickability, but the card contains no link. Users will click on nothing.",
+            "The semantics of `<h3>` depend on the host page: the service area must be a child of a `<h2>` block, otherwise the heading hierarchy will skip levels."
+        ]
+    },
+    "tokens": {
+        "color": ["--color-bg-surface"],
+        "metric": [
+            "--duration-slow",
+            "--leading-relaxed",
+            "--radius-lg",
+            "--radius-xl",
+            "--text-sm",
+            "--text-xl",
+            "--text-xs"
+        ],
+        "none": "Of 7 color references, only `color-bg-surface` resolves; `color-border` / `color-accent` / `color-surface-secondary` / `color-selection` / `color-text-heading` / `color-text-muted` do not exist in tokens.json (current keys are `color-border-default`, `color-accent-solid`, `color-bg-subtle` type). Of 15 measurements, 7 resolve; missing are `space-md` / `space-sm` / `space-xl` / `space-xs` / `radius-full` / `shadow-sm` / `shadow-lg` / `ease-out`."
+    },
+    "sizes": {
+        "title": "Sizes (values declared in component)",
+        "columns": ["Part", "size", "Effective", "Source"],
+        "rows": [
+            ["Card padding", "`space-xl`", "No (key does not exist → 0)", "`.service-card`"],
+            ["Card radius", "`radius-xl`", "Yes", "`.service-card`"],
+            ["Icon box", "48×48", "Yes (literal)", "`.card-icon`"],
+            ["Icon", "24×24", "Yes (literal)", "`.card-icon svg`"],
+            [
+                "Hover translation",
+                "-4px",
+                "Yes (but no reduced-motion branch)",
+                "`.service-card:hover`"
+            ],
+            ["Legacy badge padding", "4px 10px", "No (rule not used by template)", "`.badge`"]
+        ]
+    },
+    "forbidden": [
+        "Wrapping the entire card in `<a>` without handling the focus ring: the card itself has no `:focus-visible` rules.",
+        "Using `class` to override card spacing in the page (§6.1 N3): spacing already fails due to missing keys; overriding it only makes debugging harder.",
+        "Adding a third Badge: The top-right position is fixed for \"Delivery + Price\" badges; a third badge will wrap to a new line.",
+        "Relies on hover feedback to express clickability: the card is not clickable.",
+        "Clean up the dead `.badge` rule and update visuals: it belongs to another legacy style set; changing it won't affect current rendering."
+    ],
+    "related": ["badge", "card"]
+}

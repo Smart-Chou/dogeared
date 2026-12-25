@@ -1,0 +1,175 @@
+---
+/**
+ * QrCard — a payment method
+ *
+ * Contract (core criteria for this card):
+ * - **No image → no <figure>/<img> render**: adapter already drops "empty-string QR",
+ *  Component layer guards again to ensure artifact contains no empty `src=""` images.
+ * - link type (PayPal) renders as external link button; qr type may also carry link (still navigable when no image).
+ * - Account text and description are "render-if-present"; no empty <p> left behind.
+ */
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+
+interface Props {
+    /** QR code resource parsed by the page; null/default = no QR image for this method. */
+    image?: ImageMetadata | null;
+    /** Readable name of the QR code (alt for scan method, must describe purpose). */
+    alt?: string;
+    platformName: string;
+    iconName?: string;
+    /** Redirect target (http(s), validated by page). */
+    href?: string;
+    /** Readable name of the link button (defaults to platformName). */
+    actionLabel?: string;
+    account?: string;
+    note?: string;
+}
+
+const { image, alt, platformName, iconName, href, actionLabel, account, note } = Astro.props;
+---
+
+<li class="qr-card" data-account>
+    {
+        image ? (
+            <div class="qr-card__frame">
+                <Image
+                    src={image}
+                    alt={alt ?? platformName}
+                    width={200}
+                    height={200}
+                    class="qr-card__image"
+                    loading="lazy"
+                    decoding="async"
+                />
+            </div>
+        ) : (
+            <span class="qr-card__icon-alone" aria-hidden="true">
+                {iconName && <Icon name={iconName} size="lg" />}
+            </span>
+        )
+    }
+
+    <div class="qr-card__body">
+        <p class="qr-card__name">
+            {iconName && image && <Icon name={iconName} size="xs" />}
+            <span>{platformName}</span>
+        </p>
+        {account && <p class="qr-card__account">{account}</p>}
+        {note && <p class="qr-card__note">{note}</p>}
+        {
+            href && (
+                <a class="qr-card__action" href={href} target="_blank" rel="noopener noreferrer">
+                    {actionLabel ?? platformName}
+                    <Icon name="tabler:arrow-up-right" size="xs" />
+                </a>
+            )
+        }
+    </div>
+</li>
+
+<style>
+    .qr-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-4);
+        box-sizing: border-box;
+        padding: var(--space-5);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        background-color: var(--color-bg-surface);
+        text-align: center;
+    }
+
+    .qr-card__frame {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 1;
+        padding: var(--space-3);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-md);
+        background-color: var(--color-bg-sunken);
+    }
+
+    .qr-card__image {
+        inline-size: 10rem;
+        block-size: 10rem;
+        aspect-ratio: 1;
+        object-fit: contain;
+        border-radius: var(--radius-sm);
+    }
+
+    .qr-card__icon-alone {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 10rem;
+        block-size: 10rem;
+        border: 1px dashed var(--color-border-default);
+        border-radius: var(--radius-md);
+        color: var(--color-fg-muted);
+    }
+
+    .qr-card__body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-1);
+        min-inline-size: 0;
+    }
+
+    .qr-card__name {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-fg-heading);
+    }
+
+    .qr-card__account {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        color: var(--color-fg-default);
+        overflow-wrap: anywhere;
+    }
+
+    .qr-card__note {
+        margin: 0;
+        font-size: var(--text-sm);
+        line-height: var(--leading-snug);
+        color: var(--color-fg-muted);
+        max-inline-size: 18rem;
+    }
+
+    .qr-card__action {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        margin-block-start: var(--space-1);
+        font-size: var(--text-sm);
+        font-weight: var(--font-weight-medium);
+        color: var(--color-fg-link);
+        text-decoration: none;
+        border-radius: var(--radius-sm);
+    }
+
+    @media (hover: hover) {
+        .qr-card__action:hover {
+            color: var(--color-fg-link-hover);
+            text-decoration: underline;
+            text-underline-offset: var(--space-1);
+        }
+    }
+
+    .qr-card__action:focus-visible {
+        outline: 2px solid var(--color-ring-focus);
+        outline-offset: 2px;
+    }
+</style>

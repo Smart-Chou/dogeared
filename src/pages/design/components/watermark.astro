@@ -1,0 +1,84 @@
+---
+/**
+ * /design/components/watermark/ — Watermark documentation page
+ * Data: src/pages/design/_docs/data/components/watermark.json
+ *
+ * The `watermark.enable` in this repository is false, so the real instance renders as **empty** (frontmatter
+ * returns directly). The example area is thus split into two parts: one is the real instance (proving "nothing is output"), and the other is
+ * a static reproduction drawn with the same parameters (SVG, not component output, used only to illustrate the pattern).
+ *
+ * The static reproduction uses only currentColor + opacity instead of hard-coded color values — consistent with the "zero literal visual values" spec of the documentation layer.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Watermark from "~/components/UI/Watermark.astro";
+
+const doc = byComponentSlug("watermark");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Real example: watermark.enable=false → component returns null, not even config span in DOM (example area empty here is correct result)"
+    >
+        <Watermark />
+        <p>
+            Change <code>watermark.enable</code> to <code>true</code> and add a line
+            <code>content</code>, then it will append a full-page <code>body</code> overlay at the end
+            of
+            <code>position: fixed</code> (watermark pattern preview: light diagonal text tiling<code
+                >z-index: 9999</code
+            >, <code>pointer-events: none</code>).
+        </p>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Static reproduction (not component output): tiling pattern under same params — pure black, opacity 0.06, rotation -20°, tile spacing 200×150"
+    >
+        <div class="wm-preview">
+            <svg
+                viewBox="0 0 420 260"
+                role="img"
+                aria-label="Watermark pattern preview: light diagonal tiled text"
+            >
+                <defs>
+                    <pattern
+                        id="watermark-pattern-demo"
+                        width="200"
+                        height="150"
+                        patternUnits="userSpaceOnUse"
+                        patternTransform="rotate(-20)"
+                    >
+                        <text x="0" y="80" fill="currentColor" opacity="0.06" font-size="16">
+                            Demo Author · Reproduction prohibited
+                        </text>
+                    </pattern>
+                </defs>
+                <rect width="420" height="260" fill="url(#watermark-pattern-demo)"></rect>
+            </svg>
+        </div>
+        <p>
+            "whether text blurs on window resize", position and angle identical. "Will text blur
+            when scaling with the window", same position and angle.
+        </p>
+    </DemoFrame>
+</ComponentDoc>
+
+<style>
+    .wm-preview {
+        max-inline-size: 100%;
+        overflow: hidden;
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        background-color: var(--color-bg-canvas);
+        color: var(--color-fg-heading);
+    }
+
+    .wm-preview svg {
+        display: block;
+        width: 100%;
+        block-size: auto;
+    }
+</style>

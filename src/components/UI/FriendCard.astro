@@ -1,0 +1,73 @@
+---
+/**
+ * FriendCard — Friend Circle article entry card (该阶段)
+ *
+ * Two consumption slots share one component; DOM shape decided by props:
+ *  - Home page "Friend Connections": `name` + `avatar` + `title` + `url` + `updated` (do not pass `site`/`as`;
+ *  output is identical to 该阶段, and home page visual baseline is unaffected).
+ *  - Friend links page "Latest Friend Circle Articles": additionally pass `site` (source site name, shown in card) and `as="li"` (put into <ul>).
+ *
+ * Avatar: internal site paths mapped to local assets via image-map; external links / data: URIs passed through; default no img rendered.
+ * Card makes 0 requests: no onerror / tracking scripts, no third-party images.
+ */
+import { getLocalImage } from "~/utils/image-map";
+
+interface Props {
+    /** Site name (source site name). */
+    name: string;
+    /** Avatar: internal path → local mapping; external / data: URI as-is; default fallback to no-image layout. */
+    avatar?: string;
+    /** Post title (link text). */
+    title: string;
+    url: string;
+    /** Relative time copy from snapshot (e.g. "17 hours ago"), displayed as-is, no client-side recalculation. */
+    updated: string;
+    /** Friend-links page only: source site name tag; homepage omits → line not rendered. */
+    site?: string;
+    /** List semantics: defaults to div (home page container is <div>), friend links page passes li (container is <ul>). */
+    as?: "div" | "li";
+}
+
+const { name, avatar, title, url, updated, site, as: Tag = "div" } = Astro.props;
+const avatarSrc = avatar ? (getLocalImage(avatar)?.src ?? avatar) : undefined;
+/** When card already has site name copy, avatar is purely decorative (avoid reading site name twice). */
+const avatarAlt = site ? "" : name;
+---
+
+<style>
+    /* Home page long-list performance: skip off-screen rendering from item 6 onward. Applies only to <div> on the home page,
+       <li> on the friend links page is not matched (otherwise screenshot/full-page rendering would omit the last item). */
+    div.fri-item:nth-child(n + 6) {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 64px;
+    }
+
+    li.fri-item {
+        list-style: none;
+    }
+</style>
+
+<Tag class="fri-item">
+    {
+        avatarSrc && (
+            <img
+                src={avatarSrc}
+                alt={avatarAlt}
+                width="48"
+                height="48"
+                loading="lazy"
+                decoding="async"
+                class="fri-avatar"
+            />
+        )
+    }
+    <div class="fri-cont">
+        {site && <div class="fri-site">{site}</div>}
+        <div class="fri-title">
+            <a target="_blank" rel="noopener nofollow" href={url || "#"}>
+                {title}
+            </a>
+        </div>
+        <div class="fri-updated">{updated}</div>
+    </div>
+</Tag>

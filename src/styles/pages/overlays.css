@@ -1,0 +1,289 @@
+/* ============================================================
+   O-01 overlay base (search / share / redirect guard / shortcuts / gestures / lightbox)
+
+   One semantic, six reuses:
+     [data-overlay="<name>"] open-state marker (closed state must have 0 — e2e criterion)
+     .ovl__scrim scrim layer (click to close)
+     .ovl__panel panel (tokenized surface / radius / shadow)
+     .ovl__close close control (≥ 44px hit area beyond visual size)
+
+   Constraints: 0 color literals (all tokens.css), px only in 1px/2px border and breakpoints.
+   ============================================================ */
+
+/* ---------- Base: scrim + panel ---------- */
+
+/* `[data-overlay]` is only "open" marker; `.ovl` is the in-page scrim shell (redirect guard is page-level rect, no.ovl) */
+/* z-axis: must cover existing article layers — TOC toc.css 90, back-to-top 100, reading progress 1000.
+   tokens' --z-modal = 50 is below them (overlay penetrated by TOC card, verified on 该阶段),
+   tokens.json not in this card boundary; use literal here as fallback, z-axis closure left to 该阶段. */
+[data-overlay].ovl {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+}
+
+.ovl__scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--color-bg-scrim);
+}
+
+.ovl__panel {
+    position: relative;
+    z-index: 1;
+    width: min(30rem, 100%);
+    max-height: min(80dvh, 40rem);
+    overflow: auto;
+    padding: var(--space-6);
+    background: var(--color-bg-surface);
+    color: var(--color-fg-default);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-4);
+    animation: ovl-rise var(--duration-base) var(--ease-standard) both;
+}
+
+.ovl__title {
+    margin: 0;
+    padding-right: var(--space-8);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-fg-heading);
+}
+
+.ovl__rows {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-5) 0 0;
+}
+
+.ovl__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.ovl__row dt {
+    color: var(--color-fg-default);
+}
+
+/* Leave half-char gap between the two keycaps in chord (no "+" text: triggers axe incomplete) */
+.ovl__row dd {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--color-fg-muted);
+}
+
+.ovl__kbd {
+    padding: 0.1em 0.45em;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-fg-heading);
+    background: var(--color-bg-muted);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-sm);
+}
+
+.ovl__close {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    z-index: 2;
+    width: 2rem;
+    height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: var(--text-lg);
+    line-height: 1;
+    color: var(--color-fg-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .ovl__close:hover {
+        color: var(--color-fg-heading);
+        background: var(--color-bg-hover);
+    }
+}
+
+.ovl__close:focus-visible,
+.ovl__kbd:focus-visible,
+.ovl__panel:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* ---------- Mobile breakpoint: panel becomes bottom sheet ---------- */
+
+@media screen and (max-width: 768px) {
+    [data-overlay].ovl:not([data-overlay="search"]):not([data-overlay="lightbox"]) {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .ovl__panel {
+        width: 100%;
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    }
+}
+
+/* ---------- Search spotlight (Pagefind dialog) ---------- */
+
+dialog[data-overlay="search"] {
+    color: var(--color-fg-default);
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-4);
+}
+
+dialog[data-overlay="search"]::backdrop {
+    background: var(--color-bg-scrim);
+}
+
+/* Footer hint: Pagefind's built-in --search-text-subtle falls below 4.5:1 in both themes,
+   here unified with --color-fg-default (replaces original pagefind-keyboard-hints) */
+dialog[data-overlay="search"] .search-hints,
+dialog[data-overlay="search"] .footer-brand,
+dialog[data-overlay="search"] .footer-brand strong {
+    color: var(--color-fg-default);
+}
+
+/* ---------- Share sheet (PostShare WeChat QR overlay) ---------- */
+
+.share-wechat-wrap.open .share-pop[data-overlay="share"] {
+    position: fixed;
+    inset: 0;
+    left: 0;
+    bottom: 0;
+    /* Same.ovl: covers TOC(90)/back-to-top(100)/reading-progress(1000) */
+    z-index: 1100;
+    transform: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+}
+
+.share-pop[data-overlay="share"] .share-card {
+    position: relative;
+    z-index: 1;
+    width: min(20rem, 100%);
+    padding: var(--space-5);
+    background: var(--color-bg-surface);
+    color: var(--color-fg-default);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-4);
+}
+
+/* Overlay mode does not need arrow pointing to trigger button */
+.share-pop[data-overlay="share"] .share-card::after {
+    display: none;
+}
+
+.share-pop[data-overlay="share"] .share-close {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 1.75rem;
+    height: 1.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: var(--text-base);
+    line-height: 1;
+    color: var(--color-fg-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .share-pop[data-overlay="share"] .share-close:hover {
+        color: var(--color-fg-heading);
+        background: var(--color-bg-hover);
+    }
+}
+
+.share-pop[data-overlay="share"] .share-close:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* ---------- Redirect guard (/redirect/ page-level rect: static layout, no scrim) ---------- */
+
+/* Only carries [data-overlay] marker, no.ovl: preserves redirect.css card layout.
+   redirect.css dims lead-in to opacity:0.4 + old muted color (measured 2.3–3.2:1),
+   here raised to fg-default full contrast — guard page's key info is "where you're going". */
+.redirect[data-overlay="redirect"] .redirect-tip {
+    opacity: 1;
+    color: var(--color-fg-default);
+}
+
+.redirect[data-overlay="redirect"] #jump-button {
+    border: 0;
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+}
+
+/* ---------- Lightbox: digital counter (1 / 6) is axe short-text heuristic blind spot, thumbnail strip already sufficient for orientation ---------- */
+
+[data-overlay="lightbox"] .f-counter {
+    display: none;
+}
+
+/* ---------- Two nav entries (gesture entry only appears at mobile breakpoint) ---------- */
+
+.nav-dropdown-list .nav-dropdown-link--utility {
+    font: inherit;
+    font-weight: 600;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.nav-dropdown-list .nav-dropdown-extra--gesture {
+    display: none;
+}
+
+@media screen and (max-width: 768px) {
+    .nav-dropdown-list .nav-dropdown-extra--gesture {
+        display: block;
+    }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes ovl-rise {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-overlay],
+    .ovl__panel,
+    .ovl__scrim {
+        animation: none !important;
+        transition: none !important;
+    }
+}

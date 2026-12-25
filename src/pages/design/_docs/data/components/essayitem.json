@@ -1,0 +1,199 @@
+{
+    "slug": "essayitem",
+    "kind": "ui",
+    "name": "EssayItem",
+    "cn": "Talk card",
+    "layer": "ui",
+    "spec": "src/components/UI/EssayItem.astro (per implementation)",
+    "source": "src/components/UI/EssayItem.astro",
+    "purpose": "Single card on the talk page: avatar + author + time + topic tag + body + optional image grid + source link. It only renders a normalized TalkEntry; data source, sorting, and state logic live in the page layer.",
+    "notFor": [
+        "Article list item: talk card has no title or excerpt; visual weight is designed for a short status update.",
+        "Interactive card (like, expand, image lightbox with animation) → component only has the source link as a clickable target.",
+        "Pass raw API response directly: input is `TalkEntry` (time parsed, tags stripped, images filtered); raw data must go through adapter first.",
+        "Side-by-side multilingual display of the same content: `locale` only affects time format and alt copy, does not switch body text.",
+        "Treat author avatar as content image: it is decorative (`alt=\"\"`); semantic images are in `item.images`."
+    ],
+    "props": [
+        {
+            "name": "item",
+            "type": "`TalkEntry`",
+            "default": "— (required)",
+            "values": "`{ id, time, ts, text, tags, images, url? }`",
+            "notes": "When `ts` is `null`, time displays as-is (no guessing); source link renders only if `url` exists; image grid omitted if `images` is empty."
+        },
+        {
+            "name": "author",
+            "type": "`string`",
+            "default": "— (required)",
+            "values": "Site injection",
+            "notes": "Component hardcodes no names: author name passed from page via site config, also used as image `alt` prefix."
+        },
+        {
+            "name": "avatar",
+            "type": "`string`",
+            "default": "— (required)",
+            "values": "Site-injected image URL",
+            "notes": "Avatar `alt=\"\"` (decorative), fixed 40×40, `border-radius` takes `radius-pill`."
+        },
+        {
+            "name": "locale",
+            "type": "`Locale`",
+            "default": "`\"zh\"`",
+            "values": "`zh` / `en`",
+            "notes": "Determines `Intl.DateTimeFormat` language and month abbreviations; also determines source link `aria-label` and image `alt` language."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Card is a pure data-driven six-section structure; slots would cause \"some cards have, some don't\", breaking list rhythm."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`color-bg-surface` base + `color-border-subtle` 1px border + `radius-lg` + `shadow-1`; header lays out avatar and meta horizontally; body `white-space: pre-wrap` preserves line breaks",
+            "aria": "`<article>` holds one content item; tag is `role=\"list\"`'s `<ul>`; time uses `<time datetime>`"
+        },
+        {
+            "state": "hover",
+            "trigger": "Pointer hover on source link icon (only `hover: hover`)",
+            "visual": "Icon color `color-fg-muted` → `color-fg-link`, border `color-border-subtle` → `color-border-accent`, transition `duration-fast`",
+            "aria": "No change"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Tab to source link",
+            "visual": "`outline: 2px solid color-ring-focus` + `outline-offset: 2px` (one of the few in this group that actually connects to G4 focus ring)",
+            "aria": "No change"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: cards have no disabled state. When data is missing, omit a section (no `url` / no `images`) rather than graying it out.",
+            "aria": "—"
+        },
+        {
+            "state": "selected",
+            "trigger": "—",
+            "visual": "N/A: the card itself is not selectable; selection state belongs to the host list (`aria-current` is handled by the page).",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<article>` + `<header>` + `<ul role=\"list\">` + `<time>` + body `<p>`. The structure is the most complete in this group: the content block has a container, the time has a machine-readable value, and tags are a list.",
+        "keyboard": "Only one focusable target (original-post entry, when present). One Tab passes through; no internal focus management.",
+        "aria": "The original-post entry is `target=\"_blank\"` + `rel=\"noopener noreferrer\"`; the accessible name comes from `aria-label` (\"Open this note on the original site\"), clearer than \"an arrow icon\". Avatar `alt=\"\"` is correct (adjacent to the author name; not read twice). `role=\"list\"` on `<ul>` is a redundant declaration; no side effects.",
+        "contrast": [
+            {
+                "pair": "Author name `color-fg-heading` / card base `color-bg-surface`",
+                "light": "17.09",
+                "dark": "14.57",
+                "threshold": "≥ 4.5 (body)"
+            },
+            {
+                "pair": "Time `color-fg-muted` / card base",
+                "light": "4.87",
+                "dark": "4.71",
+                "threshold": "≥ 4.5 (body)"
+            },
+            {
+                "pair": "Body `color-fg-default` / card base",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5 (body)"
+            },
+            {
+                "pair": "Tag text `color-fg-default` / tag base `color-bg-muted`",
+                "light": "8.05",
+                "dark": "8.94",
+                "threshold": "≥ 4.5 (body)"
+            }
+        ],
+        "focusRing": "Source link connects to G4: `outline: 2px solid color-ring-focus` + 2px offset. Only it and QrCard / FriendPill achieve this among the 22 legacy UIs.",
+        "target": "Source link 32×32 (`space-8`) — below 44 comfort, above WCAG 2.2 24 minimum. Avatar and tag are not interactive targets.",
+        "reducedMotion": "Yes: `@media (prefers-reduced-motion: reduce)` disables source link transition. Only component in this group with a reduced-motion branch.",
+        "notes": [
+            "Measured scope: all four color pairs from tokens.json semantic keys, computed via WCAG formula (light/dark each a set), 2 decimals; doc page and production page share source (styles all in component), browser measurements match.",
+            "**Only fully tokenized component in the group**: all 32 token references resolvable in tokens.json (9 colors, 23 metrics), zero literal color values or bare sizes. It is the 0-debt row in 该阶段's 23-row tally.",
+            "Images use `astro:assets`'s `<Image>`, fixed 320×320 + `aspect-ratio: 1`; `data-count` controls columns: 1 col for 1 image, 2 cols for 2, 3 cols for 3–4 (≤640px falls back to 2 cols).",
+            "`item.text` uses `set:text` not `set:html`: angle brackets in body display literally, no markup parsing — why this component is safe without XSS defense."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-bg-muted",
+            "--color-bg-surface",
+            "--color-border-accent",
+            "--color-border-subtle",
+            "--color-fg-default",
+            "--color-fg-heading",
+            "--color-fg-link",
+            "--color-fg-muted",
+            "--color-ring-focus"
+        ],
+        "metric": [
+            "--duration-fast",
+            "--ease-standard",
+            "--font-mono",
+            "--font-sans",
+            "--font-weight-semibold",
+            "--leading-none",
+            "--leading-normal",
+            "--leading-tight",
+            "--radius-lg",
+            "--radius-pill",
+            "--radius-sm",
+            "--shadow-1",
+            "--space-1",
+            "--space-10",
+            "--space-2",
+            "--space-3",
+            "--space-4",
+            "--space-5",
+            "--space-8",
+            "--text-base",
+            "--text-sm",
+            "--text-xs",
+            "--tracking-wide"
+        ],
+        "none": "No gaps: 9 colors, 23 metrics, all resolved. Only component among 22 legacy UIs with \"allowlist = full set\"."
+    },
+    "sizes": {
+        "title": "Dimensions (implementation measured, all via tokens)",
+        "columns": ["Part", "size", "Source", "Notes"],
+        "rows": [
+            ["Avatar", "40×40 (`space-10`)", "token", "`radius-pill`, `object-fit: cover`"],
+            ["Source link", "32×32 (`space-8`)", "token", "1px border + `radius-pill`"],
+            [
+                "Card padding",
+                "`space-5` (≤640px drops to `space-4`)",
+                "token",
+                "Radius `radius-lg`"
+            ],
+            [
+                "Image grid",
+                "Max 36rem",
+                "Literal",
+                "1 col / 2 col / 3 col varies with `data-count`"
+            ],
+            [
+                "Image pixels",
+                "320×320",
+                "Component props",
+                "`aspect-ratio: 1` + `object-fit: cover`"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Change body to `set:html`: would execute HTML in talk body directly.",
+        "Add author name as avatar `alt`: adjacent `.essay-card__author` already reads it; duplicate announcement is noise.",
+        "Put remote http image in `item.images`: `astro:assets` only resolves local assets at build time.",
+        "Remove `role=\"list\"` without changing markup: Safari strips list semantics from `list-style: none`'s `<ul>`; this line patches it.",
+        "Add second focusable element in card (like, expand): card goes from \"one Tab\" to \"two Tabs\"; cost grows with list length."
+    ],
+    "related": ["card", "friendcard"]
+}

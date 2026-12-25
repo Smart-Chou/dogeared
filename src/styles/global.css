@@ -1,0 +1,184 @@
+/* ---- Cascade Layers ---- */
+@layer reset, variables, base, typography, components, custom;
+
+/* All @import rules must precede other statements */
+@import url(./reset.css) layer(reset);
+/* Token source of truth in @marxchou/dogeared-tokens package (packages/tokens/variables.css) */
+@import url(../../packages/tokens/variables.css) layer(variables);
+@import url(./tokens.css) layer(variables);
+@import url(./base.css) layer(base);
+@import url(./typography.css) layer(typography);
+@import url(./components.css) layer(components);
+@import url("@pagefind/component-ui/css");
+@import url(./pagefind-props.css);
+@import url(./search-global.css);
+@import url(./transitions.css);
+@import url(./fancybox-overrides.css);
+@import url(./markdown-extend.css);
+@import url(./markmap.css);
+@import url(./tabs.css);
+@import url(./align.css);
+@import url(./fonts.css);
+
+/* Expressive Code line numbers: the theme default #727980 on #24292e is only 3.3:1 (A8)
+   diff inserted line highlight bg (#254025) with #8b949e is only 3.71:1 — brighten to #b0b4bb (5.49:1)
+   Must!important: EC declares a variable with the same name on.expressive-code, and the normal declaration on:root will be overridden by the nearest scope. */
+:root {
+    --ec-lineNumbers-fg: #b0b4bb !important;
+}
+
+/* =========================================
+   Unlayered Critical Styles
+   These must come after ALL @import statements
+   and override layered/Tailwind preflight styles.
+   ========================================= */
+
+/* ---- Link Styles (unlayered — overrides Tailwind preflight) ---- */
+a {
+    color: var(--color-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+/* ---- Focus ring ---- */
+:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+/* Do not style button-like links as text links */
+a.button,
+a.btn,
+button {
+    color: inherit;
+}
+
+/* ---- Unlayered overrides for layered component link styles ----
+   Unlayered global a{} will override styles inside @layer components;
+   Here we restore the link component that needs "muted text color" in the unlayered area. */
+.post-tags-link {
+    color: var(--color-text-muted);
+}
+
+@media (hover: hover) {
+    .post-tags-link:hover {
+        color: var(--color-accent);
+    }
+}
+
+/* ---- Article body images: top-aligned cropping ----
+   The Astro image component outputs an unlayered [data-astro-image-pos="center"] { object-position: center },
+   Will override same-property declarations in @layer typography (unlayered always beats layered).
+   Long-image collapse (when over 60vh) must crop from the top, so declare it explicitly in the unlayered area. */
+.post-content img {
+    object-position: top center;
+}
+
+/* ---- Post page: increase spacing in the author area below the Donate button ----
+   Author.astro is scoped; a.donate element in another component cannot be matched by ~;
+   Default 2rem; 3.5rem when a Donate button is present (with margin-bottom:0 on Donate, net spacing 56px).
+   Note: Astro scoped styles compile to.cls[data-astro-cid-x] (specificity 0,2,0),
+   so use div.donate ~.author (0,2,1) here to ensure it wins. */
+div.donate ~ .author {
+    margin-top: 3.5rem;
+}
+
+/* =========================================
+   Print Styles
+   ========================================= */
+@media print {
+    /* Hide all non-content elements */
+    header,
+    nav,
+    footer,
+    .reading-progress,
+    .back-to-top,
+    .language-switcher,
+    .toggle-theme,
+    #waline,
+    #waline-toggle,
+    #comment-wrapper,
+    .donate-section,
+    .hitokoto,
+    site-search,
+    [data-open-modal],
+    [data-close-modal],
+    .nav-dropdown,
+    .nav-menu-btn {
+        display: none !important;
+    }
+
+    /* Full-width layout */
+    body,
+    .page-container,
+    .main-content,
+    .post-content,
+    article {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Optimize black-and-white printing */
+    body {
+        background: white !important;
+        color: black !important;
+        font-size: 12pt;
+        line-height: 1.6;
+    }
+
+    /* Remove decorative elements */
+    *,
+    *::before,
+    *::after {
+        box-shadow: none !important;
+        text-shadow: none !important;
+        background-image: none !important;
+    }
+
+    /* Show full URL for links */
+    a[href]::after {
+        content: " (" attr(href) ")";
+        font-size: 0.8em;
+        font-weight: normal;
+    }
+
+    /* Hide URL for internal links and empty links */
+    a[href^="/"]::after,
+    a[href^="#"]::after,
+    a[href=""]::after {
+        content: none;
+    }
+
+    /* Images do not overflow the page */
+    img {
+        max-width: 100% !important;
+        page-break-inside: avoid;
+    }
+
+    /* Code blocks do not break across pages */
+    pre,
+    blockquote,
+    table {
+        page-break-inside: avoid;
+    }
+
+    /* No page break after headings */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        page-break-after: avoid;
+    }
+
+    /* Ensure page breaks do not split content */
+    p,
+    li {
+        orphans: 3;
+        widows: 3;
+    }
+}

@@ -1,0 +1,128 @@
+---
+interface Filter {
+    value: string;
+    label: string;
+    count?: number;
+}
+interface Props {
+    filters: Filter[];
+    activeFilter: string;
+    sectionId: string;
+}
+const { filters, activeFilter, sectionId } = Astro.props;
+---
+
+<div class="filter-controls">
+    {
+        filters.map((filter) => (
+            <button
+                class:list={["filter-btn", { active: filter.value === activeFilter }]}
+                data-filter={filter.value}
+                data-section={sectionId}
+                type="button"
+                aria-pressed={filter.value === activeFilter}
+            >
+                {filter.label}
+                {filter.count !== undefined && <span class="filter-count">({filter.count})</span>}
+            </button>
+        ))
+    }
+</div>
+
+<script>
+    import { onPageReady } from "~/utils/page-lifecycle";
+
+    // `define:vars` inlines the script; calling onPageReady inside the inline script throws ReferenceError,
+    // filter buttons have been dead. Buttons already carry data-section; switch to event delegation, no variable injection needed.
+    let controller: AbortController | null = null;
+
+    onPageReady(() => {
+        controller?.abort();
+        controller = new AbortController();
+
+        document.addEventListener(
+            "click",
+            (event) => {
+                const target = event.target as HTMLElement | null;
+                const button = target?.closest("[data-section][data-filter]") as HTMLElement | null;
+                if (!button) return;
+
+                const sectionId = button.dataset.section;
+                const filter = button.dataset.filter;
+                if (!sectionId || !filter) return;
+
+                button
+                    .closest(".filter-controls")
+                    ?.querySelectorAll(".filter-btn")
+                    .forEach((btn) => {
+                        btn.classList.remove("active");
+                        btn.setAttribute("aria-pressed", "false");
+                    });
+                button.classList.add("active");
+                button.setAttribute("aria-pressed", "true");
+
+                document.querySelectorAll(`[data-item-section="${sectionId}"]`).forEach((item) => {
+                    const status = item.getAttribute("data-item-status");
+                    if (filter === "all" || status === filter) {
+                        item.classList.remove("hidden");
+                        (item as HTMLElement).style.display = "";
+                        item.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((img) => {
+                            const src = img.getAttribute("data-src");
+                            if (src) {
+                                img.src = src;
+                                img.removeAttribute("data-src");
+                            }
+                        });
+                    } else {
+                        item.classList.add("hidden");
+                        (item as HTMLElement).style.display = "none";
+                    }
+                });
+            },
+            { signal: controller.signal },
+        );
+    });
+</script>
+
+<style>
+    .filter-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-btn {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 20px;
+        background: var(--color-bg-surface);
+        color: var(--color-text);
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all var(--duration-normal) var(--ease-out);
+        box-shadow: var(--shadow-sm);
+    }
+
+    @media (hover: hover) {
+        .filter-btn:hover {
+            background: var(--color-accent);
+            /* white text on dark accent (bright coral) only 2.96:1; on-accent is
+               "text on accent" dedicated semantic (light paper-white / dark deep-ink). */
+            color: var(--color-on-accent);
+        }
+    }
+
+    .filter-btn.active {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+    }
+
+    .filter-count {
+        /* original opacity.7 on active (accent background) blends to pale pink, only 2.17:1;
+           changed to inherit button text color, no opacity reduction (dark 6.0:1 / light 5.0:1). */
+        color: inherit;
+        margin-left: 2px;
+    }
+</style>

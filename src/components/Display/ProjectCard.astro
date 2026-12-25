@@ -1,0 +1,158 @@
+---
+/**
+ * ProjectCard — presentation layer  single project card
+ *
+ * Contract: consumes only `Project` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Structure: index / title / period·role / status → summary → highlights → tech stack → external link.
+ * `variant="featured"` adds a cover block : uses image when `coverImage` present, otherwise uses
+ * Paper layout of "index + start year + status", no fake screenshots for close-ups.
+ * Styles in `src/styles/pages/entities.css` (`.project-card*`); this component carries no <style>.
+ * Display-layer cards will be arranged in lists; scattered styles in components prevent unified grid rhythm.
+ *
+ * a11y: index is decorative (aria-hidden); status has both text and color dot, not conveyed by color alone.
+ * External links always target=_blank + rel="noopener noreferrer" (asserted in e2e).
+ */
+import Icon from "~/components/UI/atom/Icon.astro";
+import Tag from "~/components/UI/atom/Tag.astro";
+import {
+    formatPeriod,
+    pick,
+    projectStatusLabel,
+    type EntityLocale,
+    type Project,
+} from "~/types/entities";
+
+interface Props {
+    project: Project;
+    /** List index (1-based), visual numbering only. */
+    index: number;
+    locale: EntityLocale;
+    /** `featured` only changes layout (cover + two-column close-up), does not participate in data fetching. */
+    variant?: "default" | "featured";
+    /** Category human-readable labels provided by page (`category` is open set, component does not query dictionary). */
+    categoryLabel?: string;
+}
+
+const { project, index, locale, variant = "default", categoryLabel } = Astro.props;
+const isFeatured = variant === "featured";
+
+const title = pick(project.title, locale);
+const summary = pick(project.summary, locale);
+const role = pick(project.role, locale);
+const highlights = (project.highlights ?? []).map((item) => pick(item, locale)).filter(Boolean);
+const links = project.links ?? [];
+const statusLabel = projectStatusLabel(project.status, locale);
+const stackLabel = locale === "en" ? "Stack" : "技术栈";
+const highlightsLabel = locale === "en" ? "What it does" : "在做什么";
+const linksLabel = locale === "en" ? "Links" : "链接";
+const ordinal = String(index).padStart(2, "0");
+const startedYear = project.started.slice(0, 4);
+const coverTag = locale === "en" ? "Project" : "项目";
+---
+
+<article
+    class:list={["project-card", isFeatured && "project-card--featured"]}
+    data-project-id={project.id}
+    data-project-status={project.status}
+    data-project-featured={String(isFeatured)}
+>
+    {
+        isFeatured && (
+            <div
+                class="project-card__cover"
+                data-cover={project.coverImage ? "image" : "generated"}
+            >
+                {project.coverImage ? (
+                    <img
+                        class="project-card__cover-img"
+                        src={project.coverImage}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                    />
+                ) : (
+                    <div class="project-card__cover-panel" aria-hidden="true">
+                        <span class="project-card__cover-kicker">{coverTag}</span>
+                        <span class="project-card__cover-ordinal">{ordinal}</span>
+                        <span class="project-card__cover-rule" />
+                        <span class="project-card__cover-foot">
+                            <span>{startedYear}</span>
+                            <span class="project-card__cover-status" data-status={project.status}>
+                                {statusLabel}
+                            </span>
+                        </span>
+                    </div>
+                )}
+            </div>
+        )
+    }
+
+    <div class="project-card__body">
+        <header class="project-card__head">
+            <span class="project-card__index" aria-hidden="true">{ordinal}</span>
+            <div class="project-card__id">
+                {categoryLabel && <p class="project-card__category">{categoryLabel}</p>}
+                <h3 class="project-card__title">{title}</h3>
+                <p class="project-card__meta">
+                    <span class="project-card__period">{formatPeriod(project, locale)}</span>
+                    {
+                        role && (
+                            <>
+                                <span class="project-card__sep" aria-hidden="true">
+                                    ·
+                                </span>
+                                <span class="project-card__role">{role}</span>
+                            </>
+                        )
+                    }
+                </p>
+            </div>
+            <p class="project-card__status" data-status={project.status}>
+                <span class="project-card__status-dot" aria-hidden="true"></span>
+                {statusLabel}
+            </p>
+        </header>
+
+        <p class="project-card__summary">{summary}</p>
+
+        {
+            highlights.length > 0 && (
+                <ul class="project-card__highlights" aria-label={highlightsLabel}>
+                    {highlights.map((item) => (
+                        <li class="project-card__highlight">{item}</li>
+                    ))}
+                </ul>
+            )
+        }
+
+        <ul class="project-card__stack" aria-label={stackLabel}>
+            {
+                project.stack.map((tech) => (
+                    <li class="project-card__stack-item">
+                        <Tag tone="neutral" size="sm">
+                            {tech}
+                        </Tag>
+                    </li>
+                ))
+            }
+        </ul>
+
+        {
+            links.length > 0 && (
+                <footer class="project-card__links" aria-label={linksLabel}>
+                    {links.map((link) => (
+                        <a
+                            class="project-card__link"
+                            href={link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {link.label}
+                            <Icon name="tabler:arrow-up-right" size="xs" />
+                        </a>
+                    ))}
+                </footer>
+            )
+        }
+    </div>
+</article>

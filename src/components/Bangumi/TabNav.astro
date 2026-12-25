@@ -1,0 +1,86 @@
+---
+interface Tab {
+    id: string;
+    name: string;
+    count?: number;
+}
+
+interface Props {
+    tabs: Tab[];
+    activeTab: string;
+}
+
+const { tabs, activeTab } = Astro.props;
+---
+
+<div class="tab-nav">
+    <!-- role/aria relationship: tablist → tab (aria-selected + aria-controls) → tabpanel (inside BangumiSection with
+         id="panel-<id>" + aria-labelledby). Previously button had bare aria-selected, missing role, flagged by axe
+         as aria-allowed-attr critical (2 anime pages × 5 tabs). -->
+    <nav class="tab-buttons" role="tablist">
+        {
+            tabs.map((tab) => (
+                <button
+                    class:list={["tab-btn", { active: tab.id === activeTab }]}
+                    data-tab={tab.id}
+                    id={`tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab.id === activeTab}
+                    aria-controls={`panel-${tab.id}`}
+                    tabindex={tab.id === activeTab ? 0 : -1}
+                >
+                    {tab.name}
+                    {tab.count !== undefined && <span class="count">({tab.count})</span>}
+                </button>
+            ))
+        }
+    </nav>
+</div>
+
+<!-- tab logic see src/scripts/tab-nav.ts  -->
+
+<style>
+    .tab-nav {
+        border-bottom: 1px solid var(--color-border);
+        margin-bottom: 1.5rem;
+    }
+
+    .tab-buttons {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+    }
+
+    .tab-btn {
+        padding: 12px 16px;
+        border: none;
+        background: transparent;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--color-text);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        transition: all var(--duration-normal) var(--ease-out);
+        white-space: nowrap;
+    }
+
+    @media (hover: hover) {
+        .tab-btn:hover {
+            color: var(--color-accent);
+        }
+    }
+
+    .tab-btn.active {
+        color: var(--color-accent);
+        border-bottom-color: var(--color-accent);
+    }
+
+    .count {
+        font-size: 0.8rem;
+        /* opacity.7 mixes accent with background into dirty red (3.53:1). Change to solid muted,
+           no longer rely on transparency for layering (dark 6.86:1 / light 6.1:1). */
+        color: var(--color-muted);
+        margin-left: 4px;
+    }
+</style>

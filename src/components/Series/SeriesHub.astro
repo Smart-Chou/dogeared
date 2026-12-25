@@ -1,0 +1,72 @@
+---
+/**
+ * Series index page body (既有决策; visual redo)
+ *
+ * Render only: data aggregated at build time by route `src/pages/series/[...slug].astro` and passed in
+ * (`collectSeries` has dropped drafts and posts without series, sorted by display name).
+ * Therefore **no empty-state branch**: sites without series never produce this route (zero shells).
+ *
+ * Structure : header = `PageHero` (`divider={false}`, isomorphic to old `.tags-hero`);
+ * list area = `SectionHead` + `.series-list` card grid. Semantic class (`.series-*`) and
+ * selector contract unchanged; styles sourced from `src/styles/pages/series.css`.
+ */
+import PageHero from "~/components/UI/molecule/PageHero.astro";
+import SectionHead from "~/components/UI/atom/SectionHead.astro";
+import type { SeriesGroup } from "~/utils/series";
+import { seriesHref } from "~/utils/series";
+import { formatDateToYYYYMMDD } from "~/utils/date-utils";
+import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+
+interface Props {
+    groups: SeriesGroup[];
+    locale?: string;
+}
+
+const { groups, locale = "zh" } = Astro.props;
+const loc: Locale = getLocale(locale);
+const lang = contentLocaleOf(loc);
+
+const postCount = groups.reduce((total, group) => total + group.posts.length, 0);
+---
+
+<div class="series-hub">
+    <PageHero
+        kicker={t(loc, "series.kicker")}
+        title={t(loc, "series.title")}
+        lede={t(loc, "series.subtitle")}
+        meta={[{ label: t(loc, "series.postCount", { count: postCount }), quiet: true }]}
+        divider={false}
+        slug="series-hub"
+    />
+
+    <section class="series-index" aria-labelledby="series-index-heading">
+        <SectionHead
+            id="series-index-heading"
+            title={t(loc, "series.back")}
+            meta={t(loc, "series.seriesCount", { count: groups.length })}
+        />
+
+        <ul class="series-list" data-count={groups.length}>
+            {
+                groups.map((group) => (
+                    <li class="series-item">
+                        <a class="series-link" href={seriesHref(lang, group.slug)}>
+                            {group.name}
+                        </a>
+                        <p class="series-meta-line">
+                            <span class="series-count">
+                                {t(loc, "series.postCount", { count: group.posts.length })}
+                            </span>
+                            <span class="series-latest">
+                                <span class="series-latest__label">{t(loc, "series.latest")}</span>
+                                <time datetime={formatDateToYYYYMMDD(group.latest)}>
+                                    {formatDateToYYYYMMDD(group.latest)}
+                                </time>
+                            </span>
+                        </p>
+                    </li>
+                ))
+            }
+        </ul>
+    </section>
+</div>

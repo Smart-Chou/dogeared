@@ -1,0 +1,44 @@
+---
+/**
+ * /design/components/donate/ — Donate doc page
+ * Data: src/pages/design/_docs/data/components/donate.json
+ *
+ * Example area is a real instance: button + a native `<dialog>` (closed). Click button to actually
+ * `showModal()` and show two payment codes (converted to avif at build from src/assets/qr/).
+ *
+ * All styles in src/styles/article.css; doc page doesn't load that CSS — so here we see
+ * "bare button", which is exactly evidence of component/page style separation (see measured spec in data file).
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Donate from "~/components/UI/Donate.astro";
+
+const doc = byComponentSlug("donate");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Collapsed state (default): a button + a closed dialog; button lacking styles is environment difference (article.css not loaded), not component missing styles"
+    >
+        <Donate />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Dialog after button click: native dialog + focus trap + Esc close; content area includes thank-you message, WeChat/Alipay payment codes, all appreciators entry"
+    >
+        <p>
+            The two codes in the modal come from <code>src/assets/qr/</code>, built-time converted
+            to AVIF and cropped to 200 pixels wide. Close button accessible name hard-coded in
+            English <code>Close</code>— screen readers read English on Chinese pages (see Section
+            5).
+        </p>
+        <p>
+            No styles here because <code>article.css</code> only loads on post pages: same component is
+            a solid red button on post pages, but browser default button here. This gap itself is a fact
+            the docs must record.
+        </p>
+    </DemoFrame>
+</ComponentDoc>

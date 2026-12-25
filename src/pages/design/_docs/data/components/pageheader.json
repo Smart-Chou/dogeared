@@ -1,0 +1,163 @@
+{
+    "slug": "pageheader",
+    "kind": "ui",
+    "name": "PageHeader",
+    "cn": "Page header",
+    "layer": "ui",
+    "spec": "src/components/UI/PageHeader.astro (per implementation)",
+    "source": "src/components/UI/PageHeader.astro",
+    "purpose": "List/section page header: optional icon, `<h1>` title, one subtitle line, optional build time. Component has no production call sites; example area is its only render surface (`Layout/SectionPage.astro:78` only has a comment referencing old PageHeader).",
+    "notFor": [
+        "Article body title → article page has `<h1>` + meta, does not use page header.",
+        "Above-fold hero (large slogan, typewriter) → home page composes itself, `TypewriterText` is the component there.",
+        "Breadcrumb → `Breadcrumb` (molecule).",
+        "Sections not needing `<h1>` title → use `<h2>` directly; this component fixed outputs `<h1>`, only one per page."
+    ],
+    "props": [
+        {
+            "name": "title",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "Renders as `<h1>`. Only once per page (two would produce two h1)."
+        },
+        {
+            "name": "subtitle",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "One description line, renders as `<p>`. Declared required but implementation does not validate empty: empty string leaves empty `<p>`."
+        },
+        {
+            "name": "buildTime",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "Optional small gray text (build time) rendered when present. It is a human-readable string, not `<time>`."
+        },
+        {
+            "name": "showIcon",
+            "type": "`boolean`",
+            "default": "`false`",
+            "values": "true / false",
+            "notes": "Opens a 64x64 icon box. Box content from `icon` slot."
+        }
+    ],
+    "slots": [
+        {
+            "name": "icon",
+            "required": "No (only when `showIcon` is true)",
+            "notes": "A decorative icon. Icon box 64x64, background `--color-accent-solid`, icon color `--color-fg-on-accent`: light theme white icon on ochre, dark theme near-black icon on light ochre, both visible."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Title takes `color-title`, subtitle takes `color-text`, `buildTime` takes `color-muted` — all three are legacy aliases of `packages/tokens/variables.css`. Doc page does not load that layer → all three inherit `--color-fg-default`. `buildTime` is solid color, `opacity: 1`.",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "—",
+            "visual": "N/A: no interaction",
+            "aria": "—"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "—",
+            "visual": "N/A: not focusable",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A",
+            "aria": "—"
+        },
+        {
+            "state": "loading",
+            "trigger": "—",
+            "visual": "N/A",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<div>` contains `<h1>` + `<p>` + (optional) `<p>`. Heading level decided by component, page cannot change.",
+        "keyboard": "Not focusable, no keyboard interaction.",
+        "aria": "No ARIA injected. Icon box purely decorative: icon in `icon` slot should `aria-hidden=\"true\"`, otherwise screen reader announces icon name before title.",
+        "contrast": [
+            {
+                "pair": "Title (`color-title`) / canvas base",
+                "light": "17.01",
+                "dark": "17.38",
+                "threshold": "≥ 4.5 (by token calculation)"
+            },
+            {
+                "pair": "Subtitle (`color-text`) / canvas base",
+                "light": "13.91",
+                "dark": "14.57",
+                "threshold": "≥ 4.5 (by token calculation)"
+            },
+            {
+                "pair": "Build time (`color-muted`) / canvas base",
+                "light": "6.17",
+                "dark": "7.29",
+                "threshold": "≥ 4.5 (by token calculation)"
+            },
+            {
+                "pair": "Icon (`--color-fg-on-accent`) / `--color-accent-solid`",
+                "light": "6.75",
+                "dark": "5.15",
+                "threshold": "≥ 4.5 (measured)"
+            }
+        ],
+        "focusRing": "N/A (not focusable).",
+        "target": "Not applicable (no interaction).",
+        "reducedMotion": "Not applicable: no animation.",
+        "notes": [
+            "Docs page only references semantic layer `src/styles/tokens/tokens.css`, does not load `packages/tokens/variables.css`; the three legacy aliases consumed by title / subtitle / build time (`color-title` / `color-text` / `color-muted`) resolve to empty here, all three inherit `--color-fg-default`. Example area measured light 9.39:1, dark 9.69:1 (against `DemoFrame` surface) — title and subtitle \"look normal\" due to inheritance.",
+            "Production pages load `variables.css`; the three legacy aliases respectively resolve to title 17.01 / 17.38, subtitle 13.91 / 14.57, build time 6.17 / 7.29 (light / dark, against `--color-bg-canvas`). The component currently has no production call sites; these two sets are computed token values, with no page available to measure.",
+            "Icon box: background color `--color-accent-solid`, icon color `--color-fg-on-accent`; light 6.75:1 / dark 5.15:1 (measured on the docs page); both themes pass 4.5:1.",
+            "From 该阶段 onward, `buildTime` is solid `color-muted`, `opacity: 1`; old 'body text color × `opacity: .6`' readings (3.12 / 4.51) are obsolete—do not cite.",
+            "In the docs layout, `.frame__stage p` renders subtitle and build time as `--text-sm`; `1rem` / `0.8rem` in the implementation do not apply in the example section; `h1` is still 2rem."
+        ]
+    },
+    "tokens": {
+        "color": ["--color-accent-solid", "--color-fg-on-accent"],
+        "metric": [],
+        "none": "Colors consume only the two semantic tokens `--color-accent-solid` / `--color-fg-on-accent`. Title / subtitle / build time still use legacy aliases `color-title` / `color-text` / `color-muted`—they are in `packages/tokens/variables.css`, not tokens.json, so they are excluded from the allowlist. Sizes are all literals: icon box 64px, radius 12px, icon 32px, title 2rem, subtitle 1rem, build time 0.8rem, `margin-bottom: 2rem`."
+    },
+    "sizes": {
+        "title": "Dimensions (measured implementation, all literals)",
+        "columns": ["Element", "Value", "Notes"],
+        "rows": [
+            [
+                "Icon box",
+                "64×64 px · 12px radius",
+                "Background `--color-accent-solid`, icon color `--color-fg-on-accent`"
+            ],
+            ["Icon", "32×32 px", "Hard-coded (`:global(svg)`)"],
+            ["Title", "2rem / 700", "Color uses legacy alias `color-title`"],
+            [
+                "Subtitle",
+                "1rem",
+                "Color uses legacy alias `color-text`; example area is overridden to `--text-sm` by `.frame__stage p`"
+            ],
+            [
+                "Build time",
+                "0.8rem",
+                "Color uses legacy alias `color-muted`, `opacity: 1`; example area is also overridden to `--text-sm`"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Used twice per page (two `<h1>`).",
+        "Place information for screen readers in the `icon` slot (it should be decorative).",
+        "Override title font size via CSS (§6.1 N3) — modify the component first to change size.",
+        "Treat `buildTime` as machine-readable time (it is a string, no `<time datetime>`).",
+        "Treat the icon box as transparent typography: background is solid `--color-accent-solid`, so any content layered on the box will clash with the color.",
+        "Use PageHero's 16.29 / 15.89 as this component's title reading — those are not PageHeader measurements."
+    ],
+    "related": ["breadcrumb", "typewritertext"]
+}

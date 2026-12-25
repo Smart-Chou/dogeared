@@ -1,0 +1,25 @@
+---
+/**
+ * DynamicIcon — Icon instance (sprite reference)
+ *
+ * The actual graphic is in the public/icons.svg generated during build (scripts/generate-icons.js); this only outputs
+ * `<svg viewBox><use href="/icons.svg?v=<hash>#id"></use></svg>`, preventing each HTML page from repeating
+ * hundreds of bytes of path data. class/width/height/style semantics match the original inline version;
+ * icons with internal references (logos:telegram / mingcute:github-line) automatically fallback to inline.
+ */
+import { iconMarkup } from "~/components/Icons/icon-markup";
+
+interface Props {
+    name: string;
+    class?: string;
+    width?: number | string;
+    height?: number | string;
+    style?: string;
+}
+
+const { name, class: className, width, height, style } = Astro.props;
+
+const markup = iconMarkup(name, { class: className, width, height, style });
+---
+
+{markup ? <Fragment set:html={markup} /> : <span>?</span>}

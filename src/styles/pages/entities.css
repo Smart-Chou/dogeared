@@ -1,0 +1,939 @@
+/* ============================================================
+   Project / Skill 
+   ------------------------------------------------------------
+   Layout: Editorial header (mono kicker + serif title + accent short rule).
+        → Project card two-column grid / Skill grouping (group header + scale row).
+   Constraints:
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - All rules are scoped to `.entities` (plus two:has() rules to cap page width).
+   - Empty and error states are page states, not exceptions: both retain the header.
+   - The scale bar is purely decorative (aria-hidden); the level semantics are handled by text labels.
+   ============================================================ */
+
+/* By default,.content matches article body width; these two pages require a 1200px outer container.
+   `.main` uses margin-inline:auto (auto margins consume stretch), causing width to revert to fit-content,
+   page cards must explicitly fill the width, otherwise they only reach 849px at 1440px. */
+.main:has(> .content > .entities) {
+    width: 100%;
+}
+
+.main > .content:has(> .entities) {
+    max-width: var(--layout-content);
+}
+
+.entities {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    padding-block: var(--space-6) var(--space-16);
+}
+
+/* Flex column children default to min-width:auto; long body text or long technical names will stretch the entire page width. */
+.entities > * {
+    min-inline-size: 0;
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+
+.entities-hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block-end: var(--space-6);
+    border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.entities-kicker {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.entities-kicker::before {
+    content: "";
+    inline-size: var(--space-8);
+    block-size: 1px;
+    background-color: var(--color-accent-solid);
+}
+
+.entities-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: var(--font-weight-semibold);
+    font-size: clamp(var(--text-3xl), 4.5vw, var(--text-4xl));
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.entities-lede {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-muted);
+}
+
+.entities-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-start: var(--space-2);
+}
+
+.entities-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    /* 12px small text overlaid on --color-bg-muted: --color-fg-muted tested at 4.17/4.34, less than 4.5 →
+       use default foreground color; hierarchy is managed via font size and weight (same criteria as ). */
+    color: var(--color-fg-default);
+    white-space: nowrap;
+}
+
+.entities-chip--quiet {
+    background-color: transparent;
+    border-style: dashed;
+}
+
+/* ── Payment methods (3 columns ≥1024 / 2 columns 769–1023 / 1 column ≤768) ────── */
+
+.entities-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+}
+
+.entities-section__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.entities-section__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.entities-section__meta {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+/* ── Project Grid / Cards ──────────────────────────────────────── */
+
+.project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.project-grid__item {
+    display: flex;
+    min-inline-size: 0;
+}
+
+/* Featured area is always a single column: it is "a card," not a grid cell. */
+.project-grid--featured {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* ── Category Filter Bar (Shared by ) ────────────────────── */
+
+.entity-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    min-inline-size: 0;
+}
+
+.entity-filter__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+.entity-filter__btn {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-surface);
+    color: var(--color-fg-default);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    cursor: pointer;
+    transition:
+        background-color var(--duration-base) var(--ease-standard),
+        color var(--duration-base) var(--ease-standard),
+        border-color var(--duration-base) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .entity-filter__btn:hover {
+        border-color: var(--color-accent-solid);
+    }
+}
+
+/* Selected state uses semantic color pairs (background + text), not a coincidental "white text on accent" combo. */
+.entity-filter__btn.is-active {
+    background-color: var(--color-accent-solid);
+    border-color: var(--color-accent-solid);
+    color: var(--color-fg-on-accent);
+}
+
+.entity-filter__btn:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+.entity-filter__count {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The item's own display will override the UA [hidden]{display:none}; use a double attribute selector here
+   to increase specificity without using!important. */
+[data-filter-item][hidden],
+[data-filter-section][hidden] {
+    display: none;
+}
+
+.project-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    inline-size: 100%;
+    padding: var(--space-6);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+    transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .project-card:hover {
+        border-color: var(--color-border-default);
+    }
+}
+
+/* Card body: the cover (featured only) and text area are parallel blocks; internal rhythm is still unified here. */
+.project-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+}
+
+/* ── Featured Cover  ───────────────────────────────────────── */
+
+.project-card__cover {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-sunken);
+}
+
+.project-card__cover-img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+/* Layout without a cover: large index + start year + status; do not pretend it is a screenshot.
+   Deliberately use solid backgrounds instead of textured gradients: axe only reports "text on gradient" as
+   color-contrast incomplete, and incomplete does not pass. */
+.project-card__cover-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-4);
+    block-size: 100%;
+    min-block-size: 100%;
+    aspect-ratio: 16 / 10;
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-subtle);
+}
+
+.project-card__cover-kicker {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    /* 12px small text on sunken background: fg-muted is below 4.5, use default foreground color. */
+    color: var(--color-fg-default);
+}
+
+.project-card__cover-ordinal {
+    font-family: var(--font-serif);
+    font-size: var(--text-4xl);
+    line-height: 1;
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    font-variant-numeric: tabular-nums;
+}
+
+.project-card__cover-rule {
+    display: block;
+    block-size: 1px;
+    background-color: var(--color-border-strong);
+}
+
+.project-card__cover-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+    font-variant-numeric: tabular-nums;
+}
+
+.project-card__cover-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.project-card__cover-status::before {
+    content: "";
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+}
+
+.project-card__cover-status[data-status="maintained"]::before {
+    background-color: var(--color-status-success-solid);
+}
+
+.project-card__cover-status[data-status="archived"]::before {
+    background-color: var(--color-fg-disabled);
+}
+
+/* Featured layout: cover and text side-by-side at ≥1024; narrow screens stack vertically with cover on top. */
+@media (min-width: 1024px) {
+    .project-card--featured {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        align-items: stretch;
+        gap: var(--space-6) var(--space-10);
+    }
+
+    .project-card--featured .project-card__cover {
+        block-size: 100%;
+    }
+
+    .project-card--featured .project-card__cover-img,
+    .project-card--featured .project-card__cover-panel {
+        aspect-ratio: auto;
+    }
+}
+
+.project-card__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+}
+
+.project-card__index {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums;
+    /* Align with the literal baseline of the title's first line (12px mono is shorter than 20px serif). */
+    padding-block-start: var(--space-1);
+}
+
+.project-card__id {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+.project-card__category {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-default);
+}
+
+.project-card__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.project-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.project-card__sep {
+    color: var(--color-border-strong);
+}
+
+.project-card__role {
+    min-inline-size: 0;
+}
+
+.project-card__status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-sunken);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    /* Status block background is --color-bg-sunken: small text should not use fg-muted (approx. 4.3 is insufficient). */
+    color: var(--color-fg-default);
+    white-space: nowrap;
+}
+
+.project-card__status-dot {
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+}
+
+.project-card__status[data-status="maintained"] .project-card__status-dot {
+    background-color: var(--color-status-success-solid);
+}
+
+.project-card__status[data-status="archived"] .project-card__status-dot {
+    background-color: var(--color-fg-disabled);
+}
+
+.project-card__summary {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-default);
+}
+
+.project-card__highlights {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-fg-muted);
+}
+
+/* List bullets use default browser markers (no pseudo-elements): color follows text, allowing axe to calculate contrast. */
+.project-card__highlight::marker {
+    color: var(--color-accent-solid);
+}
+
+.project-card__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.project-card__stack-item {
+    display: inline-flex;
+    min-inline-size: 0;
+}
+
+.project-card__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-block-start: auto;
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.project-card__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-fg-link);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .project-card__link:hover {
+        color: var(--color-fg-link-hover);
+        text-decoration: underline;
+        text-underline-offset: var(--space-1);
+    }
+}
+
+.project-card__link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* When there is an odd number of cards, the last one spans two columns: 5 items in a two-column grid would leave an empty column,
+   spanning the end is more stable than "leaving the bottom right empty"; this rule automatically disables when item count is even. */
+@media (min-width: 1024px) {
+    .project-grid__item:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .project-grid__item:last-child:nth-child(odd) .project-card__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "head head"
+            "summary highlights"
+            "stack links";
+        column-gap: var(--space-10);
+        align-items: start;
+    }
+
+    .project-grid__item:last-child:nth-child(odd) .project-card__head {
+        grid-area: head;
+    }
+
+    .project-grid__item:last-child:nth-child(odd) .project-card__summary {
+        grid-area: summary;
+        max-inline-size: var(--measure-prose);
+    }
+
+    .project-grid__item:last-child:nth-child(odd) .project-card__highlights {
+        grid-area: highlights;
+    }
+
+    .project-grid__item:last-child:nth-child(odd) .project-card__stack {
+        grid-area: stack;
+        align-self: end;
+    }
+
+    .project-grid__item:last-child:nth-child(odd) .project-card__links {
+        grid-area: links;
+        justify-content: flex-end;
+        align-self: end;
+        margin-block-start: 0;
+        padding-block-start: 0;
+        border-block-start: 0;
+    }
+}
+
+/* ── Skill Grouping ─────────────────────────────────────────────── */
+
+.skill-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-sunken);
+}
+
+.skill-legend__title {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    /* Background is sunken: small text uses default foreground color. */
+    color: var(--color-fg-default);
+}
+
+.skill-legend__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.skill-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-fg-default);
+}
+
+.skill-legend__meter {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.skill__meter-seg {
+    inline-size: var(--space-3);
+    block-size: var(--space-1);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-border-subtle);
+}
+
+.skill__meter-seg.is-on {
+    background-color: var(--color-accent-solid);
+}
+
+.skill-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.skill-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+}
+
+.skill-group__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3) var(--space-4);
+    padding-block-end: var(--space-4);
+    border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.skill-group__index {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums;
+    padding-block-start: var(--space-1);
+}
+
+.skill-group__intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+.skill-group__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.skill-group__summary {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-fg-muted);
+}
+
+.skill-group__count {
+    margin: 0;
+    padding-block-start: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.skill-group__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.skill {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.skill:first-child {
+    border-block-start: 0;
+    padding-block-start: 0;
+}
+
+.skill__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+}
+
+.skill__name {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-fg-heading);
+}
+
+/* Icons are decorative: the name follows immediately; screen readers should not repeat the tool name. */
+.skill__icon {
+    margin-inline-end: var(--space-2);
+    color: var(--color-fg-default);
+    vertical-align: text-bottom;
+}
+
+/* "Mainline" marker: text + border, does not rely on color alone to convey meaning. */
+.skill__badge {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    /* 12px small text on bg-muted: use default foreground color. */
+    color: var(--color-fg-default);
+    vertical-align: middle;
+}
+
+.skill--highlight {
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--color-accent-solid);
+}
+
+.skill__level {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    /* Background bg-muted: 12px small text uses default foreground color. */
+    color: var(--color-fg-default);
+    white-space: nowrap;
+}
+
+.skill__meter {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+}
+
+.skill__note {
+    margin: 0;
+    padding-inline-start: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-fg-muted);
+}
+
+.skill__since {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+.skill__since::after {
+    content: " · ";
+}
+
+/* ── Empty State / Error State ────────────────────────────────────────── */
+
+/* Degraded prompt when some items are discarded (`entry-dropped`): prevents "one is missing" from being silent. */
+.entities-notice {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: 2px solid var(--color-status-warning-solid);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-sunken);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    /* sunken background: small text uses default foreground color. */
+    color: var(--color-fg-default);
+}
+
+.entities-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-6);
+    border: 1px dashed var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-sunken);
+}
+
+.entities-state--empty {
+    align-items: center;
+    text-align: center;
+    padding-block: var(--space-12);
+}
+
+.entities-state__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-12);
+    block-size: var(--space-12);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-fg-muted);
+}
+
+.entities-state__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-fg-heading);
+}
+
+.entities-state__text {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-default);
+}
+
+.entities-state__hint {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    /* Status block background is sunken: small text uses default foreground color. */
+    color: var(--color-fg-default);
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+    .project-card {
+        padding: var(--space-5);
+    }
+
+    .project-card__head {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .project-card__status {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+
+    .skill-group {
+        padding: var(--space-5);
+    }
+
+    .skill-group__head {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .skill-group__count {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 450px) {
+    .entities {
+        gap: var(--space-8);
+    }
+
+    .entities-state {
+        padding: var(--space-4);
+    }
+
+    .skill-legend {
+        padding: var(--space-3) var(--space-4);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-card,
+    .project-card__link,
+    .entity-filter__btn {
+        transition: none;
+    }
+}

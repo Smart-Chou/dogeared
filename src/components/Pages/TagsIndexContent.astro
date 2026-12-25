@@ -1,0 +1,172 @@
+---
+/**
+ * Tag index (/ dogeared_archives_tags_1 sidebar + archives_tags_2 Matrix)
+ *
+ * Stitch has no standalone tag page: this page = full-page rearrangement of desktop archive draft's right-rail "Popular tag cloud",
+ * and mobile draft's Matrix view as mobile form — 0 new design, 0 new screenshot deps, data scope unchanged.
+ *
+ * - 272+ tags **pure CSS multi-column** (`columns` + `break-inside: avoid`), no JS graph / d3;
+ *  first paint readable without scripts (this component has no `<script>`, nor writes `<style>`: styles in tags.css,
+ *  otherwise 272 elements each carrying data-astro-cid-* would blow list page budget).
+ * - `.tag-cloud__item[data-weight]` (3 = top 12 / 2 = top 48 / 1 = long tail) is existing e2e and
+ *  visual tiering public contract, retained; first number of `.tags-meta` remains total tag count (e2e assertion).
+ * - Mobile "Chrono-space / Tag map" chips same as /archives/ (two existing routes, not new routes).
+ */
+import { getAllTags, getAllArticles, normalizeTag } from "~/utils/article-stats";
+import { filterByLang } from "~/utils/article-url";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Author from "~/components/UI/Author.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+import { site } from "~/config";
+import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
+
+interface Props {
+    locale?: string;
+}
+
+const { locale = "zh" } = Astro.props;
+const loc: Locale = getLocale(locale);
+const isEn = loc === "en";
+
+// Count only current-language articles (bilingual completion, 2026-10; new language falls back to zh articles)
+const allPosts = filterByLang(await getAllArticles(), contentLocaleOf(loc));
+
+const allTags = getAllTags(allPosts);
+const tagCounts = allTags.reduce<Record<string, number>>((acc, tag) => {
+    const key = normalizeTag(tag);
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+}, {});
+
+const sortedTags = Object.entries(tagCounts)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, loc));
+
+const totalTags = sortedTags.length;
+const totalCount = allPosts.length;
+const references = sortedTags.reduce((sum, tag) => sum + tag.count, 0);
+const singleUse = sortedTags.filter((tag) => tag.count === 1).length;
+const topCount = sortedTags[0]?.count ?? 0;
+
+// tag detail route only zh/en; `hasLocaleRoute("/tags/")` only covers index, template language has none.
+// `[locale]/tags/[tag].astro`. detail link prefers language mismatch over 404, consistent with nav.ts.
+const tagPrefix = loc === "en" ? "/en/tags" : "/tags";
+const allPostsHref = navHref("/blog/1/", loc);
+const archivesHref = navHref("/archives/", loc);
+const tagsHref = navHref("/tags/", loc);
+
+/** Weight tiers: featured row = top 12 large, next 36 in long tail medium, rest small (display only, no reorder). */
+const viewSwitchLabel = isEn ? "Archives and tags views" : "归档与标签视图";
+
+const stats = [
+    { value: String(totalTags), label: isEn ? "tags" : "个标签", icon: "tabler:tags" },
+    {
+        value: String(references),
+        label: isEn ? "references" : "次标签引用",
+        icon: "tabler:stack-2",
+    },
+    { value: String(singleUse), label: isEn ? "used once" : "个只用过一次", icon: "tabler:tool" },
+];
+---
+
+<BaseLayout
+    locale={loc}
+    title={`${t(loc, "tags.title")} - ${site.title}`}
+    description={`${t(loc, "tags.description")} - ${site.title}`}
+    image={`${Astro.site + site.coverImage}`}
+    imageAlt={t(loc, "tags.title")}
+    keywords={["Tags"]}
+    publishedTime={new Date()}
+    modifiedTime={new Date()}
+    noindex={true}
+>
+    <div class="tags-hub">
+        <header class="tags-hero">
+            <div class="tags-hero__main">
+                <p class="badge-section">
+                    <span class="badge-status-dot" aria-hidden="true"></span>
+                    {isEn ? "TAXONOMY · TAG MATRIX" : "TAXONOMY · 标签图谱"}
+                </p>
+                <h1 class="tags-title">{t(loc, "tags.title")}</h1>
+                <p class="tags-lede">{t(loc, "tags.subtitle")}</p>
+                <p class="tags-meta mono-label">
+                    <span>{isEn ? `${totalTags} tags` : `${totalTags} 个标签`}</span>
+                    <span>{isEn ? `${totalCount} posts` : `${totalCount} 篇文章`}</span>
+                    <span>{isEn ? `top tag ×${topCount}` : `最高频 ×${topCount}`}</span>
+                </p>
+            </div>
+        </header>
+
+        <nav class="tags-switch" aria-label={viewSwitchLabel}>
+            <a class="tags-switch__item" href={archivesHref}>
+                <Icon name="tabler:clock" size="sm" />
+                <span>{isEn ? "Timeline" : "编年时空"}</span>
+            </a>
+            <a class="tags-switch__item" href={tagsHref} aria-current="page">
+                <Icon name="tabler:tags" size="sm" />
+                <span>{isEn ? "Matrix" : "标签图谱"}</span>
+            </a>
+        </nav>
+
+        <section class="tags-stats" aria-label={isEn ? "Tag statistics" : "标签统计"}>
+            {
+                stats.map((stat) => (
+                    <article class="tags-stat">
+                        <Icon name={stat.icon} size="sm" class="tags-stat__icon" />
+                        <span class="mono-metric tags-stat__value">{stat.value}</span>
+                        <span class="tags-stat__label">{stat.label}</span>
+                    </article>
+                ))
+            }
+        </section>
+
+        <section class="tags-graph" aria-labelledby="tags-graph-title">
+            <div class="tags-section-header">
+                <div class="tags-section-header__main">
+                    <h2 id="tags-graph-title" class="tags-section-title">
+                        {isEn ? "Weighted tag matrix" : "高频热度图谱"}
+                    </h2>
+                    <p class="tags-section-note">
+                        {
+                            isEn
+                                ? "Sorted by weight: the first 12 are the primary topics; the tail is long and quiet. Pure CSS columns, no script."
+                                : "按权重排序：前 12 是主主题，长尾很长也很安静 —— 纯 CSS 分列，无脚本。"
+                        }
+                    </p>
+                </div>
+                <a class="tags-section-link mono-label" href={allPostsHref}>
+                    {isEn ? "All posts" : "全部文章"} →
+                </a>
+            </div>
+
+            <ul class="tag-cloud tag-cloud--featured" data-count="12">
+                {
+                    sortedTags.slice(0, 12).map(({ name, count }) => (
+                        <li class="tag-cloud__item" data-weight="3">
+                            <a class="tag-cloud__link" href={`${tagPrefix}/${name}/`}>
+                                {name}
+                                <span class="tag-cloud__count">{count}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+
+            <ul class="tag-cloud tag-cloud--tail" data-count={Math.max(totalTags - 12, 0)}>
+                {
+                    sortedTags.slice(12).map(({ name, count }, index) => (
+                        <li class="tag-cloud__item" data-weight={index < 36 ? 2 : 1}>
+                            <a class="tag-cloud__link" href={`${tagPrefix}/${name}/`}>
+                                {name}
+                                <span class="tag-cloud__count">{count}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </section>
+
+        <Author />
+    </div>
+</BaseLayout>

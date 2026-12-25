@@ -1,0 +1,147 @@
+{
+    "slug": "emptystate",
+    "kind": "ui",
+    "name": "EmptyState",
+    "cn": "Empty state",
+    "layer": "ui",
+    "spec": "src/components/UI/EmptyState.astro (per implementation)",
+    "source": "src/components/UI/EmptyState.astro",
+    "purpose": "Placeholder for empty list/section: an icon (or emoji), a title, an optional description. Its job is to make \"no content\" clear and make the page's whitespace look intentional, not broken.",
+    "notFor": [
+        "Loading skeleton → use `Skeleton` (atom), empty state is \"definitely none\" not \"not yet\".",
+        "Error state (request failed) → needs \"retry\" action and different tone, empty state has no action entry.",
+        "Empty page needing CTA (\"write first post\") → component has no button slot, can only use inline link, visually insufficient.",
+        "Search results empty: needs to echo keyword, this component's title is a static string.",
+        "Using the empty state as a layout wrapper (wrapping actual content): its `padding: 4rem 1rem` pushes content to the middle of the page."
+    ],
+    "props": [
+        {
+            "name": "title",
+            "type": "`string`",
+            "default": "— (required)",
+            "values": "In one sentence",
+            "notes": "Renders as `<h2>`. Heading level is hard-coded to level 2 by this component — placing it inside a section that already has an h1 won't conflict, but nesting it inside an `h2` section will skip a level."
+        },
+        {
+            "name": "message",
+            "type": "`string`",
+            "default": "— (optional)",
+            "values": "A descriptive paragraph",
+            "notes": "Renders `<p>` only when present. HTML in the copy is not parsed (Astro escapes by default)."
+        },
+        {
+            "name": "emoji",
+            "type": "`string`",
+            "default": "— (optional)",
+            "values": "A single emoji",
+            "notes": "Graphical placeholder when there is no `icon` slot: `font-size: 4rem` + `opacity: 0.6`. Emoji is text; screen readers announce its name (e.g., \"hollow vegetable\"), which is usually noise."
+        }
+    ],
+    "slots": [
+        {
+            "name": "icon",
+            "required": "No",
+            "notes": "Takes priority over `emoji`: if present, renders an 80×80 icon box (`opacity: 0.3`); otherwise falls back to emoji. The `<svg>` inside the slot must be `aria-hidden=\"true\"` by the caller — the component does not do it."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Centered block: icon 80×80 (or 4rem emoji) + `<h2>` 1.25rem + optional description paragraph; entire block `padding: 4rem 1rem`",
+            "aria": "`<div>` container + `<h2>` + `<p>`; graphical part depends on slot content or emoji text"
+        },
+        {
+            "state": "hover",
+            "trigger": "—",
+            "visual": "Not applicable: no interactive elements",
+            "aria": "—"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "—",
+            "visual": "N/A: not focusable",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "Not applicable: empty state is not a disableable control",
+            "aria": "—"
+        },
+        {
+            "state": "selected",
+            "trigger": "—",
+            "visual": "N/A",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "Regular `<div>` + `<h2>` + `<p>`. No `role=\"status\"`: empty state is a static list result, not an async change — adding a live region would interrupt screen readers on page changes.",
+        "keyboard": "Completely unreachable: no focusable elements (unless the caller puts links in slots).",
+        "aria": "No ARIA. Two improvements possible: ① text rendered by `emoji` should be wrapped in `aria-hidden=\"true\"` (emoji names are usually meaningless); ② decorative icons in the `icon` slot should likewise be hidden by the caller.",
+        "contrast": [
+            {
+                "pair": "Heading `<h2>` (declared `color-title` missing → inherits body color, font size raised to 1.25rem) / canvas",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5 (heading)"
+            },
+            {
+                "pair": "Description paragraph (declared `color-text` missing → inherits body color, then multiplied by `opacity: 0.7`) / canvas",
+                "light": "3.99",
+                "dark": "5.70",
+                "threshold": "≥ 4.5 (body)"
+            }
+        ],
+        "focusRing": "N/A (no focusable elements).",
+        "target": "Not applicable (not an interactive control). If caller places links in slots, hit areas must be ensured by caller.",
+        "reducedMotion": "N/A: component has no transitions or animations.",
+        "notes": [
+            "Measured scope: both color declarations point to keys that do not exist in tokens.json (`color-title` / `color-text`); after declarations fail, they inherit body color; description paragraph then composites with 0.7 opacity onto canvas. Calculated per WCAG formula, 2 decimal places, once each for light / dark.",
+            "**`opacity: 0.7` is the only \"dim\" mechanism here**: it does not respond to theme — on light canvas it is pressed to 3.99 (below 4.5), on dark canvas it is 5.70 — because dark theme's inherited color is already light text, and after multiplying by 0.7 it remains relatively light. The same `opacity` fails in one theme and passes in the other.",
+            "**All sizes are literals**: `4rem 1rem`, `80px`, `1.5rem`, `4rem`, `1.25rem`, `0.5rem` — this is the only component among 22 legacy UIs with 0 tokens, 0 variables, pure literals.",
+            "`<h2>` is a hard-coded level: it assumes it appears under the page main heading (`h1`) and inside a section with no `h2`. Placing it inside an `h2` section (e.g., inside a \"Links\" section) creates a `h1 → h2 → h2` peer, resulting in two parallel sections in the screen reader outline.",
+            "`showSlot = Astro.slots.has(\"icon\")` decides the branch at build time: once the `icon` slot is passed (even with empty content), the emoji branch will never render."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": [],
+        "none": "Color / metrics: 0 tokens. Both color declarations (`color-title` / `color-text`) do not exist in tokens.json; all sizes (4rem / 1rem / 80px / 1.5rem / 1.25rem / 0.5rem) are literals. This is the most thorough \"zero token\" implementation in the whole set."
+    },
+    "sizes": {
+        "title": "Sizes (values declared in component)",
+        "columns": ["Part", "size", "Description", "Source"],
+        "rows": [
+            [
+                "Overall padding",
+                "4rem 1rem",
+                "Vertical 64, horizontal 16 (based on 16px root font size)",
+                "`.empty-state`"
+            ],
+            [
+                "Icon box",
+                "80×80",
+                "`opacity: 0.3`, centered, margin-bottom 1.5rem",
+                "`.empty-icon`"
+            ],
+            ["emoji", "4rem", "`opacity: 0.6`, margin-bottom 1rem", "`.empty-emoji`"],
+            ["Title", "1.25rem", "Margin-bottom 0.5rem", "`.empty-state h2`"],
+            [
+                "Description paragraph opacity",
+                "0.7",
+                "Does not change with theme",
+                "`.empty-state p`"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Using empty state as a loading placeholder: readers think \"there really is no content\", then content appears and the page jumps.",
+        "Treating emoji as the only graphical semantic (e.g., using 🔍 for \"no results\"): screen readers announce the emoji name.",
+        "Stuffing buttons into the empty state: the component has no action slot; buttons break the centered copy alignment.",
+        "Relying on `color-title` / `color-text` to take effect: these two keys are no longer in tokens.json, so heading and description now use inherited colors.",
+        "Placing the empty state inside a section that already uses `h2`: heading level becomes a peer."
+    ],
+    "related": ["skeleton", "alert"]
+}

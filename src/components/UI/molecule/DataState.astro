@@ -1,0 +1,174 @@
+---
+/**
+ * DataState — DESIGN.md §5.6.15（molecule，该阶段）
+ *
+ * Two data terminal states: `empty` (true empty set) and `error` (fetch failed). Mutually exclusive (G-14).
+ * **No loading variant**: all 6 pages fetch at build time, no client loading state (O5).
+ *
+ *  empty circular icon base (--space-12 / bg-muted / pill) + h2 + description + action
+ *  error Alert tone="warning" (title + description) + optional mono reason code line
+ *
+ * Breakpoint contract (@media only 450 / 768 / 1024):
+ *  ≥768 vertical padding --space-12, icon diameter --space-12
+ *  ≤450 padding --space-8, icon diameter --space-10; sub-copy stays --text-sm (no downgrade to xs)
+ *
+ * a11y: static empty state adds no `role="status"` (exists at load, not a live region); icons always decorative;
+ * Reason code is text not color (N5); title level h2 (follows page h1).
+ * Dependency allowlist: Icon, Alert. 0 bytes JS.
+ */
+import Alert from "../atom/Alert.astro";
+import Icon from "../atom/Icon.astro";
+import { getLocale, t } from "~/utils/i18n";
+
+export interface Props {
+    /** Required: empty / error mutually exclusive. */
+    kind: "empty" | "error";
+    /** Title (empty => h2; error => Alert title). */
+    title: string;
+    /** Description copy. */
+    message: string;
+    /** When `kind="empty"` required: Icons closed-set icon name; when `error` ignored (fixed Alert warning icon). */
+    icon?: string;
+    /** When `kind="error"` renders mono reason code line; absent by default (no unknown placeholder). */
+    code?: string;
+    /** Reason code line prefix (i18n injected by page). */
+    codeLabel?: string;
+    class?: string;
+}
+
+const { kind, title, message, icon, code, codeLabel, class: className } = Astro.props;
+
+const hasAction = Astro.slots.has("default");
+const isError = kind === "error";
+const loc = getLocale(Astro.currentLocale || "zh");
+const resolvedCodeLabel = codeLabel ?? t(loc, "common.reasonCode");
+const codeSeparator = loc === "en" ? ": " : "：";
+---
+
+{
+    !isError ? (
+        <div class:list={["data-state", "data-state--empty", className]}>
+            {icon && (
+                <span class="data-state__icon">
+                    <Icon name={icon} size="lg" />
+                </span>
+            )}
+            <h2 class="data-state__title">{title}</h2>
+            <p class="data-state__message">{message}</p>
+            {hasAction && (
+                <div class="data-state__action">
+                    <slot />
+                </div>
+            )}
+        </div>
+    ) : (
+        <div class:list={["data-state", "data-state--error", className]}>
+            <Alert tone="warning" title={title}>
+                <p class="data-state__message">{message}</p>
+                {code && (
+                    <p class="data-state__code">
+                        {resolvedCodeLabel}
+                        {codeSeparator}
+                        <span class="data-state__code-value">{code}</span>
+                    </p>
+                )}
+                {hasAction && (
+                    <div slot="actions" class="data-state__action">
+                        <slot />
+                    </div>
+                )}
+            </Alert>
+        </div>
+    )
+}
+
+<style>
+    .data-state {
+        box-sizing: border-box;
+        font-family: var(--font-sans);
+    }
+
+    .data-state--empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2);
+        padding-block: var(--space-12);
+        text-align: center;
+    }
+
+    .data-state__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--space-12);
+        block-size: var(--space-12);
+        color: var(--color-fg-muted);
+        background-color: var(--color-bg-muted);
+        border-radius: var(--radius-pill);
+    }
+
+    .data-state__title {
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-family: var(--font-serif);
+        font-size: var(--text-xl);
+        font-weight: var(--font-weight-regular);
+        letter-spacing: var(--tracking-tight);
+        line-height: var(--leading-tight);
+    }
+
+    .data-state__message {
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        color: var(--color-fg-default);
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+    }
+
+    /* No longer hard-code `color: var(--color-fg-muted)`: this code lives in `<Alert tone="warning">`
+       internally, it should inherit the container's alert semantic color (`--color-status-warning-fg`).
+       Using fg-muted yields only **4.40** contrast in dark mode (required 4.5):
+       #8c867a on #2c1f1b — 0.1 short, flagged serious by a11y nightly.
+       After inheritance: dark 4.97 / light 4.58, both themes pass.
+       (all axe-core measured values) */
+    .data-state__code {
+        margin: var(--space-2) 0 0;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        line-height: var(--leading-tight);
+    }
+
+    .data-state__code-value {
+        word-break: break-all;
+    }
+
+    .data-state__action {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        margin-block-start: var(--space-2);
+    }
+
+    .data-state--error .data-state__message,
+    .data-state--error .data-state__action {
+        margin-block-start: 0;
+    }
+
+    .data-state--error .data-state__action {
+        justify-content: flex-start;
+    }
+
+    @media (max-width: 450px) {
+        .data-state--empty {
+            padding-block: var(--space-8);
+        }
+
+        .data-state__icon {
+            inline-size: var(--space-10);
+            block-size: var(--space-10);
+        }
+    }
+</style>

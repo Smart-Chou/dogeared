@@ -1,0 +1,40 @@
+---
+import { getCollection, render } from "astro:content";
+import MarkdownLayout from "~/layouts/MarkdownLayout.astro";
+import { enrichPost } from "~/utils/get-posts-with-meta";
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/article.css";
+
+export async function getStaticPaths() {
+    try {
+        // Chinese article routing: generate only non-English articles (English articles go to /en/article/)
+        const article = await getCollection(
+            "article",
+            ({ data }) => !(data.draft ?? false) && data.lang !== "en",
+        );
+        return article.map((entry) => ({
+            params: { article: entry.id },
+            props: { entry },
+        }));
+    } catch (e) {
+        console.error("Failed to fetch post collection:", e);
+        return [];
+    }
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+
+const { modifiedTime, readTime, wordCount } = enrichPost(entry);
+---
+
+<MarkdownLayout
+    headings={headings}
+    frontmatter={entry.data}
+    slug={entry.id}
+    modifiedTime={modifiedTime}
+    readTime={readTime}
+    wordCount={wordCount}
+>
+    <Content />
+</MarkdownLayout>

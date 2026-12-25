@@ -1,0 +1,107 @@
+{
+    "slug": "divider",
+    "name": "Divider",
+    "cn": "Divider",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.8",
+    "source": "src/components/UI/atom/Divider.astro",
+    "purpose": "Draw a hairline between two content groups for rhythm, not information.",
+    "notFor": [
+        "Card/input boundaries → use `border` (`border-subtle` already handles).",
+        "Form field grouping → spacing (`--space-*`).",
+        "Semantic section breaks → use headings (`<hr>` is not a heading)."
+    ],
+    "props": [
+        {
+            "name": "orientation",
+            "type": "enum",
+            "default": "`horizontal`",
+            "values": "`horizontal` / `vertical`",
+            "notes": "Vertical only inside horizontally laid-out containers (`display: flex`), otherwise height collapses to 0."
+        },
+        {
+            "name": "spacing",
+            "type": "enum",
+            "default": "`md`",
+            "values": "`none` / `sm` / `md` / `lg`",
+            "notes": "Margin spacing levels (vertical or horizontal), see Appendix A."
+        },
+        {
+            "name": "decorative",
+            "type": "boolean",
+            "default": "`false`",
+            "values": "—",
+            "notes": "`true` → purely decorative, `aria-hidden`; `false` → structured `<hr>` (vertical as `role=\"separator\"`)."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slots."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "1px `--color-border-subtle`; horizontal `border-block-start`, vertical `border-inline-start`",
+            "aria": "When `decorative=false`, `<hr>` includes `separator` (vertical `role=\"separator\" aria-orientation=\"vertical\"`); when `decorative=true`, `aria-hidden=\"true\"`"
+        }
+    ],
+    "a11y": {
+        "semantics": "Horizontal + `decorative=false` → `<hr>`; vertical → `<div role=\"separator\" aria-orientation=\"vertical\">` (`<hr>` cannot express vertical line); `decorative=true` → `<div aria-hidden=\"true\">`.",
+        "keyboard": "Not involved.",
+        "aria": "Only structural boundaries like 'theme switch' should use `<hr>`; pure visual whitespace uses `decorative=true`, otherwise screen readers announce 'separator' at every divider.",
+        "contrast": [
+            {
+                "pair": "`border-subtle` / `bg-canvas` (default, decorative)",
+                "light": "1.20",
+                "dark": "1.37",
+                "threshold": "§3.14.4 exemption registered (1px decorative line does not bear 3:1)"
+            },
+            {
+                "pair": "`border-default` / `bg-canvas` (only when sole grouping cue)",
+                "light": "3.04",
+                "dark": "3.32",
+                "threshold": "≥ 3.0 (non-text)"
+            }
+        ],
+        "focusRing": "Not applicable.",
+        "target": "Not applicable.",
+        "reducedMotion": "Not applicable.",
+        "notes": [
+            "To make divider the sole grouping cue, switch to `--color-border-default` and document rationale at call site."
+        ]
+    },
+    "tokens": {
+        "color": ["--color-border-subtle", "--color-border-default"],
+        "metric": ["--space-3", "--space-4", "--space-6", "--space-8", "--space-12"],
+        "none": "Shadow: none."
+    },
+    "sizes": {
+        "title": "Spacing (DESIGN.md §5.6.8)",
+        "columns": ["spacing", "Horizontal (top/bottom margin)", "Vertical (left/right margin)"],
+        "rows": [
+            ["`none`", "0", "0"],
+            ["`sm`", "`--space-4`", "`--space-3`"],
+            ["`md`", "`--space-8`", "`--space-4`"],
+            ["`lg`", "`--space-12`", "`--space-6`"]
+        ]
+    },
+    "forbidden": [
+        "Fake divider by writing `border-top` on container.",
+        "Using `border-left` colored bars (N10).",
+        "Using `--color-border-default` for decorative lines (spend the 3:1 budget on whitespace instead).",
+        "Use Divider instead of heading for section breaks.",
+        "Putting a vertical Divider in a non-flex container (height collapses to 0)."
+    ],
+    "related": ["card", "breadcrumb"]
+}

@@ -1,0 +1,252 @@
+{
+    "manifestVersion": 1,
+    "$comment": "站点 overlay 清单：T = 主题代码（升级时整体替换）；O = 站点 overlay（升级永不触碰）；X = 排除（构建产物、缓存与非主题文件）。判据：node scripts/gates/verify-overlay.mjs --report → unclassified=0。契约：docs/overlay-contract.md。",
+    "theme": {
+        "name": "dogeared",
+        "package": "dogeared",
+        "version": "2.1.2",
+        "ref": "v2.1.2",
+        "repository": "https://github.com/smart-chou/dogeared"
+    },
+    "planBaseline": {
+        "files": 770,
+        "source": "公开导出基线"
+    },
+    "changeLog": [
+        {
+            "decision": "public-2026-12-25",
+            "date": "2026-12-25",
+            "summary": "公开源码导出：补齐 overlay 基线、公开清单与可运行门禁。"
+        }
+    ],
+    "classes": {
+        "T": {
+            "label": "theme",
+            "upgrade": "replace",
+            "rules": [
+                "src/components/**",
+                "src/layouts/**",
+                "src/pages/**",
+                "src/styles/**",
+                "src/utils/**",
+                "src/scripts/**",
+                "src/integrations/**",
+                "src/remark-plugin/**",
+                "src/rehype-plugin/**",
+                "src/schemas/**",
+                "src/types/**",
+                "src/content.config.ts",
+                "src/env.d.ts",
+                "src/data/i18n/**",
+                "src/config/index.ts",
+                "src/config/radio-flags.ts",
+                "src/config/radio.ts",
+                "packages/**",
+                "scripts/**",
+                "e2e/**",
+                "theme-template/**",
+                "docs/DESIGN.md",
+                "docs/component-inventory.json",
+                "docs/surface-token-baseline.json",
+                "docs/package-boundary.md",
+                "docs/overlay-contract.md",
+                "docs/06-performance-budget.md",
+                "docs/deploy-matrix.md",
+                "docs/upgrade.md",
+                "docs/npm-consumer.md",
+                ".github/workflows/ci.yml",
+                ".github/workflows/friend-link.yml",
+                ".github/scripts/friend-link.mjs",
+                ".github/ISSUE_TEMPLATE/friend-link.yml",
+                "public/fonts/**",
+                "public/favicon.*",
+                "public/icons.svg",
+                "public/logo.webp",
+                "public/assets/rss/**",
+                "astro.config.mjs",
+                "tsconfig.json",
+                "playwright.config.ts",
+                "vitest.config.ts",
+                "package.json",
+                "pnpm-lock.yaml",
+                "pnpm-workspace.yaml",
+                ".npmrc",
+                ".prettierrc.mjs",
+                ".prettierignore",
+                ".editorconfig",
+                ".gitignore",
+                ".env.example",
+                "README.md",
+                "CONTRIBUTING.md",
+                "AGENTS.md",
+                "rules/**",
+                "LICENSE",
+                "NOTICE",
+                ".github/ISSUE_TEMPLATE/**",
+                "screenshots/**"
+            ],
+            "reserved": [".changeset/**", "docs/release.md", ".github/workflows/release.yml"]
+        },
+        "O": {
+            "label": "overlay",
+            "upgrade": "keep",
+            "rules": [
+                "src/config/site.ts",
+                "src/config/feature.ts",
+                "src/config/ui.ts",
+                "src/config/services.ts",
+                "src/content/**",
+                "src/data/*.json",
+                "src/data/entities/**",
+                "src/data/adapters/**",
+                "src/assets/**",
+                "public/cover.png",
+                "public/_headers",
+                "vercel.json",
+                ".github/workflows/deploy.yml",
+                "apps/demo/**",
+                "site.manifest.json"
+            ],
+            "reserved": [".env", "deploy/**", "CHANGELOG.md", "public/_redirects"]
+        },
+        "X": {
+            "label": "exclude",
+            "upgrade": "ignore",
+            "rules": ["docs/licenses/**"],
+            "reserved": [
+                "dist/**",
+                "node_modules/**",
+                ".astro/**",
+                ".vite-cache/**",
+                "playwright-report/**",
+                "test-results/**",
+                ".git/**"
+            ]
+        }
+    },
+    "overrides": [
+        {
+            "path": "src/styles/site.css",
+            "class": "O",
+            "note": "§4.2: only stylesheet site may add (theme never overwrites). Exact path takes precedence over src/styles/** T rule."
+        }
+    ],
+    "anchors": [
+        {
+            "path": "astro.config.mjs",
+            "class": "T"
+        },
+        {
+            "path": "NOTICE",
+            "class": "T"
+        },
+        {
+            "path": "package.json",
+            "class": "T"
+        },
+        {
+            "path": "src/config/index.ts",
+            "class": "T"
+        },
+        {
+            "path": "src/components/Article/PostCard.astro",
+            "class": "T"
+        },
+        {
+            "path": "src/styles/global.css",
+            "class": "T"
+        },
+        {
+            "path": "src/data/i18n/zh.json",
+            "class": "T"
+        },
+        {
+            "path": "packages/ui/src/Button.astro",
+            "class": "T"
+        },
+        {
+            "path": "packages/tokens/tokens.json",
+            "class": "T"
+        },
+        {
+            "path": "scripts/gates/verify-overlay.mjs",
+            "class": "T"
+        },
+        {
+            "path": "scripts/theme-sync.mjs",
+            "class": "T"
+        },
+        {
+            "path": "e2e/smoke.spec.ts",
+            "class": "T"
+        },
+        {
+            "path": ".github/workflows/ci.yml",
+            "class": "T"
+        },
+        {
+            "path": "public/fonts/dm-sans-latin-wght-normal.woff2",
+            "class": "T"
+        },
+        {
+            "path": "src/config/site.ts",
+            "class": "O"
+        },
+        {
+            "path": "src/config/feature.ts",
+            "class": "O"
+        },
+        {
+            "path": "src/config/ui.ts",
+            "class": "O"
+        },
+        {
+            "path": "src/config/services.ts",
+            "class": "O"
+        },
+        {
+            "path": "src/content/pages/privacy-policy.md",
+            "class": "O"
+        },
+        {
+            "path": "src/data/friends.json",
+            "class": "O"
+        },
+        {
+            "path": "src/data/adapters/friends.ts",
+            "class": "O"
+        },
+        {
+            "path": "src/assets/logo.svg",
+            "class": "O"
+        },
+        {
+            "path": "public/cover.png",
+            "class": "O"
+        },
+        {
+            "path": "public/_headers",
+            "class": "O"
+        },
+        {
+            "path": "vercel.json",
+            "class": "O"
+        },
+        {
+            "path": "site.manifest.json",
+            "class": "O"
+        },
+        {
+            "path": "theme-template/src/config/site.ts",
+            "class": "T"
+        },
+        {
+            "path": "apps/demo/README.md",
+            "class": "O"
+        },
+        {
+            "path": "docs/licenses/AUDIO-SOURCES.md",
+            "class": "X"
+        }
+    ]
+}

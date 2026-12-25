@@ -1,0 +1,29 @@
+---
+/**
+ * /design/atoms/icon/ — Icon doc page
+ * Data: src/pages/design/_docs/data/icon.json · Contract: DESIGN.md §5.6.6
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import Icon from "~/components/UI/atom/Icon.astro";
+
+const doc = bySlug("icon");
+const sizes = ["xs", "sm", "md", "lg"] as const;
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame layout="row" caption="size: xs / sm / md / lg (dimensions in Appendix A)">
+        {sizes.map((size) => <Icon name="tabler:check" size={size} />)}
+    </DemoFrame>
+
+    <DemoFrame
+        layout="row"
+        caption="decorative vs semantic: no label → aria-hidden; label provided → role=img"
+    >
+        <Icon name="tabler:info-circle" size="md" />
+        <span>(Left icon is decorative; screen readers will not announce it)</span>
+        <Icon name="tabler:info-circle" size="md" label="Info" />
+        <span>(Accessible name provided by label)</span>
+    </DemoFrame>
+</AtomDoc>

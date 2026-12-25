@@ -1,0 +1,206 @@
+---
+/**
+ * TOC (rework)
+ *
+ * Forms (selection.md §4.2): desktop = 8/4 sticky TOC card in right rail; mobile = right slide-out drawer
+ * (`screens/dogeared_slide_over_toc_sheet`).
+ *
+ * Three non-negotiable contracts:
+ *  1. **Build-time render** : full TOC written into HTML; tocbot only adds highlight/collapse enhancement.
+ *  2. **Readable without JS**: drawer open/close is declarative HTML `popover` behavior — Esc closes, focus returns to
+ *  trigger button, click overlay light-dismiss handled by browser, 0 lines JS; TOC still clickable when scripts disabled.
+ *  3. Class fingerprints `.toc` / `.toc-content` / `.toc-list(-item)` / `.toc-link` /
+ *  `.post-toc__title` unchanged: tocbot config, `.post-toc` axe scope, e2e
+ *  (`pages-article.spec.ts` 既有决策 assertions) all select elements by them.
+ *
+ * Trigger button in `MarkdownLayout.astro` `.post-toolbar` (mobile only), via
+ * `popovertarget="post-toc-drawer"` pointing to this file's drawer id — both literals must match.
+ */
+import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import { tocNodes, type TocHeading } from "~/utils/toc";
+
+interface Props {
+    headings?: TocHeading[];
+}
+
+const { headings = [] } = Astro.props;
+
+const nodes = tocNodes(headings);
+
+// TOC box title and count present at build time (no longer rely on tocbot generation)
+const isEn = Astro.url.pathname.startsWith("/en/");
+const tocLabel = isEn ? "Contents" : "目录";
+const closeLabel = isEn ? "Close contents" : "关闭目录";
+/** Same id as MarkdownLayout trigger button popovertarget */
+const drawerId = "post-toc-drawer";
+---
+
+<div id={drawerId} class="post-toc-drawer" popover>
+    <div class="post-toc-drawer__bar">
+        <span class="post-toc-drawer__label">
+            {tocLabel}
+            {
+                nodes.length > 0 && (
+                    <span class="post-toc-drawer__count" aria-hidden="true">
+                        {nodes.length}
+                    </span>
+                )
+            }
+        </span>
+        <button
+            class="post-toc-drawer__close"
+            type="button"
+            popovertarget={drawerId}
+            popovertargetaction="hide"
+            aria-label={closeLabel}
+        >
+            <DynamicIcon name="tabler:x" />
+        </button>
+    </div>
+    <nav class="toc post-toc" aria-label={tocLabel}>
+        <div class="post-toc__head">
+            <span class="post-toc__title">{tocLabel}</span>
+            {
+                nodes.length > 0 && (
+                    <span class="post-toc__count" aria-hidden="true">
+                        {nodes.length}
+                    </span>
+                )
+            }
+        </div>
+        <div class="toc-content">
+            {
+                nodes.length > 0 && (
+                    <ol class="toc-list">
+                        {nodes.map((node) => (
+                            <li
+                                class={`toc-list-item${node.children.length > 0 ? " is-collapsible" : ""}`}
+                            >
+                                <a href={`#${node.slug}`} class="toc-link">
+                                    {node.text}
+                                </a>
+                                {node.children.length > 0 && (
+                                    <ol class="toc-list">
+                                        {node.children.map((child) => (
+                                            <li class="toc-list-item">
+                                                <a href={`#${child.slug}`} class="toc-link">
+                                                    {child.text}
+                                                </a>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
+                            </li>
+                        ))}
+                    </ol>
+                )
+            }
+        </div>
+    </nav>
+</div>
+
+<script>
+    /**
+     * JS budget reclaim
+     *
+     * Originally `import tocbot from "tocbot"` was **static** import: tocbot 44 KB uncompressed,
+     * bundled 12.9 KB raw / 4.6 KB gz, always counted in article page static JS graph — yet it only does one thing:
+     * add `is-active-link` to TOC item of current heading on scroll. TOC structure itself is **build-time**
+     * Astro-rendered (`<ol class="toc-list">` already has `is-collapsible`), tocbot's
+     * default behavior is instead for `tocElement.innerHTML = ""` to clear this DOM and rebuild it itself
+     * (`skipRendering` defaults to false, see tocbot.js:792).
+     *
+     * Now change to the project's existing mode (`annotation-layer` / `share` same as before):
+     * bootstrap static import (onPageReady only 493B, already shared by BaseLayout etc.),
+     * real tocbot logic placed into `~/scripts/toc-highlight`, **when the directory enters viewport or is interacted with**
+     * then `import()`. Closed state (directory not in viewport / no directory) zero requests, zero bytes.
+     */
+    import { onPageReady } from "~/utils/page-lifecycle";
+
+    type TocBoot = { load: () => Promise<unknown>; armed: boolean; loaded: boolean };
+    const w = window as unknown as { __tocBoot?: TocBoot };
+
+    onPageReady(() => {
+        const tocRoot = document.querySelector<HTMLElement>(".toc.post-toc");
+        if (!tocRoot) return;
+
+        const boot: TocBoot = (w.__tocBoot ??= {
+            load: () => import("~/scripts/toc-highlight").then((m) => m.initTocHighlight()),
+            armed: false,
+            loaded: false,
+        });
+
+        // e2e sync point: this page's lazy-load decision is about to finish. `armed` must be re-set **every page**,
+        // and placed before the layout branch — it signals "this page's decision has already run", not "the module has loaded".
+        boot.armed = true;
+
+        // tocbot re-init on page change handled by `loaded` own onPageReady.
+        // tocbot re-init after page navigation is handled by `toc-highlight.ts`'s own onPageReady.
+        const loadOnce = () => {
+            if (boot.loaded) return;
+            boot.loaded = true;
+            void boot.load();
+        };
+
+        // Fallback 1: no IntersectionObserver (old UA / some crawlers) → load immediately.
+        if (typeof IntersectionObserver !== "function") {
+            loadOnce();
+            return;
+        }
+
+        /**
+         * Fallback 2 (required, found in testing): on narrow screens the TOC becomes a `popover` drawer, and
+         * `getBoundingClientRect()` on `.toc.post-toc` and its parent `post-toc-drawer` **are all 0**
+         * (measured at a 756×413 viewport: w=0 h=0 top=0, unchanged even after scrolling to the bottom).
+         * IntersectionObserver never reports intersecting for zero-size targets, so a pure IO approach loses the
+         * highlight entirely in this viewport. Split into three tiers instead:
+         *  ① TOC has no layout size (drawer mode) = invisible → wait for the user to open the drawer
+         *    (`toggle` event + `resize` retry), **do not preload**;
+         *  ② Has size and is inside the viewport → load immediately;
+         *  ③ Has size but is outside the viewport → arm IntersectionObserver.
+         */
+        const hasLayout = () => tocRoot.getBoundingClientRect().height > 0;
+
+        if (!hasLayout()) {
+            // Drawer mode: highlight only matters once the drawer is open. Listen to the popover toggle.
+            // Page navigation replaces the entire drawer node, so **each page** must re-attach; cannot intercept with loaded.
+            const drawer = tocRoot.closest<HTMLElement>(".post-toc-drawer");
+            if (!drawer) return;
+
+            const onToggle = () => {
+                if (!hasLayout()) return;
+                drawer.removeEventListener("toggle", onToggle);
+                armAndLoad();
+            };
+            drawer.addEventListener("toggle", onToggle);
+            // Already imported: no repeat decision this page (tocbot re-inits on page change).
+            document.addEventListener("astro:page-load", onToggle, { once: true });
+            return;
+        }
+
+        armAndLoad();
+
+        function armAndLoad() {
+            // Already imported: no repeat decision needed on this page (tocbot re-inits on its own during navigation).
+            // Note: guard can only go here, not in `boot.armed` — otherwise "off-screen + navigation"
+            // will cause subsequent pages to never arm.
+            if (boot.loaded) return;
+            const r = tocRoot.getBoundingClientRect();
+            const vh = window.innerHeight || document.documentElement.clientHeight;
+            // Already in viewport (including 200px prefetch band) → load immediately, no need to wait for IO.
+            if (r.top < vh + 200 && r.bottom > -200) {
+                loadOnce();
+                return;
+            }
+            const io = new IntersectionObserver(
+                (entries) => {
+                    if (!entries.some((e) => e.isIntersecting)) return;
+                    io.disconnect();
+                    loadOnce();
+                },
+                { rootMargin: "200px" },
+            );
+            io.observe(tocRoot);
+        }
+    });
+</script>

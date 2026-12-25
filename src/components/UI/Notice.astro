@@ -1,0 +1,282 @@
+---
+import { notice } from "~/config";
+import { t, getLocale } from "~/utils/i18n";
+
+const { pathname = "" } = Astro.url;
+const loc = getLocale(Astro.currentLocale || "zh");
+
+if (!notice.enable) {
+    return;
+}
+
+if (notice.path && !pathname.startsWith(notice.path)) {
+    return;
+}
+
+const noticeTitle = t(loc, "notice.title");
+const noticeContent = t(loc, "notice.content");
+const noticeConfirmText = t(loc, "notice.confirmText");
+
+function simpleHash(str: string): string {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        const chr = str.charCodeAt(i);
+        hash = (hash << 5) - hash + chr;
+        hash |= 0;
+    }
+    return Math.abs(hash).toString(36);
+}
+
+const storageKey = notice.key || `notice-${simpleHash(noticeTitle + noticeContent)}`;
+const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
+---
+
+<aside
+    id="global-notice"
+    class="notice-banner"
+    role="status"
+    aria-live="polite"
+    data-storage-key={storageKey}
+    data-storage-type={storageType}
+>
+    <div class="notice-banner-inner">
+        <div class="notice-banner-body">
+            <span class="notice-banner-badge" aria-hidden="true">AI NOTICE</span>
+            {notice.title && <strong class="notice-banner-title">{noticeTitle}</strong>}
+            <span class="notice-banner-content">
+                {noticeContent}
+            </span>
+        </div>
+        <div class="notice-banner-actions">
+            {
+                notice.confirm ? (
+                    <button data-notice-confirm class="notice-btn notice-btn--confirm">
+                        <span>{noticeConfirmText}</span>
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
+                    </button>
+                ) : (
+                    <button
+                        data-notice-close
+                        class="notice-btn notice-btn--close"
+                        aria-label="关闭公告"
+                    >
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
+                    </button>
+                )
+            }
+        </div>
+    </div>
+</aside>
+
+<script is:inline data-swup-ignore-script>
+    (function () {
+        // Announcement bar must decide visibility before first paint and write --notice-height.
+        // Old version was deferred processed module; first paint later than script caused #app to be pushed down by announcement bar (CLS 0.0653).
+        // This block must stay after </aside>, no type="module"/defer: sync execution, final layout before first paint.
+        const el = document.getElementById("global-notice");
+        if (!el) return;
+        const key = el.dataset.storageKey || "";
+        const kind = el.dataset.storageType === "localStorage" ? "localStorage" : "sessionStorage";
+        const root = document.documentElement;
+        let seen = false;
+        try {
+            seen = Boolean(window[kind].getItem(key));
+        } catch (e) {
+            seen = false;
+        }
+        if (seen) {
+            // Returning visitors: hidden before first paint, layout pixel-identical to old "CSS default display:none".
+            el.style.display = "none";
+            root.style.setProperty("--notice-height", "0px");
+            return;
+        }
+        const updateNoticeHeight = () => {
+            root.style.setProperty("--notice-height", `${el.offsetHeight}px`);
+        };
+        updateNoticeHeight();
+        const ro = new ResizeObserver(updateNoticeHeight);
+        ro.observe(el);
+        function dismiss() {
+            el.style.display = "none";
+            root.style.setProperty("--notice-height", "0px");
+            try {
+                window[kind].setItem(key, "1");
+            } catch (e) {
+                /* Storage unavailable → hide for this page view only. */
+            }
+            ro.disconnect();
+        }
+        const closeBtn = el.querySelector("[data-notice-close]");
+        if (closeBtn) closeBtn.addEventListener("click", dismiss);
+        const confirmBtn = el.querySelector("[data-notice-confirm]");
+        if (confirmBtn) confirmBtn.addEventListener("click", dismiss);
+    })();
+</script>
+
+<style>
+    .notice-banner {
+        position: sticky;
+        top: 0;
+        z-index: 101;
+        width: 100%;
+        /* Design spec announcement is a thin light bar under page header, not a full-screen red bar.
+           Reuse shell sunken / accent-subtle semantic layers; both themes need no extra fallback. */
+        background: var(--shell-sunken);
+        color: var(--shell-fg);
+        font-size: var(--text-sm, 0.875rem);
+        border-bottom: 1px solid var(--shell-border);
+    }
+
+    /* JS off triggers media query, keeps existing contract "no JS no appearance" (copy see doc page). */
+    @media (scripting: none) {
+        .notice-banner {
+            display: none;
+        }
+    }
+
+    .notice-banner-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3, 12px);
+        max-width: var(--layout-content-wide, var(--content-width-max));
+        margin: 0 auto;
+        padding: var(--space-2, 8px) var(--shell-gutter);
+    }
+
+    .notice-banner-body {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: var(--space-2, 8px);
+        flex-wrap: wrap;
+        flex: 1;
+        min-width: 0;
+        line-height: 1.45;
+    }
+
+    .notice-banner-badge {
+        flex-shrink: 0;
+        padding: 2px var(--space-2, 8px);
+        border-radius: var(--shell-radius-pill);
+        /* Solid accent bg: light 8% blend accent text only 3.52:1 in dark.
+           Solid bg + on-accent both themes ≥4.5:1, no per-theme exceptions needed. */
+        background: var(--shell-accent);
+        color: var(--shell-accent-fg);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs, 0.75rem);
+        font-weight: 600;
+        letter-spacing: var(--tracking-wide);
+        line-height: 1.3;
+        white-space: nowrap;
+    }
+
+    .notice-banner-title {
+        font-weight: 600;
+        color: var(--shell-fg-strong);
+        white-space: nowrap;
+    }
+
+    .notice-banner-title::after {
+        content: "：";
+    }
+
+    .notice-banner-content {
+        color: var(--shell-fg);
+    }
+
+    .notice-banner-content a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    .notice-banner-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        flex-shrink: 0;
+    }
+
+    .notice-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-1, 4px);
+        border: none;
+        cursor: pointer;
+        border-radius: var(--shell-radius-sm);
+        font-family: var(--font-body);
+        font-size: var(--text-xs, 0.75rem);
+        font-weight: 500;
+        line-height: 1.3;
+        color: var(--shell-fg);
+        background: transparent;
+        padding: var(--space-1, 4px) var(--space-2, 8px);
+        transition:
+            color var(--duration-fast) var(--ease-out),
+            background-color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        .notice-btn:hover {
+            background: var(--shell-accent-subtle);
+            color: var(--shell-accent);
+        }
+    }
+
+    .notice-btn--close {
+        padding: var(--space-1, 4px);
+        color: var(--shell-fg);
+    }
+
+    .notice-btn:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 2px;
+    }
+
+    @media screen and (max-width: 768px) {
+        .notice-banner-inner {
+            padding-inline: var(--space-3, 12px);
+            align-items: flex-start;
+        }
+
+        .notice-banner-body {
+            gap: var(--space-1, 4px) var(--space-2, 8px);
+        }
+    }
+
+    @media screen and (max-width: 450px) {
+        .notice-banner-inner {
+            padding-inline: var(--space-2, 8px);
+        }
+
+        /* At 390 width badge + title + body occupy three lines; body already states "AI-assisted writing",
+           title yields to reading content; announcement retains full semantics (role=status + body). */
+        .notice-banner-badge,
+        .notice-banner-title {
+            display: none;
+        }
+    }
+</style>

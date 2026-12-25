@@ -1,0 +1,109 @@
+---
+/**
+ * MusicTrack — presentation layer  single work in playlist
+ *
+ * Contract: consumes only `MusicTrack` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Structure: index → cover → work name · performer/type/year → one-liner → preview / external link.
+ * Styles in `src/styles/pages/music.css` (`.music-track*`); this component carries no <style>.
+ * Same criterion as ProjectCard / GameCard — list aligns via line-height and tracks; scattering styles into components drifts row spacing.
+ *
+ * "Preview" button **always rendered**, but carries no audio: real player module loaded by page script on first click
+ * then `import()`, `<audio>` also created at that moment. When entry lacks `audio` button only makes player show
+ * "This track has no preview source" — site does not self-host audio (该阶段 boundary), no source means no pretend playback.
+ * Overlay handled by `~/scripts/music-player.ts`, this component only supplies data attributes:
+ *   data-music-track / data-music-id / data-music-title / data-music-artist / data-music-audio
+ *
+ * a11y: index and cover are decorative (aria-hidden / alt="", title right next to it);
+ * "No preview source" in visible text, not just disabled button; external links always target=_blank + rel.
+ */
+import Icon from "~/components/UI/atom/Icon.astro";
+import { musicFormatLabel, pick, type EntityLocale, type MusicTrack } from "~/types/entities";
+
+interface Props {
+    track: MusicTrack;
+    /** List index (1-based), visual numbering only. */
+    index: number;
+    locale: EntityLocale;
+}
+
+const { track, index, locale } = Astro.props;
+
+const ordinal = String(index).padStart(2, "0");
+const formatLabel = musicFormatLabel(track.format, locale);
+const note = pick(track.note, locale);
+const links = track.links ?? [];
+const hasAudio = typeof track.audio === "string" && track.audio.trim() !== "";
+const playLabel = locale === "en" ? "Preview" : "试听";
+const noSourceLabel = locale === "en" ? "no preview source" : "无试听源";
+const linksLabel = locale === "en" ? "Listen elsewhere" : "去别处听";
+const separator = "·";
+---
+
+<li
+    class="music-track"
+    id={`music-${track.id}`}
+    data-music-track
+    data-music-id={track.id}
+    data-music-format={track.format}
+    data-music-year={track.year}
+    data-music-title={track.title}
+    data-music-artist={track.artist}
+    data-music-audio={hasAudio ? track.audio : ""}
+    data-music-has-audio={String(hasAudio)}
+>
+    <span class="music-track__index" aria-hidden="true">{ordinal}</span>
+
+    {
+        track.cover && (
+            <span class="music-track__cover" aria-hidden="true">
+                <img
+                    src={track.cover}
+                    alt=""
+                    width="96"
+                    height="96"
+                    loading="lazy"
+                    decoding="async"
+                />
+            </span>
+        )
+    }
+
+    <div class="music-track__body">
+        <h3 class="music-track__title">{track.title}</h3>
+        <p class="music-track__meta">
+            <span class="music-track__artist">{track.artist}</span>
+            <span class="music-track__sep" aria-hidden="true">{separator}</span>
+            <span class="music-track__format">{formatLabel}</span>
+            <span class="music-track__sep" aria-hidden="true">{separator}</span>
+            <span class="music-track__year">{track.year}</span>
+        </p>
+        <p class="music-track__note">{note}</p>
+    </div>
+
+    <div class="music-track__actions">
+        <button type="button" class="music-track__play" data-music-play>
+            {playLabel}{track.title.trim() !== "" && <span class="sr-only"> · {track.title}</span>}
+        </button>
+        {!hasAudio && <p class="music-track__hint">{noSourceLabel}</p>}
+        {
+            links.length > 0 && (
+                <ul class="music-track__links" aria-label={linksLabel}>
+                    {links.map((link) => (
+                        <li class="music-track__item">
+                            <a
+                                class="music-track__link"
+                                href={link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {link.label}
+                                <span class="sr-only"> · {track.title}</span>
+                                <Icon name="tabler:external-link" size="xs" />
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            )
+        }
+    </div>
+</li>

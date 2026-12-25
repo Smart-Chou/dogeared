@@ -1,0 +1,51 @@
+---
+/**
+ * /design/components/typewritertext/ — TypewriterText documentation page
+ * Data: src/pages/design/_docs/data/components/typewritertext.json
+ *
+ * This is the only one of the 12 components containing `<script>`: the example area thus includes one inline script (part of the component, not the
+ * documentation layout). The first sentence arrives with the HTML; the script only handles subsequent loops .
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import TypewriterText from "~/components/UI/TypewriterText.astro";
+
+const doc = byComponentSlug("typewritertext");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Multi-sentence carousel: first sentence in HTML, script rotates per speed / pauseTime / deleteSpeed"
+    >
+        <p>
+            <TypewriterText
+                text={[
+                    "Write, build, and document the process.",
+                    "Measure first, then decide; never invent a 0.",
+                    "Record the debt explicitly.",
+                ]}
+                speed={70}
+                deleteSpeed={35}
+                pauseTime={1600}
+            />
+        </p>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Single sentence: no second sentence to rotate, script does not delete and retype"
+    >
+        <p>
+            <TypewriterText text="When only one sentence, typewriter only leaves cursor at end." />
+        </p>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Empty array: component renders nothing (example row here is empty)"
+    >
+        <TypewriterText text={[]} />
+    </DemoFrame>
+</ComponentDoc>

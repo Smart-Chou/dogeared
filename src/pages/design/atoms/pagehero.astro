@@ -1,0 +1,55 @@
+---
+/**
+ * /design/atoms/pagehero/ — PageHero doc page
+ * Data: src/pages/design/_docs/data/pagehero.json · Contract: DESIGN.md §5.6.13
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import PageHero from "~/components/UI/molecule/PageHero.astro";
+
+const doc = bySlug("pagehero");
+
+const fullMeta = [
+    { icon: "calendar", label: "2024 — 2026" },
+    { icon: "photo", label: "12 posts" },
+    { icon: "tag", label: "4 series" },
+    { icon: "clock", label: "Updated 3 days ago", quiet: true },
+];
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Full form: kicker (mono uppercase + accent short rule) + h1 + lede + meta×4 + bottom border"
+    >
+        <PageHero
+            kicker="Series"
+            title="Build a Design System from Scratch"
+            lede="16 articles explain tokens, components, and gates: define contract first, then styles, then scripts guard drift."
+            meta={fullMeta}
+            slug="series"
+        />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Minimal form: title only (kicker/lede/meta omitted if empty, divider={false} removes bottom border)"
+    >
+        <PageHero title="About" slug="about" divider={false} />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Extra row: default slot holds one action/tag line, content decided by page"
+    >
+        <PageHero
+            kicker="Blogroll"
+            title="Friends"
+            lede="Long-form, long-lived sites live here."
+            slug="friends"
+        >
+            <p>7 sites total · sorted by recent update</p>
+        </PageHero>
+    </DemoFrame>
+</AtomDoc>

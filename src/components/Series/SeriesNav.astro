@@ -1,0 +1,98 @@
+---
+/**
+ * Post page series navigation
+ *
+ * Three info blocks, order matches reading order:
+ *  1. Head: series name (links to `/series/<slug>/`) + "Part 02 / 05"
+ *  2. TOC: all members of this series, current marked with `aria-current="page"`, not clickable
+ *  3. Prev/Next: adjacent two posts in `seriesOrder`, first has no prev, last has no next
+ *
+ * Three hard constraints:
+ *  · **Zero DOM without series**: whether to render decided by caller (MarkdownLayout) via `seriesContextOf`,
+ *  component writes no "empty-state" branch — if no series, it shouldn't appear in HTML (acceptance 1).
+ *  · **Zero client JS**: no collapse animation, no script injection, `<ol>` outputs full content directly.
+ *  `swup` navigation swaps `reloadScripts` independently; navigation won't "break after page change".
+ *  · **Single source of ordering**: member order comes from `collectSeries` (= same list `/series/<slug>/` uses),
+ *  here we only take adjacent by index, no re-sorting.
+ */
+import type { SeriesContext } from "~/utils/series";
+import { seriesHref, seriesStepLabel, seriesTotalLabel } from "~/utils/series";
+import { articleUrl } from "~/utils/article-url";
+import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+
+interface Props {
+    context: SeriesContext;
+    locale?: string;
+}
+
+const { context, locale = "zh" } = Astro.props;
+const loc: Locale = getLocale(locale);
+const lang = contentLocaleOf(loc);
+
+const { group, index, total, prev, next } = context;
+const progress = t(loc, "series.progress", {
+    step: seriesStepLabel(index),
+    total: seriesTotalLabel(total),
+});
+---
+
+<nav
+    class="series-nav"
+    data-series={group.slug}
+    aria-label={`${t(loc, "series.navAria")} · ${group.name}`}
+>
+    <div class="series-nav__head">
+        <p class="series-nav__kicker">{t(loc, "series.kicker")}</p>
+        <p class="series-nav__title">
+            <a class="series-nav__series-link" href={seriesHref(lang, group.slug)}>{group.name}</a>
+            <span class="series-nav__progress" data-step={seriesStepLabel(index)}>{progress}</span>
+        </p>
+    </div>
+
+    <ol class="series-nav__list" data-count={total}>
+        {
+            group.posts.map((post, position) => (
+                <li
+                    class:list={["series-nav__item", { "is-current": position === index }]}
+                    data-position={seriesStepLabel(position)}
+                >
+                    <span class="series-nav__marker" aria-hidden="true">
+                        {seriesStepLabel(position)}
+                    </span>
+                    {position === index ? (
+                        <span class="series-nav__label" aria-current="page">
+                            {post.data.title}
+                        </span>
+                    ) : (
+                        <a class="series-nav__label" href={articleUrl(post)}>
+                            {post.data.title}
+                        </a>
+                    )}
+                </li>
+            ))
+        }
+    </ol>
+
+    {
+        (prev || next) && (
+            <div class="series-nav__pager">
+                {prev && (
+                    <a class="series-nav__pager-link prev" href={articleUrl(prev)}>
+                        <span class="series-nav__pager-eyebrow">
+                            {t(loc, "series.prevInSeries")}
+                        </span>
+                        <span class="series-nav__pager-title">{prev.data.title}</span>
+                    </a>
+                )}
+                {next && (
+                    <a class="series-nav__pager-link next" href={articleUrl(next)}>
+                        <span class="series-nav__pager-eyebrow">
+                            {t(loc, "series.nextInSeries")}
+                        </span>
+                        <span class="series-nav__pager-title">{next.data.title}</span>
+                    </a>
+                )}
+            </div>
+        )
+    }
+</nav>

@@ -1,0 +1,161 @@
+{
+    "slug": "archive",
+    "kind": "ui",
+    "name": "Archive",
+    "cn": "Archive row",
+    "layer": "ui",
+    "spec": "src/components/UI/Archive.astro + src/styles/pages/archives.css (per implementation)",
+    "source": "src/components/UI/Archive.astro",
+    "styleSource": "src/styles/pages/archives.css",
+    "purpose": "Archive entry row: `MM/DD` date (`<time datetime>`) on the left, article title link on the right. The component consists of only six tags and has no CSS.",
+    "notFor": [
+        "Article list card (needs excerpt/cover) → `ui-card` or `PostCardShell`.",
+        "Timeline (needs year grouping, connecting line) → `ArchivesContent`'s `timeline` form.",
+        "Non-article times (build time, update time) → write `<time>` directly, do not wrap in archive row.",
+        "Leaving `.archives` page: all component styles live in page CSS; leaving yields bare text."
+    ],
+    "props": [
+        {
+            "name": "title",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "Link text is the article title. Empty string does not error but renders an unnamed empty link."
+        },
+        {
+            "name": "url",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "Article path; component always prefixes `rel=\"noopener noreferrer\"`."
+        },
+        {
+            "name": "publishedTime",
+            "type": "`Date | string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "On parse failure show `Invalid date` and **do not output `datetime`** (instead of injecting a bad value)."
+        },
+        {
+            "name": "key",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "Declared but not destructured (dead props, logged as debt)."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slots: all three content blocks generated from props."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Component 0 styles; `.archives .archive-meta` in `src/styles/pages/archives.css` provides flex row, `--space-2/3` padding and `--radius-md`",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "`@media (hover: hover)` and pointer on row",
+            "visual": "Row bottom `--color-bg-hover`; title becomes `--color-fg-link` + underline (all in page CSS)",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Keyboard focus on title link",
+            "visual": "No custom focus ring → browser default (page CSS also lacks G4)",
+            "aria": "None (native)"
+        },
+        {
+            "state": "active",
+            "trigger": "—",
+            "visual": "N/A",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "Not applicable: archive row has no disabled state",
+            "aria": "—"
+        },
+        {
+            "state": "invalid",
+            "trigger": "`publishedTime` parse failure",
+            "visual": "Date position shows `Invalid date`, `datetime` attribute omitted",
+            "aria": "None (no `aria-invalid`: this is not a form control)"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<p>` contains `<time datetime>` + `<a>`. Not a list item — list (`<ul>/<ol>`) is provided by archive page.",
+        "keyboard": "Only title link enters Tab; date not focusable.",
+        "aria": "No ARIA injected. `<time datetime>`'s machine-readable value comes directly from `publishedTime` (ISO `YYYY-MM-DD`); humans see `MM/DD` (`en-US` format, locale-invariant).",
+        "contrast": [
+            {
+                "pair": "Date (`--color-fg-muted`) / canvas bottom",
+                "light": "4.64",
+                "dark": "5.14",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Date (`--color-fg-muted`) / hover row bottom `--color-bg-hover`",
+                "light": "4.41",
+                "dark": "4.24",
+                "threshold": "Debt · hover slightly below 4.5"
+            },
+            {
+                "pair": "Title (`.archives` on `--color-fg-default`) / canvas bottom",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Hover title `--color-fg-link` / canvas bottom",
+                "light": "5.76",
+                "dark": "5.15",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Bare component (page CSS not loaded, example card bottom `--color-bg-surface`) title link: UA default blue",
+                "light": "9.40",
+                "dark": "1.81",
+                "threshold": "Debt · dark not reaching 4.5 (environment variance)"
+            }
+        ],
+        "focusRing": "**Not connected to G4**: neither component nor page CSS has `:focus-visible` rules.",
+        "target": "Title is the whole-row click target (`flex: 1 1 auto`), line height set by `--text-base` × `--leading-normal`, measured ≥ 40px.",
+        "reducedMotion": "Not applicable: only color transition (`--duration-fast`).",
+        "notes": [
+            "Style/component separation is the core fact of this component: `Archive.astro` contains zero `<style>`; behavior and appearance belong to \"component\" and \"archives.css's `.archives` scope\" respectively. So leaving the archive page (e.g., this doc's example area) it becomes a completely unstyled `<p>`.",
+            "Date format hard-coded in `en-US`'s `MM/DD`: Chinese pages also show `11/04`. Localization requires component change (goes to 该阶段) — page CSS can only change style, not copy.",
+            "\"Date contrast 4.64 / 5.14\" is `--color-fg-muted` over `--color-bg-canvas` measured values; on hover row bottom becomes `--color-bg-hover`, same gray drops to 4.41 / 4.24 (debt).",
+            "Example area looking like \"a line of blue links\" is not a bug: `.archives .archive-title`'s `--color-fg-default` and hover color are both in page CSS, doc page doesn't load it → title falls back to browser default link color, on dark card bottom only 1.81:1, axe therefore reports 4 color-contrast violations on this page in dark theme. On production page the rule applies, readings return to 10.57:1."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": [],
+        "none": "Component itself has 0 tokens (no `<style>`). The `--color-fg-muted` / `--color-fg-default` / `--color-bg-hover` / `--color-fg-link` / `--space-*` / `--radius-md` it consumes are all written in page CSS `src/styles/pages/archives.css`'s `.archives` scope — those belong to the archive page, not this component's allowlist."
+    },
+    "sizes": {
+        "title": "Sizing (all from page CSS, not in component)",
+        "columns": ["Element", "Value", "Source"],
+        "rows": [
+            ["Date column width", "`--space-10` + right-align + tabular-nums", "archives.css"],
+            ["Date font size", "`--text-xs`", "archives.css"],
+            ["Title font size", "`--text-base`", "archives.css"],
+            ["Inline margin", "`--space-2` / `--space-3`", "archives.css"]
+        ]
+    },
+    "forbidden": [
+        "Direct reuse outside archive page (leaving `.archives` scope = bare text).",
+        "Stuffing `<style>` into component to pull page styles in (two style sets clash and break \"styles centralized in page CSS\" status quo).",
+        "Changing date format via CSS (`content:` would move value out of accessibility tree).",
+        "Ignore `Invalid date` branch: when data is bad, show the bad value instead of silently rendering empty date.",
+        "Treating `key` as a real prop (it's a dead parameter, will remove)."
+    ],
+    "related": ["link", "ui-card"]
+}

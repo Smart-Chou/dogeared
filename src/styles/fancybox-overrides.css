@@ -1,0 +1,201 @@
+/* Fancybox theme style overrides
+ * Ensure Fancybox compatibility with existing dark/light themes
+ */
+
+/* Fancybox root container styles */
+.fancybox__container {
+    --fancybox-accent: var(--color-accent);
+    --fancybox-bg: var(--color-bg);
+    --fancybox-color: var(--color-text);
+    --fancybox-border-color: var(--color-border);
+    --fancybox-radius: var(--radius);
+}
+
+/* Dark theme adaptation */
+[data-theme="dark"] .fancybox__container {
+    --fancybox-accent: var(--color-accent);
+    --fancybox-bg: var(--color-bg);
+    --fancybox-color: var(--color-text);
+    --fancybox-border-color: var(--color-border);
+}
+
+/* Button styles */
+.fancybox__button {
+    border-radius: var(--radius);
+}
+
+.fancybox__button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* Image styles */
+.fancybox__image {
+    border-radius: var(--radius);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="dark"] .fancybox__image {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* Arrow buttons */
+.fancybox__button--arrow {
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+}
+
+[data-theme="dark"] .fancybox__button--arrow {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+@media (hover: hover) {
+    .fancybox__button--arrow:hover {
+        background-color: rgba(0, 0, 0, 0.5);
+    }
+}
+
+@media (hover: hover) {
+    [data-theme="dark"] .fancybox__button--arrow:hover {
+        background-color: rgba(255, 255, 255, 0.3);
+    }
+}
+
+/* Mobile adaptation */
+@media (max-width: 768px) {
+    .fancybox__button {
+        width: 36px;
+        height: 36px;
+    }
+}
+
+/* Reduce motion preference */
+@media (prefers-reduced-motion: reduce) {
+    .fancybox,
+    .fancybox__image,
+    .fancybox__button {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+ * Album lightbox (desktop large image + bottom thumbnail strip / mobile full-screen sheet)
+ * ----------------------------------------------------------------------
+ * All rules scoped to `.fancybox--album` (fancybox's `mainClass`, only album
+ * bind included); post/note lightbox untouched by a single pixel.
+ *
+ * Selectors uniformly prefixed with `html`: fancybox.css is runtime-appended to <head>
+ * (injected on demand), always after this file — it loses at equal specificity. The prefix is for
+ * one level of specificity via "source order", avoiding!important hard overrides (except the few rules that conflict down to 0).
+ */
+
+/* 1 · Desktop: centered large image, max 92% viewport (padding 4vh/4vw = 4% each side) */
+html .fancybox__container.fancybox--album {
+    --f-carousel-slide-padding: 4vh 4vw;
+    --f-carousel-gap: 0;
+    --f-thumb-width: 88px;
+    --f-thumb-height: 66px;
+    --f-thumb-border-radius: 6px;
+    --f-thumb-selected-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.92);
+}
+
+html .fancybox--album .f-panzoom__content {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+html .fancybox--album .f-caption {
+    padding: 10px 8px;
+    font-size: 13px;
+    color: var(--color-text);
+    background-color: var(--color-bg);
+}
+
+/* 2 · Bottom thumbnail strip: horizontal native scroll (fancybox's scrollable defaults to vertical sidebar) */
+/* scrollable adds has-vertical-thumbs → row-reverse (sidebar). Album needs bottom horizontal bar,
+ * flip main axis back to column, lock strip height to "thumbnail height + vertical padding". */
+html .fancybox__container.fancybox--album.has-vertical-thumbs {
+    flex-direction: column;
+}
+
+html .fancybox--album .fancybox__thumbs {
+    width: 100%;
+    max-width: none;
+    border-top: 1px solid rgba(127, 127, 127, 0.28);
+}
+
+html .fancybox--album .fancybox__thumbs.is-scrollable {
+    --f-thumbs-padding-x: 12px;
+    --f-thumbs-padding-y: 10px;
+    /* Base class uses max-width to collapse sidebar into single column width; horizontal bar must be full-width, height-constrained */
+    max-width: none !important;
+    max-height: calc(var(--f-thumb-height) + var(--f-thumbs-padding-y) * 2 + 4px);
+}
+
+html .fancybox--album .fancybox__thumbs.is-scrollable.is-hidden {
+    max-height: 0;
+    padding-block: 0;
+}
+
+html .fancybox--album .f-thumbs.is-scrollable .f-thumbs__viewport {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--f-thumb-width);
+    gap: var(--f-thumbs-gap);
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    padding-bottom: 2px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+}
+
+html .fancybox--album .f-thumbs.is-scrollable .f-thumbs__slide {
+    scroll-snap-align: center;
+}
+
+html .fancybox--album .f-thumbs.is-scrollable .f-thumbs__slide img {
+    border-radius: inherit;
+}
+
+/* 3 · Mobile ≤640: full-screen sheet (image edge-to-edge, overlay takes theme background, respects safe-area) */
+@media (max-width: 640px) {
+    html .fancybox__container.fancybox--album {
+        --f-carousel-slide-padding: 0;
+        --f-thumb-width: 64px;
+        --f-thumb-height: 48px;
+        /* Full-screen sheet: overlay directly consumes theme background, revealing "one whole page" rather than a floating layer */
+        --fancybox-backdrop-bg: var(--color-bg, #101012);
+    }
+
+    html .fancybox--album .f-carousel__toolbar {
+        padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+    }
+
+    html .fancybox--album .fancybox__thumbs.is-scrollable {
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+    }
+
+    html .fancybox--album .f-caption {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+
+    /* On touch devices horizontal swipe navigates; arrows are just two floating overlays on the image */
+    html .fancybox--album .f-button.is-arrow {
+        display: none;
+    }
+}
+
+/* 4 · reduced-motion: zero animation inside lightbox subtree (JS side also disables fancybox's own transitions) */
+@media (prefers-reduced-motion: reduce) {
+    html .fancybox--album,
+    html .fancybox--album *,
+    html .fancybox--album *::before,
+    html .fancybox--album *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

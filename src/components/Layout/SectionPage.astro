@@ -1,0 +1,101 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import PageHero from "~/components/UI/molecule/PageHero.astro";
+import EmptyState from "~/components/UI/EmptyState.astro";
+import { site } from "~/config";
+
+interface Props {
+    title: string;
+    description?: string;
+    subtitle: string;
+    buildTime?: string;
+    // Empty state
+    empty?: boolean;
+    emptyTitle?: string;
+    emptyMessage?: string;
+    emptyEmoji?: string;
+    // SEO
+    image?: string;
+    imageAlt?: string;
+    keywords?: string[];
+    publishedTime?: Date | string;
+    modifiedTime?: Date | string;
+    // Layout
+    fullWidth?: boolean;
+    // SEO
+    noindex?: boolean;
+    // i18n
+    locale?: string;
+}
+
+const {
+    title,
+    description,
+    subtitle,
+    buildTime,
+    empty,
+    emptyTitle,
+    emptyMessage,
+    emptyEmoji,
+    image,
+    imageAlt,
+    keywords,
+    publishedTime,
+    modifiedTime,
+    locale,
+    fullWidth = false,
+    noindex = false,
+} = Astro.props;
+
+const pageTitle = `${title} - ${site.title}`;
+const pageDescription = description || pageTitle;
+const defaultEmptyTitle = locale === "en" ? "No data" : "暂无数据";
+const showEmpty = empty !== undefined ? empty : false;
+const hasEmptyIcon = Astro.slots.has("empty-icon");
+/**
+ * h1 id derived from route tail (bangumi / douban / services / albums).
+ * PageHero requires id or slug at least one; pages don't need to pass individually.
+ * old centered icon block (slot="icon") no longer renders: it's a Stitch template relic,
+ * conflicts with site-wide left-aligned PageHero system; caller's dead slot cleaned by .
+ */
+const slug = Astro.url.pathname.split("/").filter(Boolean).pop() || "section";
+---
+
+<BaseLayout
+    title={pageTitle}
+    description={pageDescription}
+    image={image}
+    imageAlt={imageAlt}
+    keywords={keywords}
+    publishedTime={publishedTime}
+    modifiedTime={modifiedTime}
+    fullWidth={fullWidth}
+    noindex={noindex}
+    locale={locale}
+>
+    {
+        /* Section pages share the same page header (PageHero) as home / archives / projects:
+        left-aligned, desktop h1 44 / ≤768 32, 1140 shell. The old PageHeader was a centered
+        32px small title + 1440 container, so title position and scale jumped on navigation. */
+    }
+    <PageHero
+        title={title}
+        lede={subtitle}
+        slug={slug}
+        meta={buildTime ? [{ label: buildTime, quiet: true }] : []}
+    />
+
+    {
+        showEmpty ? (
+            <EmptyState
+                title={emptyTitle || defaultEmptyTitle}
+                message={emptyMessage}
+                emoji={emptyEmoji || "📭"}
+            >
+                {hasEmptyIcon && <slot name="empty-icon" slot="icon" />}
+            </EmptyState>
+        ) : (
+            <slot />
+        )
+    }
+</BaseLayout>

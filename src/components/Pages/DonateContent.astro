@@ -1,0 +1,414 @@
+---
+/**
+ * donate page (v1; visual redesign = `donate_supporters_2` desktop / `donate_supporters_1` mobile)
+ *
+ * Structure :
+ *  1. Page header — `PageHero` (kicker / h1 / lede / stat row); h1 retains semantic class `.donations-title`
+ *  2. Payment methods — `SectionHead` + 3-column payment cards (wechat / alipay / paypal); unavailable / no payment method falls back to Alert
+ *  3. Annual ledger — `SectionHead` + `<table>` (caption + `th[scope]`); card list at 375
+ *  4. Name roll — `SectionHead` + `DonatorsList` (ok) / `DataState` (empty / error)
+ *  5. Sponsor FAQ — `SectionHead` + 3 Q&A (copy from `donate_supporters_2/code.html` L521+)
+ *  6. Acknowledgements — closing block (renders in any state)
+ *
+ * Constraints:
+ * - Data comes exclusively from props.feed (donate adapter) + props.qr (page-parsed QR resource);
+ *  This component has 0 data fetching and 0 site-private data logic.
+ * - Styles are in src/styles/pages/donate.css (0 color literals, all dimensions use tokens).
+ * - Heading hierarchy h1 → h2 → h3; no skipping levels in any state (e2e covered).
+ * - **Zero-amount ledger**: Amount columns and "Annual Coverage Progress" only render when 项目负责人 provides real values. Currently no data source.
+ *  → Only display expense items (name + purpose); do not write 0 or copy mockup numbers (¥1,420 / 68%).
+ * - Zero client-side JS: This component has `<script>`; neither FAQ nor ledger requires interaction.
+ */
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import PageHero from "~/components/UI/molecule/PageHero.astro";
+import SectionHead from "~/components/UI/atom/SectionHead.astro";
+import DataState from "~/components/UI/molecule/DataState.astro";
+import Alert from "~/components/UI/atom/Alert.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+import QrCard from "~/components/UI/QrCard.astro";
+import DonatorsList from "~/components/UI/DonatorsList.astro";
+import Comments from "~/components/UI/Comments.astro";
+import { site, comments } from "~/config";
+import { t, getLocale, type Locale } from "~/utils/i18n";
+import type { DonateFeed } from "~/data/adapters/donate";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+    locale?: string;
+    /** Artifact of donate adapter; defaults to empty state (does not crash when component is rendered alone). */
+    feed?: DonateFeed;
+    /** QR filename → resource (parsed by astro:assets on page); if unavailable, <img> will not render. */
+    qr?: Record<string, ImageMetadata>;
+}
+
+const { locale = "zh", feed, qr = {} } = Astro.props;
+const loc: Locale = getLocale(locale);
+const isEn = loc === "en";
+
+const resolved: DonateFeed = feed ?? {
+    status: "empty",
+    enabled: false,
+    accounts: [],
+    donators: [],
+    total: 0,
+    amountTotal: 0,
+    currency: "¥",
+    issue: { code: "source-missing" },
+};
+
+/** Display name: Injected label takes priority, followed by i18n lookup by id, falling back to id. */
+const accountLabel = (id: string, label?: string) => {
+    if (label) return label;
+    const known: Record<string, string> = {
+        wechat: t(loc, "donate.wechatPay"),
+        alipay: t(loc, "donate.alipay"),
+    };
+    return known[id] ?? id;
+};
+
+const formatAmount = (amount: number) =>
+    Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+
+const countLabel = isEn ? `${resolved.total} supporters` : `${resolved.total} 位支持者`;
+const methodLabel = isEn
+    ? `${resolved.accounts.length} methods`
+    : `${resolved.accounts.length} 种方式`;
+
+/**
+ * Header stats row: Only renders "values with reported data."
+ * If supporters count is 0 after ledger reset → the entire chip does not render (no "0 supporters" empty state).
+ */
+const heroMeta: Array<{ icon?: string; label: string; quiet?: boolean }> = [];
+if (resolved.total > 0) {
+    heroMeta.push({ icon: "tabler:user-circle", label: countLabel });
+}
+if (resolved.amountTotal > 0) {
+    heroMeta.push({
+        icon: "tabler:heart-handshake",
+        label: `${isEn ? "total " : "累计 "}${resolved.currency}${formatAmount(resolved.amountTotal)}`,
+    });
+}
+if (resolved.accounts.length > 0) {
+    heroMeta.push({ label: methodLabel, quiet: true });
+}
+
+/**
+ * Annual Ledger (structural block): Expense items + purpose, **excluding amounts**.
+ * `amount` only renders when 项目负责人 provides real settlement data — currently no data source, so no fields exist here,
+ * eliminating any path to "writing 0" or copying mockup numbers (see 赞赏页规格 §5.6).
+ */
+const ledger = isEn
+    ? {
+          title: "Annual operations ledger",
+          meta: "Expense items only — amounts and coverage are published after each settlement period",
+          caption:
+              "Annual transparency ledger: the expense items this site pays for, with what each one covers.",
+          itemHead: "Expense item",
+          descHead: "What it covers",
+          note: "Amounts and yearly coverage progress are deliberately left out until a real settlement figure exists; this table never prints a stand-in or a zero in their place.",
+          rows: [
+              {
+                  item: "Domain & DNS renewal",
+                  desc: "Yearly renewal of the site domain, including DNS resolution and DNSSEC.",
+              },
+              {
+                  item: "Edge image hosting & backups",
+                  desc: "Object storage for images and static assets, plus off-site cold backups.",
+              },
+              {
+                  item: "Servers & reverse-proxy nodes",
+                  desc: "Hosting for the self-run analytics, RSS and internal services behind this blog.",
+              },
+              {
+                  item: "Hardware prototypes & consumables",
+                  desc: "Open-hardware prototyping, 3D-print and PCB consumables used in the workshop posts.",
+              },
+          ],
+      }
+    : {
+          title: "年度运营透明账本",
+          meta: "当前公示开支项；金额与覆盖进度在结算周期结束后公开",
+          caption: "年度透明账本：本站实际承担的开支项，以及每一项覆盖什么。",
+          itemHead: "开支项",
+          descHead: "覆盖范围",
+          note: "金额与年度覆盖进度在拿到真实结算数字前一律不渲染 —— 这张表不会用占位数字或 0 顶替。",
+          rows: [
+              {
+                  item: "域名与解析续费",
+                  desc: "站点域名的年费续期，包含 DNS 解析与 DNSSEC。",
+              },
+              {
+                  item: "边缘图床与离线备份",
+                  desc: "图片与静态资源的对象存储，以及异地冷备。",
+              },
+              {
+                  item: "服务器与反向代理节点",
+                  desc: "本站自建统计、RSS 与内网服务所在的服务器开销。",
+              },
+              {
+                  item: "硬件打样与耗材",
+                  desc: "「数字工匠」类文章的开放硬件打样、3D 打印与 PCB 耗材。",
+              },
+          ],
+      };
+
+/** Sponsorship FAQ: Copy from design mockup L521+ (Purpose / How to get listed / Anonymity), implemented item by item with no empty entries. */
+const faq = isEn
+    ? {
+          title: "Sponsorship FAQ & principles",
+          meta: "Three questions readers ask most often",
+          items: [
+              {
+                  q: "Where does the money go?",
+                  a: "100% of it goes to this blog's domain renewal, CN2 GIA VPS hosting, Cloudflare R2 traffic and storage, and the consumables used for open-source 3D printing prototypes. None of it is diverted to private speculation.",
+                  foot: "Kept to an independent, transparent rule",
+              },
+              {
+                  q: "How do I get onto the supporters list?",
+                  a: "Leave your nickname and a message in the WeChat / Alipay transfer note, or email hi@example.com. Every Monday a local build script updates the repository and redeploys.",
+                  foot: "Updated once a week by script",
+              },
+              {
+                  q: "Can I stay completely anonymous?",
+                  a: "Yes. Write “anonymous” in the note or leave it blank; you will be listed as an anonymous fellow traveller, with the transfer account and your real name left out.",
+                  foot: "No marketing or tracking probes",
+              },
+          ],
+      }
+    : {
+          title: "赞助答疑与基本原则",
+          meta: "读者最常问的三个问题",
+          items: [
+              {
+                  q: "赞助款项会用到哪里？",
+                  a: "100% 专款用于这个博客的域名年费、CN2 GIA VPS 云服务器、Cloudflare R2 流量存储以及开源 3D 打印原型打样耗材。不会挪作任何私人投机支出。",
+                  foot: "严格遵守独立透明准则",
+              },
+              {
+                  q: "赞助后如何登上芳名录？",
+                  a: "请在微信 / 支付宝转账附言里留下昵称与留言，或发邮件至 hi@example.com。每周一由本地构建脚本统一增量更新到仓库并重新部署。",
+                  foot: "每周自动执行一次更新",
+              },
+              {
+                  q: "可以完全保持匿名吗？",
+                  a: "完全可以。不希望公开身份时，备注栏写「匿名」或直接留空即可；我们会把你记为「匿名同路人」，隐去转账账号与真实姓名。",
+                  foot: "无任何营销追踪探针",
+              },
+          ],
+      };
+---
+
+<BaseLayout
+    locale={loc}
+    title={`${t(loc, "donate.title")} - ${site.title}`}
+    description={`${t(loc, "donate.description")} - ${site.title}`}
+    image={`${Astro.site + site.coverImage}`}
+    imageAlt={t(loc, "donate.title")}
+    keywords={["Donate", "赞赏", "支持", "Sponsor"]}
+>
+    <article
+        class="donations"
+        data-donate-status={resolved.status}
+        data-donate-total={resolved.total}
+        data-donate-accounts={resolved.accounts.length}
+        data-donate-enabled={String(resolved.enabled)}
+        aria-labelledby="donate-title"
+    >
+        <PageHero
+            kicker={isEn ? "SPONSOR · SUPPORT" : "赞赏 · 支持"}
+            title={isEn ? "Support this site" : "赞赏与支持"}
+            lede={t(loc, "donate.description")}
+            meta={heroMeta}
+            id="donate-title"
+            titleClass="donations-title"
+        />
+
+        <section class="donations-section" aria-labelledby="donate-methods-heading">
+            <SectionHead
+                id="donate-methods-heading"
+                title={t(loc, "donate.paymentMethods")}
+                meta={t(loc, "donate.tipText")}
+            />
+
+            {
+                !resolved.enabled && (
+                    <div class="donations-state" data-donate-closed>
+                        <Alert tone="info" title={isEn ? "Donations are closed" : "赞赏暂未开放"}>
+                            {isEn
+                                ? "The owner has not opened donations yet. The list below is kept for reference."
+                                : "站主暂未开启赞赏功能。下方的名单仅作存档展示。"}
+                        </Alert>
+                    </div>
+                )
+            }
+
+            {
+                resolved.enabled && resolved.accounts.length === 0 && (
+                    <div class="donations-state" data-donate-no-methods>
+                        <Alert
+                            tone="info"
+                            title={isEn ? "No payment method configured" : "尚未配置收款方式"}
+                        >
+                            {isEn
+                                ? "No account or QR code has been injected, so nothing is rendered here — no placeholder images."
+                                : "没有注入账号或二维码，因此这里不渲染任何收款方式，也不会出现占位图。"}
+                        </Alert>
+                    </div>
+                )
+            }
+
+            {
+                resolved.enabled && resolved.accounts.length > 0 && (
+                    <ul class="donations-methods" role="list" data-donate-methods>
+                        {resolved.accounts.map((account) => (
+                            <QrCard
+                                image={account.qr ? qr[account.qr] : undefined}
+                                alt={
+                                    account.label ??
+                                    `${accountLabel(account.id, account.label)}${isEn ? " QR code" : " 收款二维码"}`
+                                }
+                                platformName={accountLabel(account.id, account.label)}
+                                iconName={account.icon}
+                                href={account.href}
+                                actionLabel={
+                                    account.href
+                                        ? isEn
+                                            ? `Open ${accountLabel(account.id, account.label)}`
+                                            : `打开${accountLabel(account.id, account.label)}`
+                                        : undefined
+                                }
+                                account={account.account}
+                                note={account.note}
+                            />
+                        ))}
+                    </ul>
+                )
+            }
+        </section>
+
+        <section
+            class="donations-section"
+            aria-labelledby="donate-ledger-heading"
+            data-donate-ledger
+        >
+            <SectionHead id="donate-ledger-heading" title={ledger.title} meta={ledger.meta} />
+
+            <div class="donations-ledger">
+                <table class="donations-ledger__table" role="table">
+                    <caption class="donations-ledger__caption" role="caption">
+                        {ledger.caption}
+                    </caption>
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th scope="col" role="columnheader">{ledger.itemHead}</th>
+                            <th scope="col" role="columnheader">{ledger.descHead}</th>
+                        </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                        {
+                            ledger.rows.map((row) => (
+                                <tr role="row" data-ledger-row>
+                                    <th scope="row" role="rowheader">
+                                        {row.item}
+                                    </th>
+                                    <td role="cell">{row.desc}</td>
+                                </tr>
+                            ))
+                        }
+                    </tbody>
+                </table>
+                <p class="donations-ledger__note">{ledger.note}</p>
+            </div>
+        </section>
+
+        <section class="donations-section" aria-labelledby="donate-list-heading">
+            <SectionHead
+                id="donate-list-heading"
+                title={t(loc, "donate.donorList")}
+                meta={t(loc, "donate.donorListDesc")}
+            />
+
+            {
+                resolved.status === "ok" && (
+                    <DonatorsList
+                        donators={resolved.donators}
+                        currency={resolved.currency}
+                        locale={loc}
+                    />
+                )
+            }
+
+            {
+                resolved.status === "error" && (
+                    <div
+                        class="donations-state"
+                        data-donate-error={resolved.issue?.code ?? "unknown"}
+                    >
+                        <DataState
+                            kind="error"
+                            title={isEn ? "Donation records could not be read" : "赞赏记录读取失败"}
+                            message={
+                                isEn
+                                    ? "The ledger file exists but its shape is invalid. Payment methods above are unaffected."
+                                    : "赞赏记录文件存在但格式不合法，上方收款方式不受影响。"
+                            }
+                            code={resolved.issue?.code}
+                            codeLabel={isEn ? "Reason code" : "原因代码"}
+                        />
+                    </div>
+                )
+            }
+
+            {
+                resolved.status === "empty" && (
+                    <div
+                        class="donations-state"
+                        data-donate-empty={resolved.issue?.code ?? "unknown"}
+                    >
+                        <DataState
+                            kind="empty"
+                            icon="tabler:heart-handshake"
+                            title={isEn ? "No donation records yet" : "还没有赞赏记录"}
+                            message={
+                                isEn
+                                    ? "Nothing has been recorded here so far — the list will appear once the ledger has entries."
+                                    : "这里暂时没有记录。等账本有了条目，名单会自动出现在这里。"
+                            }
+                        />
+                    </div>
+                )
+            }
+        </section>
+
+        <section class="donations-section donations-faq" aria-labelledby="donate-faq-heading">
+            <SectionHead id="donate-faq-heading" title={faq.title} meta={faq.meta} />
+
+            <ul class="donations-faq__list" role="list">
+                {
+                    faq.items.map((item, index) => (
+                        <li class="donations-faq__item">
+                            <span class="donations-faq__index" aria-hidden="true">
+                                {String(index + 1).padStart(2, "0")}
+                            </span>
+                            <h3 class="donations-faq__q">{item.q}</h3>
+                            <p class="donations-faq__a">{item.a}</p>
+                            <p class="donations-faq__foot">{item.foot}</p>
+                        </li>
+                    ))
+                }
+            </ul>
+        </section>
+
+        <section class="donations-thanks" aria-labelledby="donate-thanks-title">
+            <span class="donations-thanks__icon" aria-hidden="true">
+                <Icon name="tabler:heart-handshake" size="lg" />
+            </span>
+            <h2 class="donations-thanks__title" id="donate-thanks-title">
+                {t(loc, "donate.thankAgain")}
+            </h2>
+            <p class="donations-thanks__text">{t(loc, "donate.thankText")}</p>
+        </section>
+    </article>
+
+    {comments.provider !== "none" && <Comments locale={loc} />}
+</BaseLayout>

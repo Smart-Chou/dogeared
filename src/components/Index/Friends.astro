@@ -1,0 +1,59 @@
+---
+/**
+ * Friends — Home sidebar "Friends links"
+ *
+ * up to 5 friend updates, wrapped in Card atom; list items still reuse FriendCard
+ * (keeps component at 1 reference, P9 manifest produces no 0-ref debt). Styles in pages/home.css.
+ *
+ * no longer static-import snapshot — static import on broken JSON syntax crashes **entire site build**,
+ * home page goes 500; switch to friends adapter, broken snapshot degrades to empty list (block not rendered), page builds fine.
+ */
+import FriendCard from "~/components/UI/FriendCard.astro";
+import { loadSnapshotArticles } from "~/data/adapters/friends";
+import { t, defaultLocale, type Locale } from "~/utils/i18n";
+import Card from "~/components/UI/atom/Card.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+
+interface Props {
+    title: string;
+    locale: Locale;
+}
+
+const { title, locale } = Astro.props;
+const MAX_FRIENDS = 5;
+const entries = loadSnapshotArticles({ limit: MAX_FRIENDS }).articles;
+const friendsUrl = locale === defaultLocale ? "/friends/" : "/en/friends/";
+---
+
+{
+    entries.length > 0 && (
+        <Card
+            as="section"
+            variant="raised"
+            padding="none"
+            class="friends-section"
+            labelledby="home-friends-title"
+        >
+            <div class="section-header">
+                <h2 class="section-label" id="home-friends-title">
+                    {title}
+                </h2>
+                <a class="section-link" href={friendsUrl}>
+                    {t(locale, "common.viewAll")}
+                    <Icon name="tabler:chevron-right" size="xs" />
+                </a>
+            </div>
+            <div id="friArticle" class="friends-list">
+                {entries.map((entry) => (
+                    <FriendCard
+                        name={entry.site}
+                        avatar={entry.avatar}
+                        title={entry.title}
+                        url={entry.url}
+                        updated={entry.updated}
+                    />
+                ))}
+            </div>
+        </Card>
+    )
+}

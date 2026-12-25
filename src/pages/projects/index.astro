@@ -1,0 +1,322 @@
+---
+/**
+ * project (Chinese routes)
+ * ------------------------------------------------------------------
+ * Page does three things: fetch data (entity contract normalize) → hand to display-layer cards → provide page-level state.
+ * Empty/error states are page states: route always 200, navigation and comments unaffected.
+ * Build-time `PUBLIC_PROJECTS_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/entities.css";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+import Alert from "~/components/UI/atom/Alert.astro";
+import ProjectCard from "~/components/Display/ProjectCard.astro";
+import { projects, projectsMeta } from "~/data/entities/projects";
+import { formatUpdated, normalizeCollection, projectSpec } from "~/types/entities";
+import { getLocale } from "~/utils/i18n";
+import { site } from "~/config";
+
+const loc = getLocale(Astro.currentLocale || "zh");
+const isEn = loc === "en";
+
+const feed = normalizeCollection(projects, projectsMeta, projectSpec, {
+    force: import.meta.env.PUBLIC_PROJECTS_STATE,
+});
+
+// Descending by start time: newest projects on top, reader sees "what's recently being done" at first glance.
+const items = [...feed.items].sort((a, b) => b.started.localeCompare(a.started));
+// First project marked featured in data gets a dedicated hero; the rest go into the regular grid.
+// When no featured data exists, the whole page falls back to the original single list; no empty block appears out of nowhere.
+const featuredProject = items.find((project) => project.featured) ?? null;
+const restItems = featuredProject ? items.filter((project) => project !== featuredProject) : items;
+// Numbers assigned by **screen order**: hero comes first, so it is 01, the rest follow. Same criteria as /devices/ —
+// If numbered by original array, reader would see 03 before 01, looking like two items were missed.
+const visualOrder = featuredProject ? [featuredProject, ...restItems] : restItems;
+const ordinalOf = (projectId: string) =>
+    visualOrder.findIndex((project) => project.id === projectId) + 1;
+const stackCount = new Set(items.flatMap((project) => project.stack)).size;
+const activeCount = items.filter((project) => project.status === "active").length;
+
+// Category filter options derived from data at runtime (category is an open set, options not hard-coded).
+// Labels only mapped for known categories; unknown slugs displayed as-is, at least they don't vanish.
+const CATEGORY_LABELS: Record<string, { zh: string; en: string }> = {
+    website: { zh: "网站", en: "Website" },
+    agent: { zh: "Agent", en: "Agent" },
+    infrastructure: { zh: "基础设施", en: "Infrastructure" },
+    tool: { zh: "工具", en: "Tool" },
+};
+const categoryLabel = (category: string) =>
+    CATEGORY_LABELS[category] ? CATEGORY_LABELS[category][isEn ? "en" : "zh"] : category;
+const categories = [
+    ...new Set(
+        items.map((project) => project.category).filter((value): value is string => Boolean(value)),
+    ),
+];
+const hasUncategorized = items.some((project) => !project.category);
+const filterOptions = [
+    ...categories.map((category) => ({ value: category, label: categoryLabel(category) })),
+    ...(hasUncategorized ? [{ value: "other", label: isEn ? "Uncategorised" : "未分类" }] : []),
+];
+
+const copy = isEn
+    ? {
+          kicker: "PROJECTS · BUILD LOG",
+          title: "Projects",
+          lede: "Things I built and still maintain — a blog rebuilt around a design system, the agent stack that runs my daily work, and the services behind them.",
+          listTitle: "All projects",
+          listMeta: "Newest first",
+          featuredTitle: "Featured",
+          featuredMeta: "Pinned build",
+          restTitle: "More projects",
+          restMeta: "Newest first",
+          filterLabel: "Filter by category",
+          allLabel: "All projects",
+          shownLabel: "Showing",
+          countOne: "project",
+          activeOne: "active",
+          stackOne: "technologies",
+          updatedPrefix: "data updated",
+          emptyTitle: "No projects yet",
+          emptyText:
+              "This site has not filled in its project data yet. The empty state is part of the page: the route still resolves.",
+          errorTitle: "Project data could not be read",
+          errorText:
+              "The project file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+          reason: "Reason code",
+      }
+    : {
+          kicker: "项目 · 施工记录",
+          title: "项目",
+          lede: "做过并在维护的东西：围绕设计系统重写的博客、跑日常工作的 Agent 底座，以及撑住它们的那几台机器。",
+          listTitle: "全部项目",
+          listMeta: "按开始时间倒序",
+          featuredTitle: "精选",
+          featuredMeta: "置顶项目",
+          restTitle: "其余项目",
+          restMeta: "按开始时间倒序",
+          filterLabel: "按分类筛选",
+          allLabel: "全部作品",
+          shownLabel: "显示",
+          countOne: "个项目",
+          activeOne: "个进行中",
+          stackOne: "项技术",
+          updatedPrefix: "数据更新于",
+          emptyTitle: "还没有项目",
+          emptyText: "这个站点还没填项目数据。空态也是页面的一部分：路由照常可访问。",
+          errorTitle: "项目数据读取失败",
+          errorText: "项目数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
+          reason: "原因代码",
+      };
+
+const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
+const countLabel = `${items.length} ${copy.countOne}`;
+const activeLabel = `${activeCount} ${copy.activeOne}`;
+const stackLabel = `${stackCount} ${copy.stackOne}`;
+---
+
+<BaseLayout
+    locale={loc}
+    title={`${copy.title} - ${site.title}`}
+    description={copy.lede}
+    keywords={["Projects", "项目", "作品", "Astro"]}
+>
+    <article
+        class="entities entities--projects"
+        data-projects-status={feed.status}
+        data-projects-total={feed.total}
+        data-projects-featured={featuredProject ? "true" : "false"}
+        data-projects-stale={String(feed.stale)}
+        data-projects-updated={feed.updated ?? ""}
+        data-filter-scope
+        aria-labelledby="projects-title"
+    >
+        <header class="entities-hero">
+            <p class="entities-kicker">{copy.kicker}</p>
+            <h1 class="entities-title" id="projects-title">{copy.title}</h1>
+            <p class="entities-lede">{copy.lede}</p>
+            <div class="entities-hero__meta">
+                <span class="entities-chip">
+                    <Icon name="tabler:folders" size="xs" />
+                    {countLabel}
+                </span>
+                {
+                    activeCount > 0 && (
+                        <span class="entities-chip">
+                            <Icon name="tabler:bolt" size="xs" />
+                            {activeLabel}
+                        </span>
+                    )
+                }
+                {
+                    stackCount > 0 && (
+                        <span class="entities-chip">
+                            <Icon name="tabler:stack-2" size="xs" />
+                            {stackLabel}
+                        </span>
+                    )
+                }
+                {
+                    updatedLabel && (
+                        <span class="entities-chip entities-chip--quiet">
+                            {copy.updatedPrefix} {updatedLabel}
+                        </span>
+                    )
+                }
+            </div>
+        </header>
+
+        {
+            feed.status === "ok" && items.length > 1 && (
+                <div
+                    class="entity-filter"
+                    data-entity-filter
+                    role="group"
+                    aria-label={copy.filterLabel}
+                >
+                    <div class="entity-filter__chips">
+                        <button
+                            type="button"
+                            class="entity-filter__btn is-active"
+                            data-filter-value="all"
+                            aria-pressed="true"
+                        >
+                            {copy.allLabel}
+                        </button>
+                        {filterOptions.map((option) => (
+                            <button
+                                type="button"
+                                class="entity-filter__btn"
+                                data-filter-value={option.value}
+                                aria-pressed="false"
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
+                    <p class="entity-filter__count" aria-live="polite">
+                        {copy.shownLabel} <span data-filter-count>{items.length}</span>
+                        <span aria-hidden="true"> / </span>
+                        {items.length}
+                    </p>
+                </div>
+            )
+        }
+
+        {
+            feed.status === "ok" && featuredProject && (
+                <section
+                    class="entities-section"
+                    data-filter-section
+                    aria-labelledby="projects-featured-title"
+                >
+                    <div class="entities-section__head">
+                        <h2 class="entities-section__title" id="projects-featured-title">
+                            {copy.featuredTitle}
+                        </h2>
+                        <p class="entities-section__meta">{copy.featuredMeta}</p>
+                    </div>
+                    <ol class="project-grid project-grid--featured" role="list">
+                        <li
+                            class="project-grid__item"
+                            data-filter-item
+                            data-filter-tags={featuredProject.category ?? "other"}
+                        >
+                            <ProjectCard
+                                project={featuredProject}
+                                index={ordinalOf(featuredProject.id)}
+                                locale={loc}
+                                variant="featured"
+                                categoryLabel={
+                                    featuredProject.category
+                                        ? categoryLabel(featuredProject.category)
+                                        : undefined
+                                }
+                            />
+                        </li>
+                    </ol>
+                </section>
+            )
+        }
+
+        <section class="entities-section" data-filter-section aria-labelledby="projects-list-title">
+            <div class="entities-section__head">
+                <h2 class="entities-section__title" id="projects-list-title">
+                    {featuredProject ? copy.restTitle : copy.listTitle}
+                </h2>
+                <p class="entities-section__meta">
+                    {featuredProject ? copy.restMeta : copy.listMeta}
+                </p>
+            </div>
+
+            {
+                feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
+                    <p class="entities-notice" data-projects-dropped={feed.dropped}>
+                        {isEn
+                            ? `${feed.dropped} entries failed validation and are not listed below.`
+                            : `有 ${feed.dropped} 条数据未通过校验，未在下方列出。`}
+                    </p>
+                )
+            }
+
+            {
+                feed.status === "ok" && (
+                    <ol class="project-grid" role="list">
+                        {restItems.map((project) => (
+                            <li
+                                class="project-grid__item"
+                                data-filter-item
+                                data-filter-tags={project.category ?? "other"}
+                            >
+                                <ProjectCard
+                                    project={project}
+                                    index={ordinalOf(project.id)}
+                                    locale={loc}
+                                    categoryLabel={
+                                        project.category
+                                            ? categoryLabel(project.category)
+                                            : undefined
+                                    }
+                                />
+                            </li>
+                        ))}
+                    </ol>
+                )
+            }
+
+            {
+                feed.status === "error" && (
+                    <div class="entities-state" data-projects-error={feed.issue?.code ?? "unknown"}>
+                        <Alert tone="warning" title={copy.errorTitle}>
+                            {copy.errorText}
+                        </Alert>
+                        <p class="entities-state__hint">
+                            {copy.reason}：{feed.issue?.code ?? "unknown"}
+                        </p>
+                    </div>
+                )
+            }
+
+            {
+                feed.status === "empty" && (
+                    <div
+                        class="entities-state entities-state--empty"
+                        data-projects-empty={feed.issue?.code ?? "unknown"}
+                    >
+                        <span class="entities-state__icon" aria-hidden="true">
+                            <Icon name="tabler:folders" size="lg" />
+                        </span>
+                        <p class="entities-state__title">{copy.emptyTitle}</p>
+                        <p class="entities-state__text">{copy.emptyText}</p>
+                    </div>
+                )
+            }
+        </section>
+    </article>
+
+    <script>
+        import { initEntityFilter } from "~/scripts/entity-filter";
+
+        initEntityFilter();
+    </script>
+</BaseLayout>

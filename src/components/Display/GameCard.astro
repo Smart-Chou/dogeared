@@ -1,0 +1,101 @@
+---
+/**
+ * GameCard — presentation layer (该阶段; visual rework) single game record
+ *
+ * Contract: consumes only `Game` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Shell reuses `UI/atom/Card.astro` (one-page-one-main): **no props added to Card**,
+ * semantic hooks `.game-card` and `data-game-*` land on `<li>`, Card only handles paper and hover.
+ *
+ * Structure (`gaming_hub_2` no-image variant):
+ *  media — 16:9 color banner: index (decorative) + platform·year (sole factual source, no third-party cover)
+ *  header — title + rating (5 stars + "n/5" only when rating has value)
+ *  content— one-liner review
+ *  footer — status copy + duration text
+ *
+ * Two honesty red lines:
+ *  1. Card has no cover field (`Game` lacks `cover`) → banner uses color block, no external cover fetch, no empty `<img>`.
+ *  2. No denominator (only `hours`, no total) → **do not render** `role="progressbar"`, only duration text.
+ *
+ * a11y: index and 5-star ticks are decorative (aria-hidden); rating has "4/5" text, so screen-reader users
+ * get the score without counting stars. No rating block rendered when rating absent, no fake 0.
+ */
+import Card from "~/components/UI/atom/Card.astro";
+import {
+    gamePlatformLabel,
+    gameStatusLabel,
+    pick,
+    type EntityLocale,
+    type Game,
+} from "~/types/entities";
+
+interface Props {
+    game: Game;
+    /** List index (1-based), visual numbering only. */
+    index: number;
+    locale: EntityLocale;
+}
+
+const { game, index, locale } = Astro.props;
+
+const title = pick(game.title, locale);
+const note = pick(game.note, locale);
+const platforms = game.platforms.map((platform) => gamePlatformLabel(platform, locale));
+const statusLabel = gameStatusLabel(game.status, locale);
+const rating = game.rating ?? null;
+const hoursLabel = game.hours ? (locale === "en" ? `${game.hours} h` : `${game.hours} 小时`) : "";
+const ordinal = String(index).padStart(2, "0");
+const segments = [1, 2, 3, 4, 5] as const;
+---
+
+<li
+    class="game-card"
+    data-game-id={game.id}
+    data-game-status={game.status}
+    data-game-platforms={game.platforms.join(" ")}
+    data-game-rating={rating ?? ""}
+>
+    <Card as="div" variant="interactive" padding="md" class="game-card__surface">
+        <div slot="media" class="game-card__banner">
+            <span class="game-card__index" aria-hidden="true">{ordinal}</span>
+            <p class="game-card__meta">
+                <span class="game-card__platforms">{platforms.join(" · ")}</span>
+                {
+                    game.year && (
+                        <>
+                            <span class="game-card__sep" aria-hidden="true">
+                                ·
+                            </span>
+                            <span class="game-card__year">{game.year}</span>
+                        </>
+                    )
+                }
+            </p>
+        </div>
+
+        <div slot="header" class="game-card__head">
+            <h3 class="game-card__title">{title}</h3>
+            {
+                rating !== null && (
+                    <p class="game-card__rating" data-rating={rating}>
+                        <span class="game-card__scale" aria-hidden="true">
+                            {segments.map((segment) => (
+                                <i
+                                    class:list={["game-card__seg", { "is-on": segment <= rating }]}
+                                />
+                            ))}
+                        </span>
+                        {/* Score must have readable text: tick bar is visual only, screen reader hears "4/5" */}
+                        <span class="game-card__score">{rating}/5</span>
+                    </p>
+                )
+            }
+        </div>
+
+        <p class="game-card__note">{note}</p>
+
+        <div slot="footer" class="game-card__foot">
+            <span class="game-card__state">{statusLabel}</span>
+            {hoursLabel && <span class="game-card__hours">{hoursLabel}</span>}
+        </div>
+    </Card>
+</li>

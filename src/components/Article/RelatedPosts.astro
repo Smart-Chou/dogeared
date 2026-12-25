@@ -1,0 +1,62 @@
+---
+/**
+ * Related posts (, consolidated to rail layout)
+ *
+ * Keep only rail layout (8/4 right rail): vertical entries in one card (date + small tag → title)
+ * Corresponds to `screens/dogeared_toc` right rail "Related Reading". Old grid branch only referenced by default
+ * values, never passed by pages, deleted.
+ *
+ * Data fetched by MarkdownLayout tag matching; copy and date rendered by locale, no JS.
+ */
+import type { CollectionEntry } from "astro:content";
+import { formatDateI18n } from "~/utils/date-utils";
+import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+
+interface Props {
+    relatedPosts: CollectionEntry<"article">[];
+    locale?: string;
+}
+
+const { relatedPosts, locale = "zh" } = Astro.props;
+
+if (relatedPosts.length === 0) {
+    // Render nothing when no related posts
+    return;
+}
+
+const loc: Locale = getLocale(locale);
+const lang = contentLocaleOf(loc);
+const articlePrefix = lang === "en" ? "/en/article" : "/article";
+const toArticleUrl = (id: string) =>
+    `${articlePrefix}/${lang === "en" ? id.replace(/-en$/, "") : id}/`;
+const heading = t(loc, "article.related");
+---
+
+<section class="related-posts related-posts--rail" aria-labelledby="related-posts-title">
+    <h2 class="related-posts-title" id="related-posts-title">{heading}</h2>
+    <ul class="related-posts-list">
+        {
+            relatedPosts.map((post) => (
+                <li class="related-posts-item">
+                    <a href={toArticleUrl(post.id)} class="related-posts-link">
+                        <span class="related-posts-meta">
+                            <span class="related-posts-date">
+                                {formatDateI18n(post.data.pubDate, lang)}
+                            </span>
+                            {post.data.tags?.length > 0 && (
+                                <span class="related-posts-tags">
+                                    {post.data.tags.slice(0, 2).map((tag: string) => (
+                                        <span class="related-posts-tag">{tag}</span>
+                                    ))}
+                                </span>
+                            )}
+                        </span>
+                        <span class="related-posts-post-title">{post.data.title}</span>
+                    </a>
+                </li>
+            ))
+        }
+    </ul>
+</section>
+
+<!-- Styles moved to src/styles/pages/article.css (article page's own page-level stylesheet) -->

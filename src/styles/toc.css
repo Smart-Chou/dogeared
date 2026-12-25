@@ -1,0 +1,150 @@
+/* =========================================
+   TOC — Table of Contents (editorial TOC)
+   Visible by default (dimmed), brightens on active path and hover
+   Uses project design tokens to coordinate with editorial style
+   ========================================= */
+
+/* ---- Wrapper ---- */
+/* Positioning is handled by page styles — on desktop, it is a card in the 8/4 right sidebar (sticky via `.post-rail__sticky`
+   handled centrally), on mobile, it is a popover drawer sliding from the right. Only layout-agnostic baselines are kept here,
+   to prevent toc.css and pages/article.css from conflicting on position / left / top / display. */
+.toc {
+    position: relative;
+    inline-size: 100%;
+    min-inline-size: 0;
+}
+
+/* ---- Content container ---- */
+.toc-content {
+    overflow-y: auto;
+    max-height: min(60vh, 520px);
+    padding-right: 8px;
+
+    /* Custom scrollbar: hidden by default, appears on hover */
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+
+@media (hover: hover) {
+    .toc:hover .toc-content {
+        scrollbar-color: var(--color-border) transparent;
+    }
+}
+
+/* ---- Reset lists ---- */
+.toc-content .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* ────────────────────────────────────────
+   Item visibility: all visible by default (dimmed); active path / hover brightens
+   ──────────────────────────────────────── */
+
+.toc-list-item {
+    opacity: 0.55;
+    transition: opacity var(--duration-normal) var(--ease-out);
+}
+
+.toc-list-item.is-active-path {
+    opacity: 1;
+}
+
+@media (hover: hover) {
+    .toc:hover .toc-list-item {
+        opacity: 1;
+    }
+}
+
+/* ────────────────────────────────────────
+   Link styles
+   ──────────────────────────────────────── */
+
+/* First-level item link */
+.toc-content > .toc-list > .toc-list-item > .toc-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    padding: 0;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-out);
+    word-break: break-word;
+}
+
+/* First-level item prefix dot */
+.toc-content > .toc-list > .toc-list-item > .toc-link::before {
+    content: "";
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: var(--radius-full);
+    background-color: var(--color-text-muted);
+    opacity: 0.4;
+    transition:
+        background-color var(--duration-fast),
+        opacity var(--duration-fast);
+}
+
+@media (hover: hover) {
+    .toc-content > .toc-list > .toc-list-item > .toc-link:hover {
+        color: var(--color-text);
+    }
+
+    .toc-content > .toc-list > .toc-list-item > .toc-link:hover::before {
+        opacity: 0.8;
+    }
+}
+
+/* First-level item active state */
+.toc-content > .toc-list > .toc-list-item > .toc-link.is-active-link {
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+.toc-content > .toc-list > .toc-list-item > .toc-link.is-active-link::before {
+    background-color: var(--color-accent);
+    opacity: 1;
+}
+
+/* Second-level nested list */
+.toc-content > .toc-list > .toc-list-item > .toc-list {
+    padding-left: 16px;
+}
+
+.toc-content > .toc-list > .toc-list-item > .toc-list > .toc-list-item {
+    margin-bottom: 4px;
+    display: block;
+}
+
+/* Second-level item link */
+.toc-content > .toc-list > .toc-list-item > .toc-list > .toc-list-item > .toc-link {
+    display: block;
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--color-text-dimmed);
+    text-decoration: none;
+    padding: 2px 0;
+    line-height: var(--leading-snug);
+    cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-out);
+    word-break: break-word;
+}
+
+@media (hover: hover) {
+    .toc-content > .toc-list > .toc-list-item > .toc-list > .toc-list-item > .toc-link:hover {
+        color: var(--color-text);
+    }
+}
+
+/* Second-level item active state */
+.toc-content > .toc-list > .toc-list-item > .toc-list > .toc-list-item > .toc-link.is-active-link {
+    color: var(--color-accent);
+    font-weight: 500;
+}

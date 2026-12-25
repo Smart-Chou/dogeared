@@ -1,0 +1,16 @@
+---
+import { site } from "~/config";
+
+interface Props {
+    noindex?: boolean;
+}
+
+const { noindex = false } = Astro.props;
+---
+
+<!-- Browser and search engine related -->
+<meta name="robots" content={noindex ? "noindex, follow" : "index, follow"} />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1c1917" media="(prefers-color-scheme: dark)" />
+<meta name="x-astro-vitals-route" content="/" />
+<link rel="sitemap" type="application/xml" href={`${site.url}/sitemap-index.xml`} />

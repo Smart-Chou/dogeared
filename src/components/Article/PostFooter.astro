@@ -1,0 +1,44 @@
+---
+/**
+ * Article footer: tags + copyright
+ *
+ * Tags now use 该阶段's Tag atom (same chip language as home/archive); `.post-tags-link`
+ * class retained on link — e2e/article.spec's "article page tag exists" counts by it.
+ */
+import { normalizeTag } from "~/utils/article-stats";
+import Tag from "~/components/UI/atom/Tag.astro";
+import PostCopyright from "~/components/Article/PostCopyright.astro";
+
+interface Props {
+    tags?: string[];
+}
+
+const { tags } = Astro.props;
+const isEn = Astro.url.pathname.startsWith("/en/");
+const tagPrefix = isEn ? "/en" : "";
+---
+
+<div class="post-footer">
+    <div class="post-footer__tags post-tags post-card-tags post-card-tags-lists">
+        {
+            tags?.map((tag: string) => {
+                const normalized = normalizeTag(tag);
+                return (
+                    <Tag
+                        href={`${tagPrefix}/tags/${normalized}/`}
+                        tone="neutral"
+                        size="sm"
+                        class="post-tags-link"
+                    >
+                        {normalized}
+                    </Tag>
+                );
+            })
+        }
+    </div>
+    <div class="post-footer__license post-tags post-card-tags post-card-tags-copyright">
+        <PostCopyright />
+    </div>
+</div>
+
+<!-- Styles moved to src/styles/pages/article.css (article page's own page-level stylesheet) -->

@@ -1,0 +1,153 @@
+{
+    "slug": "avatar",
+    "name": "Avatar",
+    "cn": "Avatar",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.7",
+    "source": "src/components/UI/atom/Avatar.astro",
+    "purpose": "Author/user identity: image goes to `<img>`, fallback to initials when missing (build-time branch).",
+    "notFor": [
+        "Purely decorative color block → Divider / placeholder.",
+        "User list → organism.",
+        "Avatar clickable → wrapped by parent Link (Avatar itself non-interactive)."
+    ],
+    "props": [
+        {
+            "name": "src",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Default falls back to initials (build-time branch, no runtime onerror)."
+        },
+        {
+            "name": "alt",
+            "type": "string",
+            "default": "—",
+            "values": "Required when `src` is present and non-decorative",
+            "notes": "Identity label (person name), not \"avatar\"."
+        },
+        {
+            "name": "size",
+            "type": "enum",
+            "default": "`md`",
+            "values": "`xs` / `sm` / `md` / `lg` / `xl`",
+            "notes": "See Appendix A size table; `width` / `height` props derived from same token, prevent CLS."
+        },
+        {
+            "name": "shape",
+            "type": "enum",
+            "default": "`circle`",
+            "values": "`circle` / `rounded`",
+            "notes": "`circle` → `--radius-pill`; `rounded` → `--radius-md` (`--radius-sm` when `xs`)."
+        },
+        {
+            "name": "initials",
+            "type": "string",
+            "default": "—",
+            "values": "1–2 characters",
+            "notes": "Fallback text; mutually exclusive with `src` (`src` takes priority)."
+        },
+        {
+            "name": "decorative",
+            "type": "boolean",
+            "default": "`false`",
+            "values": "—",
+            "notes": "When adjacent name text exists, set `true` → `alt=\"\"` + `aria-hidden`."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slot: avatar contains no text/badge (badge belongs to organism card)."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Image path: `<img>` + 1px `--color-border-subtle` stroke; fallback path: background `--color-bg-muted` + text `--color-fg-default`",
+            "aria": "Image: `alt`; fallback: `aria-hidden=\"true\"` (initial is image alternative, not repeated by screen reader)."
+        }
+    ],
+    "a11y": {
+        "semantics": "`<img>` (with `src`) / `<span aria-hidden=\"true\">` (fallback).",
+        "keyboard": "Not participating (non-interactive).",
+        "aria": "`alt` required or `decorative`; on fallback `aria-hidden=\"true\"` and must have adjacent visible name, otherwise identity info completely lost.",
+        "contrast": [
+            {
+                "pair": "Fallback initial `fg-default` / `bg-muted`",
+                "light": "8.05",
+                "dark": "8.94",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Counterexample: `fg-muted` / `bg-muted` (not adopted)",
+                "light": "4.18",
+                "dark": "4.34",
+                "threshold": "Does not reach 4.5, so change text color."
+            }
+        ],
+        "focusRing": "Not applicable.",
+        "target": "Not applicable (non-clickable; if clickable, hit area provided by parent Link).",
+        "reducedMotion": "Not applicable.",
+        "notes": [
+            "Runtime load failure does not fallback to `onerror` (JS budget 0); `alt` displayed as text by browser, equivalent to graceful degradation.",
+            "`fallback` (no `src`) is a build-time branch, not a runtime state."
+        ]
+    },
+    "tokens": {
+        "color": ["--color-bg-muted", "--color-fg-default", "--color-border-subtle"],
+        "metric": [
+            "--space-6",
+            "--space-8",
+            "--space-10",
+            "--space-12",
+            "--space-16",
+            "--radius-pill",
+            "--radius-md",
+            "--radius-sm",
+            "--text-xs",
+            "--text-sm",
+            "--text-base",
+            "--text-lg",
+            "--font-sans",
+            "--font-weight-medium",
+            "--leading-none"
+        ],
+        "none": "Shadow: none."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.7)",
+        "columns": ["size", "Side length", "Fallback font size", "Stroke", "Radius"],
+        "rows": [
+            [
+                "`xs`",
+                "`--space-6`",
+                "`--text-xs`",
+                "1px `--color-border-subtle`",
+                "`--radius-pill` (`--radius-sm` when `rounded`)"
+            ],
+            ["`sm`", "`--space-8`", "`--text-xs`", "Same as above", "Same as above"],
+            ["`md`", "`--space-10`", "`--text-sm`", "Same as above", "Same as above"],
+            ["`lg`", "`--space-12`", "`--text-base`", "Same as above", "Same as above"],
+            ["`xl`", "`--space-16`", "`--text-lg`", "Same as above", "Same as above"]
+        ]
+    },
+    "forbidden": [
+        "Has `src` but does not provide `alt` (or set `decorative`).",
+        "Use `background-image` to crop the avatar (image semantics are lost along with `alt`).",
+        "Use `--color-fg-muted` for initial fallback (measured 4.18 / 4.34 fail the target).",
+        "Render the initial as an image.",
+        "Avatar packs badge/online-status dot.",
+        "Add `onclick` to Avatar (if clickable, delegate to parent Link / Button)."
+    ],
+    "related": ["skeleton", "card"]
+}

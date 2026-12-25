@@ -1,0 +1,141 @@
+{
+    "slug": "notice",
+    "kind": "ui",
+    "name": "Notice",
+    "cn": "Announcement bar",
+    "layer": "ui",
+    "spec": "src/components/UI/Notice.astro (per implementation)",
+    "source": "src/components/UI/Notice.astro",
+    "purpose": "Site-wide sticky top bar: a \"site notice\" statement with a dismiss action that can persist for a lifetime (localStorage) or a session (sessionStorage). It reads config, not props — site-level notices shouldn't be written on every page.",
+    "notFor": [
+        "In-page transient hints (form validation, action results) → use `Alert` (atom); announcement bar is site-level, stuck at top.",
+        "Interruptions requiring user choice to proceed → that's `<dialog>`'s job; announcement bar doesn't steal focus or lock scroll.",
+        "Marketing copy carousel beyond i18n: announcement bar reads one `notice.content` at a time, no queue.",
+        "Hints needing frequency distinction (every visit / once only) → this component only has `showOnce` two tiers, no frequency strategy.",
+        "Compliance info readers must see: dismissed permanently never reappears; compliance info must live in permanent page block."
+    ],
+    "props": [
+        {
+            "name": "(no props)",
+            "type": "—",
+            "default": "—",
+            "values": "—",
+            "notes": "All behavior from `src/config/feature.ts`'s `notice` object: `enable` / `title` / `content` / `path` / `key` / `showOnce` / `confirm` / `confirmText`. Component returns `null` entirely when `enable` is false or `path` doesn't match current path."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Title and body from i18n entries (`notice.title` / `notice.content` / `notice.confirmText`), no external content; change copy by editing config and entries."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "No matching key in storage: announcement bar streams in with SSR, sync inline script writes `notice-height` before first paint",
+            "visual": "Bar background shell-sunken, body shell-fg, bottom border shell-border; badge shell-accent solid + shell-accent-fg text",
+            "aria": "Container `role=\"status\"` + `aria-live=\"polite\"`"
+        },
+        {
+            "state": "hover",
+            "trigger": "Pointer hover on close / confirm button (`hover: hover` devices only)",
+            "visual": "Close / confirm button background shell-accent-subtle, text shell-accent (`hover: hover` devices only)",
+            "aria": "No change"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Tab to close / confirm button",
+            "visual": "G4 focus ring `outline: 2px solid` shell-ring, `outline-offset: 2px`",
+            "aria": "Native `<button>`, no ARIA needed"
+        },
+        {
+            "state": "dismissed",
+            "trigger": "Click close icon or \"Got it\"",
+            "visual": "`display: none`, and set `notice-height` to 0 (other sticky elements rely on it for spacing)",
+            "aria": "Next visit hidden by sync inline script before first paint (storage hit), no visible render"
+        },
+        {
+            "state": "disabled",
+            "trigger": "`notice.enable` is false, or `notice.path` configured but current path doesn't match",
+            "visual": "Entire block not rendered (storage check doesn't even run)",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<aside>` as page-level supplementary content; internally a title (optional `<strong>`) + body + one action button. Semantically not a `alert` — it doesn't interrupt screen readers.",
+        "keyboard": "Only Tab-reachable element is that one button (close icon or \"Got it\", rendered exclusively). No shortcuts, no Esc to close — announcement bar is not a dialog, doesn't capture keyboard.",
+        "aria": "`role=\"status\"` + `aria-live=\"polite\"`: appearance doesn't interrupt current speech. Close icon button has `aria-label=\"关闭公告\"` (hard-coded Chinese, not locale-driven). Confirm button accessible name is the label \"Got it\".",
+        "contrast": [
+            {
+                "pair": "Body fg-default / bar background bg-sunken",
+                "light": "8.49",
+                "dark": "8.73",
+                "threshold": "≥ 4.5 (body)"
+            },
+            {
+                "pair": "Badge fg-on-accent / accent-solid",
+                "light": "6.75",
+                "dark": "5.15",
+                "threshold": "≥ 4.5 (body)"
+            },
+            {
+                "pair": "Button hover text accent-solid / accent-subtle",
+                "light": "5.99",
+                "dark": "3.53",
+                "threshold": "≥ 4.5 (button text)"
+            }
+        ],
+        "focusRing": "G4 accepted: button uses 2px solid shell-ring focus ring, offset 2px.",
+        "target": "Close button icon 16x16 + 4px padding each side = 24x24, meets WCAG 2.2 24x24 minimum; confirm button height ~23.6px (text line-height 15.6px + vertical padding 8px), does not meet 24x24, implementation debt, non-compliant.",
+        "reducedMotion": "Only transition color / background-color; `prefers-reduced-motion` not involved, listed as debt.",
+        "notes": [
+            "Colors unified via shell aliases (shell-sunken / shell-fg / shell-fg-strong / shell-border / shell-accent / shell-accent-fg / shell-accent-subtle / shell-ring), mapped to color-* semantic layer by base.css.",
+            "Button hover contrast in dark theme is 3.53:1, below body text 4.5:1; implementation contrast debt, recorded as-is.",
+            "`notice-height` written by script to `<html>` for top nav offset; doc page has no nav, so only value write observed, no layout effect visible."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": ["--radius-sm", "--duration-fast"],
+        "none": "Colors do not declare color-* variables directly; uniformly read shell-sunken, shell-fg, shell-border, shell-accent, shell-accent-fg, shell-accent-subtle, shell-ring shell aliases, mapped to color-* semantic layer by base.css; metrics still use radius-sm and duration-fast."
+    },
+    "sizes": {
+        "title": "Dimensions (implementation measured)",
+        "columns": ["Part", "Font size", "Padding", "others"],
+        "rows": [
+            [
+                "Announcement bar body",
+                "text-sm (fallback 0.875rem)",
+                "space-2 / shell-gutter",
+                "sticky top 0, z-index 101"
+            ],
+            [
+                "Badge AI NOTICE",
+                "text-xs (fallback 0.75rem)",
+                "2px + space-2 (fallback 8px)",
+                "radius pill, mono, tracking-wide"
+            ],
+            [
+                "Close button",
+                "text-xs (fallback 0.75rem)",
+                "space-1 (fallback 4px)",
+                "SVG 16×16, stroke-width 2"
+            ],
+            [
+                "Confirm button",
+                "text-xs (fallback 0.75rem)",
+                "space-1 / space-2 (fallback 4px / 8px)",
+                "SVG 14×14, radius-sm"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Add another identical announcement bar in page (site-level declaration should appear once; duplicates cause independent close states).",
+        "Use announcement bar as `Alert`: it does not change with form state and has no tone.",
+        "Hard-code `notice.key` to empty string — causes storage key to degrade to content hash; changing one char triggers re-prompt.",
+        "Add auto-dismiss timer to announcement bar: reader may be reading, disappearance timing unpredictable.",
+        "Use announcement bar for legally required info (it can be permanently dismissed)."
+    ],
+    "related": ["alert", "banner"]
+}

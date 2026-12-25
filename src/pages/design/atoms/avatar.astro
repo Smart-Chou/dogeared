@@ -1,0 +1,35 @@
+---
+/**
+ * /design/atoms/avatar/ — Avatar doc page
+ * Data: src/pages/design/_docs/data/avatar.json · Contract: DESIGN.md §5.6.7
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import Avatar from "~/components/UI/atom/Avatar.astro";
+
+const doc = bySlug("avatar");
+const sizes = ["xs", "sm", "md", "lg", "xl"] as const;
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame
+        layout="row"
+        caption="Initial-letter fallback · circle (build-time branch, no JS required)"
+    >
+        {sizes.map((size) => <Avatar size={size} initials="MC" />)}
+    </DemoFrame>
+
+    <DemoFrame layout="row" caption="Initial-letter fallback · rounded">
+        {sizes.map((size) => <Avatar size={size} shape="rounded" initials="MC" />)}
+    </DemoFrame>
+
+    <DemoFrame
+        layout="row"
+        caption="Image path: alt is identity description (person name), not 'avatar'"
+    >
+        <Avatar src="/favicon.svg" alt="Marx Chou" size="md" />
+        <Avatar src="/favicon.svg" alt="Marx Chou" size="lg" shape="rounded" />
+        <Avatar src="/favicon.svg" alt="" size="md" decorative />
+    </DemoFrame>
+</AtomDoc>

@@ -1,0 +1,187 @@
+{
+    "slug": "pagehero",
+    "name": "PageHero",
+    "cn": "Header",
+    "layer": "molecule",
+    "spec": "DESIGN.md §5.6.13",
+    "source": "src/components/UI/molecule/PageHero.astro",
+    "purpose": "Unified content page header: kicker + h1 + lede + stats row + optional bottom border, so six pages share one first-screen skeleton.",
+    "notFor": [
+        "Home page hero → `HeroMasthead` (organism, owns composition).",
+        "A group subheading within a page → `SectionHead`.",
+        "Article body header → handled by article template."
+    ],
+    "props": [
+        {
+            "name": "title",
+            "type": "string",
+            "default": "—",
+            "values": "**Required**",
+            "notes": "h1 text."
+        },
+        {
+            "name": "kicker",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Mono uppercase label with prefixed accent short rule; if empty, entire line (including short rule) not rendered."
+        },
+        {
+            "name": "lede",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Subcopy, single paragraph; if empty, no empty container rendered."
+        },
+        {
+            "name": "meta",
+            "type": "array",
+            "default": "`[]`",
+            "values": "`{ icon?, label, quiet? }[]`",
+            "notes": "Stats / status row; `quiet: true` uses `fg-muted` muted variant; if empty array, entire row not rendered."
+        },
+        {
+            "name": "divider",
+            "type": "boolean",
+            "default": "`true`",
+            "values": "—",
+            "notes": "Bottom 1px divider (`border-subtle`); series page passes `false`."
+        },
+        {
+            "name": "id",
+            "type": "string",
+            "default": "—",
+            "values": "Provide at least one of `slug`",
+            "notes": "h1 id; page `aria-labelledby` depends on it."
+        },
+        {
+            "name": "slug",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Fallback when `id` is not provided: h1 id = `${slug}-title`."
+        },
+        {
+            "name": "titleClass",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Additional semantic class for h1 (preserves `.page-hero__title`); only for existing page contract selectors, e.g. `donations-title` / `talks-title`; no visual change."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "default",
+            "required": "No",
+            "notes": "Header extra row (tag group, external link button); if omitted, entire block not rendered."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Single form: kicker `--color-fg-muted` + rule `--color-accent-solid`; h1 `--color-fg-heading` + `--text-4xl`; lede `--color-fg-default` + `--text-base` + `--measure-prose`; meta defaults to `--color-fg-default`, `quiet` tier `--color-fg-muted` + `--text-xs`; `divider` uses `--color-border-subtle`",
+            "aria": "h1 carries `id`; the page points to it with `aria-labelledby`"
+        }
+    ],
+    "a11y": {
+        "semantics": "Outer `<header>` + `<h1>`; kicker is `<p>` (not a heading, avoids outline disruption); meta uses list semantics, icon `aria-hidden=\"true\"`.",
+        "keyboard": "Does not participate (not focusable); slot controls bring their own states and focus rings.",
+        "aria": "h1 must have `id` (at least one of `id` or `slug`); otherwise page cannot `aria-labelledby`.",
+        "contrast": [
+            {
+                "pair": "h1 `fg-heading` / `bg-canvas`",
+                "light": "16.29",
+                "dark": "15.89",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "lede `fg-default` / `bg-canvas`",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Meta muted variant `fg-muted` / `bg-canvas`",
+                "light": "4.64",
+                "dark": "5.14",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Kicker short rule (decorative) `accent-solid` / `bg-canvas`",
+                "light": "6.43",
+                "dark": "5.15",
+                "threshold": "No threshold (decorative, carries no information)."
+            }
+        ],
+        "focusRing": "Not applicable (no self interaction).",
+        "target": "Not applicable.",
+        "reducedMotion": "No animations, no transitions (0 `transition`).",
+        "notes": [
+            "h1 prohibits `clamp()` / `vw` : only a single 768 breakpoint allowed; ≥768 `--text-4xl`, ≤768 `--text-3xl`.",
+            "When kicker empty, short rule also not rendered — otherwise leaves an orphan horizontal line."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-fg-heading",
+            "--color-fg-default",
+            "--color-fg-muted",
+            "--color-accent-solid",
+            "--color-border-subtle"
+        ],
+        "metric": [
+            "--space-1",
+            "--space-2",
+            "--space-3",
+            "--space-4",
+            "--space-6",
+            "--space-12",
+            "--text-4xl",
+            "--text-3xl",
+            "--text-base",
+            "--text-xs",
+            "--font-sans",
+            "--font-serif",
+            "--font-mono",
+            "--font-weight-regular",
+            "--tracking-tight",
+            "--tracking-wide",
+            "--leading-tight",
+            "--leading-relaxed",
+            "--measure-prose"
+        ],
+        "none": "Shadow: none (header is not a surface)."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.13)",
+        "columns": ["Item", "≥768", "≤768"],
+        "rows": [
+            ["h1", "`--text-4xl`", "`--text-3xl`"],
+            ["kicker", "`--text-xs` + `--font-mono` + `--tracking-wide`", "Same as left"],
+            [
+                "lede",
+                "`--text-base` + `--leading-relaxed`",
+                "No reduction (body readability first)"
+            ],
+            ["Accent rule", "Width `--space-12`, height 2px", "Same as left"],
+            ["Vertical rhythm", "Top `--space-6` / bottom `--space-6`", "At ≤450, `--space-4`"],
+            ["meta gap", "`--space-3`", "≤450 `--space-2`"]
+        ]
+    },
+    "forbidden": [
+        "Add `clamp()` / `vw` / third font-size tier  to h1.",
+        "Write page-specific visuals in component (cards, grids, tag colors).",
+        "Use kicker to carry navigation or clickable content.",
+        "`meta` stuffed with long sentence (exceeds one line → lede); `quiet` expresses \"secondary\" not \"disabled\".",
+        "Shadow / gradient / background color blocks."
+    ],
+    "related": ["icon", "divider", "sectionhead"]
+}

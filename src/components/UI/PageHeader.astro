@@ -1,0 +1,68 @@
+---
+interface Props {
+    title: string;
+    subtitle: string;
+    buildTime?: string;
+    showIcon?: boolean;
+}
+
+const { title, subtitle, buildTime, showIcon = false } = Astro.props;
+---
+
+<div class="page-header">
+    {
+        showIcon && (
+            <div class="header-icon">
+                <slot name="icon" />
+            </div>
+        )
+    }
+    <h1>{title}</h1>
+    <p class="subtitle">{subtitle}</p>
+    {buildTime && <p class="build-time">{buildTime}</p>}
+</div>
+
+<style>
+    .page-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .header-icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 1rem;
+        background: var(--color-accent-solid);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-fg-on-accent);
+    }
+
+    .header-icon :global(svg) {
+        width: 32px;
+        height: 32px;
+    }
+
+    .page-header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: var(--color-title);
+    }
+
+    .subtitle {
+        font-size: 1rem;
+        color: var(--color-text);
+    }
+
+    .build-time {
+        font-size: 0.8rem;
+        /* Originally --color-text + opacity.6, blends on dark surface to 0x82807c gray = 4.32:1 (short 0.18).
+           Changed to solid muted (dark 6.68:1 / light 6.1:1), no opacity reliance. */
+        color: var(--color-muted);
+        opacity: 1;
+        margin-top: 0.25rem;
+    }
+</style>

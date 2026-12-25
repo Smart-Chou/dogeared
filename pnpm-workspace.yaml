@@ -1,0 +1,33 @@
+packages:
+    - "packages/*"
+
+allowBuilds:
+    esbuild: true
+    sharp: true
+
+minimumReleaseAgeExclude:
+    - "@expressive-code/core@0.44.0"
+    - "@expressive-code/plugin-frames@0.44.0"
+    - "@expressive-code/plugin-shiki@0.44.0"
+    - "@expressive-code/plugin-text-markers@0.44.0"
+    - astro-expressive-code@0.44.0
+    - expressive-code@0.44.0
+    - rehype-expressive-code@0.44.0
+    - "@waline/client@3.17.0"
+
+overrides:
+    yaml: ">=2.8.3"
+    source-map-js: ">=1.2.2"
+    postcss-selector-parser: ">=7.1.6"
+    katex: "^0.19.0"
+    http-cache-semantics: ">=4.3.0"
+    # @swup/plugin@3 depends on unmaintained microbundle@0.15.1, bringing in old serialize-javascript/css-what/glob/minimatch trees.
+    # @swup/parallel-plugin and @swup/route-name-plugin only use their CLIs during their own release builds; they are not called at site runtime;
+    # unifying to 4.0.0 (depending only on swup) will remove the entire microbundle tree.
+    "@swup/plugin": "^4.0.0"
+    css-what: ">=8.1.0"
+    glob: ">=14.0.6"
+    # Pin satori across the board to fflate@0.7.3 (GHSA-px8p-9vwx-vf98, <0.7.5).
+    # Only override satori's sub-dependency to the same minor 0.7.5; do not write a global `fflate`,
+    # otherwise it will incorrectly downgrade @iconify/tools's required ^0.8.3.
+    satori>fflate: "^0.7.5"

@@ -1,0 +1,140 @@
+{
+    "slug": "donate",
+    "kind": "ui",
+    "name": "Donate",
+    "cn": "Donate",
+    "layer": "ui",
+    "spec": "src/components/UI/Donate.astro (per implementation)",
+    "source": "src/components/UI/Donate.astro",
+    "styleSource": "src/styles/article.css",
+    "purpose": "Article-bottom appreciation entry: one button + one native `<dialog>` containing WeChat/Alipay QR codes and an \"All Appreciators\" entry. QR codes are images, not theme-aware — so the modal uses a single color scheme.",
+    "notFor": [
+        "Site-level \"Support This Site\" block (home / about) → static content, no modal needed.",
+        "Replace sponsor page `/donate/`: only two QR codes here; list and description live on a separate page.",
+        "Donations requiring form input (amount selection, message) → component only has QR codes, no amount field.",
+        "Compliance scenarios requiring payment records: modal produces no orders or callbacks.",
+        "Make the appreciation button the primary CTA: it sits after the body, visual weight lower than share and comments."
+    ],
+    "props": [
+        {
+            "name": "locale",
+            "type": "`string`",
+            "default": "`\"zh\"`",
+            "values": "`zh` / `en`",
+            "notes": "Determines the language pack for button and modal copy, and whether the \"All Appreciators\" link points to `/donate/` or `/en/donate/`. QR codes themselves come from `src/config/feature.ts`'s `donate` config, locale-independent."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Button, modal, QR codes, list entry all built-in. Adding content requires modifying the component or config."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "120×40 solid button (`#d31f2a` bg + `#fff` text, 8px radius), icon from `mingcute:hand-heart-line`; styles in `article.css`'s `.donate .reward .reward-btn`",
+            "aria": "Native `<button>`, accessible name is \"Appreciation\" copy + icon (icon has no label)"
+        },
+        {
+            "state": "hover",
+            "trigger": "Pointer hovers over button",
+            "visual": "Component only declares `transition: box-shadow 0.5s` but has no `:hover` rules — hover has no visual feedback",
+            "aria": "No change"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Tab to button / close button and links inside modal",
+            "visual": "No custom focus ring, falls back to browser default outline",
+            "aria": "No change"
+        },
+        {
+            "state": "selected",
+            "trigger": "Click button → `dialog.showModal()`",
+            "visual": "Modal centered, `max-width: 430px`, 16px radius; header = title + close button, content = thank-you text + two QR codes + \"All Appreciators List\" card; `::backdrop` from `color-surface-translucent` (missing key → transparent bg)",
+            "aria": "Native `<dialog>`: `showModal()` provides focus trap, Esc close, and `aria-modal`; focus returns to trigger button on close"
+        },
+        {
+            "state": "disabled",
+            "trigger": "`donate.enable` is false (true in this repo)",
+            "visual": "—",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "A `<div class=\"donate\">` wraps the button and native `<dialog>`. Modal title is `<div class=\"header-title\">` instead of `<h2>`, and there is no `aria-labelledby` — so the dialog's accessible name is empty.",
+        "keyboard": "Button Enter/Space opens; modal Tab cycles through close button, QR codes, \"All Appreciators\" link (native dialog focus trap); Esc closes; click overlay closes.",
+        "aria": "Close button's `aria-label` hard-coded English `Close`; screen readers read English on Chinese pages. Modal lacks `aria-labelledby` / `aria-describedby`; QR codes' `alt` comes from dictionary entries (WeChat/Alipay), info complete.",
+        "contrast": [
+            {
+                "pair": "Appreciation button text `#fff` / button bg `#d31f2a`",
+                "light": "5.25",
+                "dark": "5.25",
+                "threshold": "≥ 4.5 (button text)"
+            },
+            {
+                "pair": "Thank-you text (declared `color-accent` missing → inherits body color) / modal bg `color-bg` (missing → transparent → page bg)",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5 (body)"
+            },
+            {
+                "pair": "\"All Appreciators List\" link (`color-accent` missing → inherits) / page bg",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5 (body link)"
+            }
+        ],
+        "focusRing": "No custom focus ring (G4 not wired): button, close button, list link all use browser default outline.",
+        "target": "Button 120×40 — height 40 below comfortable 44 but meets WCAG 2.2 minimum 24; close button `padding: 8px` + `1rem` glyph, hit area ~32×32.",
+        "reducedMotion": "Modal open has `animation: fade-up 0.5s` (article.css), **no** `prefers-reduced-motion` branch — reduced-motion users still see the slide-up. Listed as debt.",
+        "notes": [
+            "Measured scope: declared values from `article.css`'s `.donate` rules, parsed by tokens.json, calculated via WCAG formula, 2 decimal places. **Doc page does not load article.css**, browser shows unstyled button (browser default gray), different origin from production page.",
+            "Button bg `#d31f2a` was changed to beat original `#ff3842`'s 3.56:1 (comment next to rule), `#fff` text on top passes — this is the only color in the component \"changed for contrast\".",
+            "Two `var(color-accent)` in modal (thank-you text, list link) and `var(color-bg)` / `var(color-border)` / `var(color-code-bg)` / `var(shadow-sm)` are all legacy keys, absent in tokens.json — modal bg therefore falls back to transparent, radius and shadow only from literals.",
+            "The script has three cleanup routines specifically for SPA navigation: `swup:visit:start` / `astro:before-swap` / clicking links inside the dialog — because `<dialog>` is top layer, when elements are replaced the `toggle` event does not fire, leaving the scroll lock behind.",
+            "QR code image uses `format=\"avif\"` + `quality={80}` + `width={200}` for build-time transcoding; changing the code only requires replacing the file in `src/assets/qr/`, no component changes."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": [],
+        "none": "Colors / metrics: component file contains 0 tokens (all styles in `article.css`). The `color-bg`, `color-border`, `color-accent`, `color-code-bg`, `color-surface-translucent`, `shadow-sm`, `space`, `content-width`, `radius`, `radius-full` referenced by that CSS do not exist in tokens.json; only hard-coded `#d31f2a` / `#fff` / size literals actually apply."
+    },
+    "sizes": {
+        "title": "Size (article.css declared value)",
+        "columns": ["Part", "size", "Description", "Source"],
+        "rows": [
+            [
+                "Appreciation button",
+                "120px × 40px",
+                "≤450px: width 100% / height 36px",
+                "article.css"
+            ],
+            ["Button radius", "8px", "Different from `radius-sm` (6px)", "article.css"],
+            ["Dialog width", "max-width 430px / calc(100% - 40px)", "Radius 16px", "article.css"],
+            [
+                "Dialog header",
+                "height 64px / padding 20px",
+                "Title bar + top-right close",
+                "article.css"
+            ],
+            [
+                "Payment code",
+                "width 200 (build-time avif conversion)",
+                "Two-column grid, gap 1rem",
+                "Component + article.css"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Treat QR code as a regular `<img>` authored by hand: component goes through `astro:assets`, build-time converts to avif and crops to 200 width.",
+        "Putting long scrollable content in the dialog: `modal-content`'s `max-height` is `calc(80vh - 46px)`, overflow scrolls internally, poor mobile experience.",
+        "Remove close logic on SPA navigation: `<dialog>` is top layer, persists after navigation and locks scroll.",
+        "Add `aria-modal=\"true\"` to dialog: native `showModal()` already handles it, duplicate declaration may conflict with focus trap.",
+        "Change close button's `aria-label` to icon inner text: it is currently English `Close`, should follow locale."
+    ],
+    "related": ["qrcard", "donatorslist"]
+}

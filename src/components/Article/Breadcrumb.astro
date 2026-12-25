@@ -1,0 +1,45 @@
+---
+/**
+ * Article breadcrumb
+ *
+ * Move to above the title (Stitch `toc` / `mobile_article_detail` position), class name changes to
+ * `post-crumbs*` scope, does not interfere with old `article.css`'s `.breadcrumb*` rule.
+ * Last item is current page (aria-current="page"), narrow screens truncate with ellipsis instead of wrapping three lines.
+ */
+import { normalizeTag } from "~/utils/article-stats";
+
+interface Props {
+    title: string;
+    firstTag?: string;
+    isEn?: boolean;
+}
+
+const { title, firstTag, isEn = false } = Astro.props;
+
+const homeLabel = isEn ? "Blog" : "博客";
+const homeUrl = isEn ? "/en/blog/1/" : "/blog/1/";
+const normalizedTag = firstTag ? normalizeTag(firstTag) : "";
+const tagUrl = normalizedTag ? `${isEn ? "/en" : ""}/tags/${normalizedTag}/` : "";
+---
+
+<nav class="post-crumbs" aria-label={isEn ? "Breadcrumb" : "面包屑"}>
+    <ol class="post-crumbs__list">
+        <li class="post-crumbs__item">
+            <a href={homeUrl} class="post-crumbs__link">{homeLabel}</a>
+        </li>
+        {
+            normalizedTag && (
+                <li class="post-crumbs__item">
+                    <a href={tagUrl} class="post-crumbs__link">
+                        {normalizedTag}
+                    </a>
+                </li>
+            )
+        }
+        <li class="post-crumbs__item">
+            <span class="post-crumbs__current" aria-current="page">
+                {title}
+            </span>
+        </li>
+    </ol>
+</nav>

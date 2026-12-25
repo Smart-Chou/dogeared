@@ -1,0 +1,61 @@
+---
+/**
+ * Icon — DESIGN.md §5.6.6 (atom)
+ *
+ * Dependency whitelist: Icons/DynamicIcon.
+ * Color: this component consumes no --color-*; fill/stroke inherits from parent via currentColor in icon data.
+ * Size: --space-* (drives DynamicIcon font-size baseline canvas).
+ *
+ * Semantics: DynamicIcon outputs a non-attribute-injectable <svg>, so aria semantics are carried by the outer span.
+ * (aria-hidden applies to entire subtree; role="img" + aria-label expresses meaningful icon).
+ * SVG focusable="false" cannot be injected (DynamicIcon does not pass through attributes); in modern browsers <svg>.
+ * Default not in tab sequence (attribute only mattered for IE / legacy Edge).
+ */
+import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+
+export interface Props {
+    /** Icon names from the closed Icons/ set; missing at build time yields no glyph (no runtime fallback). */
+    name: string;
+    size?: "xs" | "sm" | "md" | "lg";
+    /** Passed => becomes semantic (role="img" + aria-label); omitted => always decorative. */
+    label?: string;
+    class?: string;
+}
+
+const { name, size = "md", label, class: className } = Astro.props;
+---
+
+<span
+    class:list={["icon", `icon--${size}`, className]}
+    role={label ? "img" : undefined}
+    aria-label={label}
+    aria-hidden={label ? undefined : "true"}
+>
+    <DynamicIcon name={name} />
+</span>
+
+<style>
+    .icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        line-height: 0;
+    }
+
+    .icon--xs {
+        font-size: var(--space-4);
+    }
+
+    .icon--sm {
+        font-size: var(--space-5);
+    }
+
+    .icon--md {
+        font-size: var(--space-6);
+    }
+
+    .icon--lg {
+        font-size: var(--space-8);
+    }
+</style>

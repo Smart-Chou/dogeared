@@ -1,0 +1,290 @@
+---
+/**
+ * Device (Chinese-language route)
+ * ------------------------------------------------------------------
+ * The page does only three things: fetch data (entity contract normalization) → group by category → hand off to display-layer cards.
+ * Empty state / error state are both page states: the route always returns 200; navigation and other pages are unaffected.
+ * Build-time `PUBLIC_DEVICES_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
+ *
+ * The shell (page header / sections / three states / dropped notice) reuses `pages/entities.css`;
+ * This page only includes one additional `pages/entities-b.css` (two card systems: devices and games).
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/entities.css";
+import "~/styles/pages/entities-b.css";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+import Alert from "~/components/UI/atom/Alert.astro";
+import DeviceCard from "~/components/Display/DeviceCard.astro";
+import { devices, devicesMeta } from "~/data/entities/devices";
+import {
+    DEVICE_CATEGORY_ORDER,
+    DEVICE_STATUS_RANK,
+    deviceCategoryLabel,
+    deviceSpec,
+    formatUpdated,
+    normalizeCollection,
+} from "~/types/entities";
+import { getLocale } from "~/utils/i18n";
+import { site } from "~/config";
+
+const loc = getLocale(Astro.currentLocale || "zh");
+const isEn = loc === "en";
+
+const feed = normalizeCollection(devices, devicesMeta, deviceSpec, {
+    force: import.meta.env.PUBLIC_DEVICES_STATE,
+});
+
+// In-group sorting: active items first, retired ones last; same status sorted by name so the order stays stable when scanning.
+const items = [...feed.items].sort(
+    (a, b) =>
+        DEVICE_STATUS_RANK[a.status] - DEVICE_STATUS_RANK[b.status] || a.name.localeCompare(b.name),
+);
+
+const groups = DEVICE_CATEGORY_ORDER.map((category) => ({
+    category,
+    label: deviceCategoryLabel(category, loc),
+    // The primary device goes first in this group: it must span the full row, so no half-column gap remains in the first row.
+    items: items
+        .filter((device) => device.category === category)
+        .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))),
+})).filter((group) => group.items.length > 0);
+
+// Assign sequence numbers in **visual order** (number after grouping): ordering by items first would give the "Network" device 04.
+// But it is listed after 05 — a numbering jump like 01 02 03 05 04 on screen makes readers assume an entry is missing.
+const ordinalOf = new Map(
+    groups.flatMap((group) => group.items).map((device, position) => [device.id, position + 1]),
+);
+
+const inUseCount = items.filter((device) => device.status === "in-use").length;
+const specCount = new Set(items.flatMap((device) => device.specs)).size;
+
+const copy = isEn
+    ? {
+          kicker: "DEVICES · THE RIG",
+          title: "Devices",
+          lede: "The machines this site is written and served from — a small server, a desk hub, a laptop that travels, and the router all of it hangs off.",
+          listMeta: "Grouped by role · in-use first",
+          filterLabel: "Filter by category",
+          allLabel: "All devices",
+          shownLabel: "Showing",
+          featuredLabel: "Daily driver",
+          ratingLabel: "Rating",
+          deviceOne: "devices",
+          inUseOne: "in use",
+          specOne: "distinct specs",
+          updatedPrefix: "data updated",
+          emptyTitle: "No devices listed yet",
+          emptyText:
+              "This site has not filled in its device data yet. The empty state is part of the page: the route still resolves.",
+          errorTitle: "Device data could not be read",
+          errorText:
+              "The device file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+          reason: "Reason code",
+      }
+    : {
+          kicker: "设备 · 装备台",
+          title: "设备",
+          lede: "这个站点从哪几台机器上写出来、跑起来：一台小服务器、一个桌面中枢、一台随身笔电，还有撑着它们的路由器。",
+          listMeta: "按角色分组 · 在用的排在前面",
+          filterLabel: "按分类筛选",
+          allLabel: "全部设备",
+          shownLabel: "显示",
+          featuredLabel: "主力工位",
+          ratingLabel: "评分",
+          deviceOne: "台设备",
+          inUseOne: "台在用",
+          specOne: "项规格",
+          updatedPrefix: "数据更新于",
+          emptyTitle: "还没有设备记录",
+          emptyText: "这个站点还没填设备数据。空态也是页面的一部分：路由照常可访问。",
+          errorTitle: "设备数据读取失败",
+          errorText: "设备数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
+          reason: "原因代码",
+      };
+
+const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
+const countLabel = `${items.length} ${copy.deviceOne}`;
+const inUseLabel = `${inUseCount} ${copy.inUseOne}`;
+const specLabel = `${specCount} ${copy.specOne}`;
+---
+
+<BaseLayout
+    locale={loc}
+    title={`${copy.title} - ${site.title}`}
+    description={copy.lede}
+    keywords={["Devices", "设备", "HomeLab", "装备"]}
+>
+    <article
+        class="entities entities--devices"
+        data-devices-status={feed.status}
+        data-devices-total={feed.total}
+        data-devices-groups={groups.length}
+        data-devices-stale={String(feed.stale)}
+        data-devices-updated={feed.updated ?? ""}
+        data-filter-scope
+        aria-labelledby="devices-title"
+    >
+        <header class="entities-hero">
+            <p class="entities-kicker">{copy.kicker}</p>
+            <h1 class="entities-title" id="devices-title">{copy.title}</h1>
+            <p class="entities-lede">{copy.lede}</p>
+            <div class="entities-hero__meta">
+                <span class="entities-chip">
+                    <Icon name="tabler:devices" size="xs" />
+                    {countLabel}
+                </span>
+                {
+                    inUseCount > 0 && (
+                        <span class="entities-chip">
+                            <Icon name="tabler:bolt" size="xs" />
+                            {inUseLabel}
+                        </span>
+                    )
+                }
+                {
+                    specCount > 0 && (
+                        <span class="entities-chip">
+                            <Icon name="tabler:cpu" size="xs" />
+                            {specLabel}
+                        </span>
+                    )
+                }
+                {
+                    updatedLabel && (
+                        <span class="entities-chip entities-chip--quiet">
+                            {copy.updatedPrefix} {updatedLabel}
+                        </span>
+                    )
+                }
+            </div>
+        </header>
+
+        {
+            feed.status === "ok" && items.length > 1 && groups.length > 1 && (
+                <div
+                    class="entity-filter"
+                    data-entity-filter
+                    role="group"
+                    aria-label={copy.filterLabel}
+                >
+                    <div class="entity-filter__chips">
+                        <button
+                            type="button"
+                            class="entity-filter__btn is-active"
+                            data-filter-value="all"
+                            aria-pressed="true"
+                        >
+                            {copy.allLabel}
+                        </button>
+                        {groups.map((group) => (
+                            <button
+                                type="button"
+                                class="entity-filter__btn"
+                                data-filter-value={group.category}
+                                aria-pressed="false"
+                            >
+                                {group.label}
+                            </button>
+                        ))}
+                    </div>
+                    <p class="entity-filter__count" aria-live="polite">
+                        {copy.shownLabel} <span data-filter-count>{items.length}</span>
+                        <span aria-hidden="true"> / </span>
+                        {items.length}
+                    </p>
+                </div>
+            )
+        }
+
+        {
+            feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
+                <p class="entities-notice" data-devices-dropped={feed.dropped}>
+                    {isEn
+                        ? `${feed.dropped} entries failed validation and are not listed below.`
+                        : `有 ${feed.dropped} 条数据未通过校验，未在下方列出。`}
+                </p>
+            )
+        }
+
+        <div class="device-sections">
+            {
+                feed.status === "ok" &&
+                    groups.map((group) => (
+                        <section
+                            class="entities-section"
+                            data-filter-section
+                            aria-labelledby={`device-cat-${group.category}`}
+                        >
+                            <div class="entities-section__head">
+                                <h2
+                                    class="entities-section__title"
+                                    id={`device-cat-${group.category}`}
+                                >
+                                    {group.label}
+                                </h2>
+                                <p class="entities-section__meta">
+                                    <span data-section-count>{group.items.length}</span>{" "}
+                                    {copy.deviceOne}
+                                </p>
+                            </div>
+                            <ol class="device-grid" role="list">
+                                {group.items.map((device) => (
+                                    <li
+                                        class:list={[
+                                            "device-grid__item",
+                                            device.featured && "device-grid__item--featured",
+                                        ]}
+                                        data-filter-item
+                                        data-filter-tags={group.category}
+                                    >
+                                        <DeviceCard
+                                            device={device}
+                                            index={ordinalOf.get(device.id) ?? 1}
+                                            locale={loc}
+                                            featuredLabel={copy.featuredLabel}
+                                            ratingLabel={copy.ratingLabel}
+                                        />
+                                    </li>
+                                ))}
+                            </ol>
+                        </section>
+                    ))
+            }
+
+            {
+                feed.status === "error" && (
+                    <div class="entities-state" data-devices-error={feed.issue?.code ?? "unknown"}>
+                        <Alert tone="warning" title={copy.errorTitle}>
+                            {copy.errorText}
+                        </Alert>
+                        <p class="entities-state__hint">
+                            {copy.reason}：{feed.issue?.code ?? "unknown"}
+                        </p>
+                    </div>
+                )
+            }
+
+            {
+                feed.status === "empty" && (
+                    <div
+                        class="entities-state entities-state--empty"
+                        data-devices-empty={feed.issue?.code ?? "unknown"}
+                    >
+                        <span class="entities-state__icon" aria-hidden="true">
+                            <Icon name="tabler:devices" size="lg" />
+                        </span>
+                        <p class="entities-state__title">{copy.emptyTitle}</p>
+                        <p class="entities-state__text">{copy.emptyText}</p>
+                    </div>
+                )
+            }
+        </div>
+    </article>
+
+    <script>
+        import { initEntityFilter } from "~/scripts/entity-filter";
+
+        initEntityFilter();
+    </script>
+</BaseLayout>

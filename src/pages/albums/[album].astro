@@ -1,0 +1,141 @@
+---
+/**
+ * gallery detail (Chinese route)
+ * ------------------------------------------------------------------
+ * Structure: header (gallery name / count / location / shoot date) + photo masonry + lightbox hint.
+ *
+ * This card's three hard boundaries are all here:
+ * 1. **Thumbnail/original separation**: in `AlbumGrid`, `<img>` reads site `/cdn-cgi/image/width=…`
+ *  thumbnails, `<a href>` reads CDN originals; different origins, different strings; e2e reconciles count and shape directly.
+ * 2. **Lightbox reuse**: container id `#fancybox-gallery`, bound to BaseLayout's resident
+ *  `~/scripts/fancybox-album` (`~/utils/fancybox.ts`). This page has 0 lines of lightbox code.
+ * 3. **Column count is a breakpoint contract**: in albums.css 390→1, 768→2, 1440→3; no auto-fill
+ *  lucky guess (e2e asserts computed columnCount).
+ *
+ * Routes generated only from validated entries (bad data yields no 200 empty-shell page);
+ * gallery id keeps existing URL (`shenzhen_feng-huang-shan`), no slug rewrite.
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/entities.css";
+import "~/styles/pages/albums.css";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+import AlbumGrid from "~/components/Display/AlbumGrid.astro";
+import { albums, albumsMeta } from "~/data/entities/albums";
+import {
+    albumPlaceLabel,
+    albumSpan,
+    albumSpec,
+    formatUpdated,
+    normalizeCollection,
+    type Album,
+} from "~/types/entities";
+import { getPicImageUrl } from "~/utils";
+import { getLocale } from "~/utils/i18n";
+import { site } from "~/config";
+
+export function getStaticPaths() {
+    const feed = normalizeCollection(albums, albumsMeta, albumSpec);
+    return feed.items.map((album) => ({
+        params: { album: album.id },
+        props: { album },
+    }));
+}
+
+type Props = { album: Album };
+
+const { album } = Astro.props;
+const loc = getLocale(Astro.currentLocale || "zh");
+const isEn = loc === "en";
+
+const name = album.name[isEn ? "en" : "zh"];
+const place = albumPlaceLabel(album.place, isEn ? "en" : "zh");
+const span = albumSpan(album);
+const backHref = isEn ? "/en/albums/" : "/albums/";
+const updatedLabel = formatUpdated(album.updated, null, isEn ? "en" : "zh");
+
+const copy = isEn
+    ? {
+          back: "Back to albums",
+          kicker: "ALBUM · FIELD NOTES",
+          photoOne: "photos",
+          listTitle: "Photographs",
+          listMeta: "Thumbnails here · originals open in the lightbox",
+          note: "Click any photo to open the lightbox: arrow keys page through, Esc closes it, and focus returns to the photo you clicked. Each thumbnail above is a width-limited render (640 wide); the lightbox loads the original from the image host.",
+          updatedPrefix: "album checked",
+      }
+    : {
+          back: "返回相册列表",
+          kicker: "ALBUM · 走走拍拍",
+          photoOne: "张照片",
+          listTitle: "照片",
+          listMeta: "这里只加载缩略图 · 原图交给灯箱",
+          note: "点任意照片打开灯箱：左右方向键翻页，Esc 关闭后焦点回到你点的那一张。上方每张都是按宽度压过的缩略图（640 宽），灯箱才去图床取原图。",
+          updatedPrefix: "相册核对于",
+      };
+
+const description = isEn
+    ? `${name} · ${place}${span ? ` · ${span}` : ""} · ${album.photos.length} photos`
+    : `${name} · ${place}${span ? ` · ${span}` : ""} · ${album.photos.length} 张照片`;
+---
+
+<BaseLayout
+    locale={loc}
+    title={`${name} - ${isEn ? "Album" : "相册"} - ${site.title}`}
+    description={description}
+    image={getPicImageUrl(album.photos[0], 640)}
+    imageAlt={name}
+    keywords={[name, isEn ? "Album" : "相册", isEn ? "Photos" : "照片", place]}
+>
+    <article
+        class="entities entities--albums"
+        data-album-detail={album.id}
+        data-album-photos={album.photos.length}
+        data-album-place={album.place}
+        data-album-span={span}
+        aria-labelledby="album-title"
+    >
+        <header class="entities-hero">
+            <a class="album-detail__back" href={backHref}>← {copy.back}</a>
+            <p class="entities-kicker">{copy.kicker}</p>
+            <h1 class="entities-title" id="album-title">{name}</h1>
+            <div class="entities-hero__meta">
+                <span class="entities-chip">
+                    <Icon name="tabler:photo" size="xs" />
+                    {album.photos.length}
+                    {copy.photoOne}
+                </span>
+                {
+                    span && (
+                        <span class="entities-chip">
+                            <Icon name="tabler:clock" size="xs" />
+                            {span}
+                        </span>
+                    )
+                }
+                <span class="entities-chip">
+                    <Icon name="tabler:map-pin-filled" size="xs" />
+                    {place}
+                </span>
+                {
+                    updatedLabel && (
+                        <span class="entities-chip entities-chip--quiet">
+                            {copy.updatedPrefix} {updatedLabel}
+                        </span>
+                    )
+                }
+            </div>
+        </header>
+
+        <section class="entities-section" aria-labelledby="album-photos-title">
+            <div class="entities-section__head">
+                <h2 class="entities-section__title" id="album-photos-title">{copy.listTitle}</h2>
+                <p class="entities-section__meta">{copy.listMeta}</p>
+            </div>
+
+            <AlbumGrid album={album} locale={loc} />
+
+            <p class="album-detail__note">{copy.note}</p>
+        </section>
+    </article>
+</BaseLayout>

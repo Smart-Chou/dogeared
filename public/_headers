@@ -1,0 +1,30 @@
+# Cloudflare Pages response headers
+#
+# Background: Pages serves static assets with `max-age=0, must-revalidate`, so every page open
+# revalidates that 100KB+ CSS file. On a weak network or behind a proxy that revalidation fails
+# and the page shows HTML only; clicking one link (swup refetches HTML + CSS) restores it —
+# visible as "opened the page with no styles, one click fixed it".
+#
+# Note: when several `_headers` rules match the same path they are **appended**, not overridden
+# (measured: a doubled value such as `max-age=0, must-revalidate, max-age=604800`), so only one
+# wildcard rule is kept here and /assets/rss/styles.css gets no separate exception.
+# Cost: that RSS preview stylesheet is cached for at most 7 days; it rarely changes, acceptable.
+
+# Content-hashed build output: the name only changes when the content changes, safe to cache long
+# (/assets is Astro's asset directory, /_astro is the JS chunk directory — both are needed;
+#  with /assets alone every JS chunk was revalidated on each visit)
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Icon sprite (generated at build time by scripts/generate-icons.js):
+# the filename stays the same when its content changes, so callers bust the cache with
+# `/icons.svg?v=<content hash>#id`; a long cache plus immutable keeps later visits at 0 bytes and 0 round trips.
+/icons.svg
+  Cache-Control: public, max-age=31536000, immutable
+
+# HTML revalidates every time so a release is visible immediately
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate

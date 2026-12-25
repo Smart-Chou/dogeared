@@ -1,0 +1,75 @@
+---
+/**
+ * /design/components/cardgrid/ — CardGrid doc page
+ * Data: src/pages/design/_docs/data/components/cardgrid.json
+ *
+ * Entries use real site images (public/logo.webp) and real site routes: `getLocalImage()` when local images not found
+ * It treats the string directly as `src`, so we don't pass a non-existent path—that would render a broken image.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import CardGrid from "~/components/UI/CardGrid.astro";
+
+const doc = byComponentSlug("cardgrid");
+
+const ITEMS = [
+    {
+        url: "/logo.webp",
+        rating: 92,
+        title: "Rating sourced from high-order entries of ratingNum",
+        link: "/design/components/cardgrid/",
+    },
+    {
+        url: "/logo.webp",
+        rating: 87,
+        title: "Rating rounded to one decimal per rating/10",
+        link: "/design/components/cardgrid/",
+    },
+    {
+        url: "/logo.webp",
+        rating: 78,
+        title: "Third card: grid auto column count",
+        link: "/design/components/cardgrid/",
+    },
+    {
+        url: "/logo.webp",
+        rating: 64,
+        title: "Fourth card: drops to two columns on narrow screens",
+        link: "/design/components/cardgrid/",
+    },
+];
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Four data items: rating/10 keep one decimal as badge, title stacked at cover bottom"
+    >
+        <CardGrid items={ITEMS} />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="ratingNum priority: when ratingNum provided, display as-is, no longer divide by 10 (for already normalized data)"
+    >
+        <CardGrid
+            items={[
+                {
+                    url: "/logo.webp",
+                    rating: 9.2,
+                    ratingNum: 9.2,
+                    title: "ratingNum=9.2 shown as-is",
+                    link: "/design/components/cardgrid/",
+                },
+            ]}
+        />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Empty data: render empty grid, no placeholder (empty state handled by page)"
+    >
+        <CardGrid items={[]} />
+    </DemoFrame>
+</ComponentDoc>

@@ -1,0 +1,132 @@
+{
+    "slug": "walinecomment",
+    "kind": "ui",
+    "name": "WalineComment",
+    "cn": "Comments",
+    "layer": "ui",
+    "spec": "src/components/UI/WalineComment.astro (per implementation)",
+    "source": "src/components/UI/WalineComment.astro",
+    "styleSource": "src/styles/article.css",
+    "purpose": "Comment shell at bottom of article page: by default only renders an \"Expand comments\" button; reader clicks to download Waline client, inject styles, init instance. Collapsed state is 0 requests, 0 comment DOM — comments are optional for most readers, shouldn't enter first-screen budget.",
+    "notFor": [
+        "Discussion area on non-article pages (e.g. /friends/ guestbook has separate page-level entry), this component locates via hard-coded `#comment-wrapper` id, only one per page.",
+        "Need immediate visible comment count: collapsed state has no request, page can't get count (count reported separately by `~/utils/waline-pageview`).",
+        "Social interactions outside on-site comments (likes / bookmarks) → handled by Waline reaction config; no buttons added here.",
+        "Treat comments as content backbone: collapsed state means search engines and screen readers cannot see comments by default.",
+        "Self-hosted comment backend replacement: component hard-bound to `@waline/client`; swapping backend requires rewriting this layer."
+    ],
+    "props": [
+        {
+            "name": "locale",
+            "type": "`string`",
+            "default": "`\"zh\"`",
+            "values": "`zh` / `en`",
+            "notes": "Only affects button copy and Waline language pack selection. When `en`, button shows Show Comments / Hide Comments; any other value falls back to Chinese pack."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Comment content rendered by Waline client inside `#waline`. Component accepts no external markup—place extras outside the component."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "`waline.enable` is true",
+            "visual": "A dashed-outline \"Expand Comments\" button (styles in `article.css`'s `#waline-toggle`), below it `#waline` is an empty container of `display: none`",
+            "aria": "Native `<button type=\"button\">`, no `aria-expanded` / `aria-controls`"
+        },
+        {
+            "state": "hover",
+            "trigger": "Pointer hovers over button",
+            "visual": "Component has no hover branch, only static outline from `article.css`; no feedback on hover",
+            "aria": "No change"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Tab to button",
+            "visual": "No custom focus ring, falls back to browser default outline",
+            "aria": "No change"
+        },
+        {
+            "state": "selected",
+            "trigger": "Click button (first time)",
+            "visual": "`#waline` adds `.visible` to show, button gains `.active` (bold weight, 1.5× outline) and copy changes to \"Collapse Comments\"; only then `import(\"@waline/client\")` and injects two CSS files",
+            "aria": "Button copy changes but no `aria-expanded` announces expanded state"
+        },
+        {
+            "state": "disabled",
+            "trigger": "`waline.enable` is false",
+            "visual": "Entire block not rendered (no button either)",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<div id=\"comment-wrapper\">` wraps a button and an empty container. Comments rendered by Waline client inside container (third-party markup); semantic quality depends on Waline version.",
+        "keyboard": "Button is tabbable and activatable via Enter / Space. After expand, focus does not auto-move into comment area—reader must Tab again.",
+        "aria": "Button lacks `aria-expanded` and `aria-controls=\"waline\"`; expand/collapse invisible to screen readers (only button copy change serves as cue). This is the top accessibility gap to fix.",
+        "contrast": [
+            {
+                "pair": "Expand button text (declared `color-accent` missing in tokens.json → falls back to body color) / button bottom `color-bg-surface`",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5 (button text)"
+            },
+            {
+                "pair": "Expand button dashed outline (`color-accent` missing → falls back to `currentColor`) and button bottom",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥3 (control boundary)"
+            }
+        ],
+        "focusRing": "No custom focus ring (G4 not hooked): `#waline-toggle` only browser default outline.",
+        "target": "Collapsed button `min-width: 180px`, `padding: 0.5rem 1rem` (from article.css), hit area well above 44×44. Expanded comment avatars / emoji buttons hit areas controlled by Waline, not this component.",
+        "reducedMotion": "Component has no animations. Waline client's own animations uncontrolled (third-party CSS).",
+        "notes": [
+            "Measured scope: declared values from `article.css`'s `#waline-toggle` rules, parsed via tokens.json, calculated per WCAG formula to 2 decimals. **Doc page does not load article.css**, so browser shows default button (gray bg, black text) — different source from production values; this is env difference, not component behavior.",
+            "Button text declares `color-accent`, but tokens.json lacks this key (current key is `color-accent-solid`) → declaration void, text falls back to inherited color. Outline `1px var(color-accent)` same; `border-style: dashed` retained but color is `currentColor`.",
+            "Init path has implicit contract: `waline.path` comes from `#waline`'s `dataset.walinePath`, but component template does not output this attribute—article page injects it before mount. Outside article page `path` is `undefined`, comments fall to default path.",
+            "Hard-coded ids (`#comment-wrapper` / `#waline` / `#waline-toggle`) mean **only one instance per page**; second mount's script operates first instance."
+        ]
+    },
+    "tokens": {
+        "color": ["--color-bg-surface"],
+        "metric": ["--text-xs"],
+        "none": "Only one true color token `color-bg-surface`; button text / outline use `color-accent` which does not exist in tokens.json; `space` bare spacing key also missing (`#waline` horizontal padding actually 0). Font size uses `text-xs`; all other sizes, `content-width`, `radius`, `radius-full`, `shadow-*`, `ease-out`, `duration-normal` come from legacy namespace or literals."
+    },
+    "sizes": {
+        "title": "Size (article.css declared value)",
+        "columns": ["Part", "size", "Description", "Source"],
+        "rows": [
+            [
+                "Toggle button",
+                "min-width 180px / padding 0.5rem 1rem",
+                "Mobile does not shrink, relies on `min-width` to hold",
+                "article.css `#waline-toggle`"
+            ],
+            ["Button radius", "5px", "Not same value as `radius-sm` (6px)", "article.css"],
+            [
+                "Comment area",
+                "min-height 38rem",
+                "When `content-visibility: auto` uses `contain-intrinsic-size: auto 38rem` as placeholder",
+                "article.css `#waline`"
+            ],
+            [
+                "Mobile button",
+                "width 100% / height 36px",
+                "≤ 450px breakpoint",
+                "article.css media query"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Two WalineComment on same page: hard-coded ids cause second instance's script to target first container.",
+        "Default-expanded comments: forces every visitor to download Waline client + two CSS files once.",
+        "Add another `#waline-toggle` outside component: script selects by id, may grab wrong element.",
+        "Add `aria-expanded` to button only after fixing copy logic—the two conflict (copy already conveys state).",
+        "Reused outside post pages without `data-waline-path`: all comments fall to the same default path."
+    ],
+    "related": ["donate"]
+}

@@ -1,0 +1,151 @@
+{
+    "slug": "ui-button",
+    "kind": "ui",
+    "name": "Button",
+    "cn": "Button-style link",
+    "layer": "ui",
+    "spec": "packages/ui/src/Button.astro (implementation-led · 该阶段, migrated to packages/ui)",
+    "source": "packages/ui/src/Button.astro",
+    "purpose": "Page entry points that \"look like buttons\" (donate, subscribe, external links). Single implementation is `<a>` with two appearances: solid primary, outline secondary.",
+    "notFor": [
+        "Submit form / trigger JS → use native `<button type=\"button\">`: this component is always `<a>`, Enter and Space behave as links.",
+        "In-page anchors / pagination → `Link` (atom) or Pagination: button-style appearance too heavy in mixed Chinese-English.",
+        "Icon button (no visible text) → use `<a aria-label>` + Icon, don't wrap Button padding.",
+        "Dangerous operations (delete, unsubscribe) → This component has no danger variant; complete the contract first before deployment, do not use primary with red background."
+    ],
+    "props": [
+        {
+            "name": "href",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "Only required prop. External links must pass `target` / `rel` themselves (component does not guess)."
+        },
+        {
+            "name": "variant",
+            "type": "`\"primary\" | \"secondary\"`",
+            "default": "`\"primary\"`",
+            "values": "primary / secondary",
+            "notes": "Shape-level variant; semantically only \"primary/secondary\" two tiers (§5.5 variant vocabulary)."
+        },
+        {
+            "name": "target",
+            "type": "`string`",
+            "default": "—",
+            "values": "`_blank` etc.",
+            "notes": "Pass through as-is; with `rel=\"noopener noreferrer\"` caller is responsible."
+        },
+        {
+            "name": "rel",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "Pass-through unchanged."
+        },
+        {
+            "name": "class",
+            "type": "`string`",
+            "default": "—",
+            "values": "—",
+            "notes": "**Only layout classes allowed** (third position in `class:list`). Color/size overrides judged violations per §6.1 N3."
+        }
+    ],
+    "slots": [
+        {
+            "name": "default (single slot)",
+            "required": "Yes",
+            "notes": "Visible text is accessible name. Don't use icon only — icon has no text, screen reader reads empty."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "primary: background takes `btn-primary-bg`, fallback `color-accent` (both legacy keys missing → actual transparent bg + white text); secondary: border takes `btn-secondary-border`, likewise missing → no border",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "`@media (hover: hover)`",
+            "visual": "`translateY(-2px)` + primary add shadow (shadow is rgba literal); secondary inverted fill",
+            "aria": "none"
+        },
+        {
+            "state": "active",
+            "trigger": "—",
+            "visual": "Not applicable: component has no pressed state (§5.4 requires 1px depress + same color, not implemented)",
+            "aria": "—"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "keyboard focus",
+            "visual": "No custom focus ring → browser default (Chrome black outline). §5.4 requires 2px `--color-ring-focus` + offset 2px",
+            "aria": "None (native)"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "Not applicable: links have no disabled state. If disabled needed, render as another `<span aria-disabled=\"true\">` component.",
+            "aria": "—"
+        },
+        {
+            "state": "loading",
+            "trigger": "—",
+            "visual": "Not applicable: component contains no async actions",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<a href>`. Looks like button, semantics are link — so only for \"navigation\". Real actions (submit, open drawer) must use `<button>`.",
+        "keyboard": "Enter activates; Space does **not** activate (link default behavior), this is the most easily confused difference from native button.",
+        "aria": "No ARIA injected. Accessible name = slot text. External links need `rel=\"noopener noreferrer\"` (when `target=\"_blank\"`).",
+        "contrast": [
+            {
+                "pair": "Contract values: `--color-fg-on-accent` / `--color-accent-solid` (implementation not wired)",
+                "light": "4.66",
+                "dark": "5.15",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Measured primary: literal white text / failed bg (transparent) over paper bg",
+                "light": "1.05",
+                "dark": "18.58",
+                "threshold": "Debt · light not meeting 4.5"
+            },
+            {
+                "pair": "Secondary hover contract value: white text / `--color-accent-solid`",
+                "light": "4.66",
+                "dark": "3.61",
+                "threshold": "≥ 4.5 (dark not meeting)"
+            }
+        ],
+        "focusRing": "**Not wired to G4**: `:focus-visible` missing, falls back to browser default outline. This is the most common gap across the 12 components in this group, remediation owned by 该阶段.",
+        "target": "0.75rem × 1.5rem padding + 1 line text → measured height ≥ 44px; hit area equals entire button block.",
+        "reducedMotion": "**Unresolved**: `translateY(-2px)` still executes under `prefers-reduced-motion: reduce` (debt).",
+        "notes": [
+            "The two \"contract value\" lines above are the two actual colors (`--color-fg-on-accent` / `--color-accent-solid`) computed from tokens.json; the overlay variables `btn-primary-bg` / `btn-primary-color` etc. in the implementation do not exist in tokens.json, so actual rendering is \"white text + transparent bg\" — nearly invisible in light theme (axe reports 1:1 color-contrast incomplete on this page).",
+            "The dark theme 18.58 is not because it looks good, but the extreme reading of white text on dark canvas; it indicates \"color didn't take effect\", not \"passed\".",
+            "Conclusion: this component cannot be used directly in light theme; must first replace `btn-*` overlay variables with `--color-accent-solid` / `--color-fg-on-accent`."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": ["--duration-slow"],
+        "none": "Color: 0 tokens (`btn-primary-bg` / `btn-primary-color` / `btn-secondary-*` / `color-accent` all missing). Metrics: padding `0.75rem 1.5rem`, radius `0.5rem`, border `2px` are all literals; `ease-out` is not in tokens.json either (only ease-standard / ease-emphasized / ease-linear)."
+    },
+    "sizes": {
+        "title": "Dimensions (measured from implementation, all literals · not tokenized)",
+        "columns": ["Element", "Padding", "Radius", "Border", "Font weight"],
+        "rows": [
+            ["primary / secondary", "0.75rem 1.5rem", "0.5rem", "2px transparent", "500 (literal)"]
+        ]
+    },
+    "forbidden": [
+        "Use this component as a `<button>` (form submit, `onclick` action).",
+        "Only a single icon as child (accessible name empty).",
+        "Use `class` in page to override bg/text color to \"fix\" its appearance — fix component first .",
+        "Add `danger` / `ghost` variants without changing contract (§5.5 variant only has primary/secondary/ghost/danger four words, but landing requires changing DESIGN.md first).",
+        "`target=\"_blank\"` yet lacks `rel`."
+    ],
+    "related": ["button", "link"]
+}

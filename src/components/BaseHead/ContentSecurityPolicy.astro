@@ -1,0 +1,76 @@
+---
+import { config, waline, twikoo, umami } from "~/config";
+
+// Only add enabled services with configured addresses to allowlist (avoid empty strings / disabled domains polluting CSP)
+const extraOrigins = [
+    waline.enable && waline.serverUrl ? waline.serverUrl : null,
+    // Twikoo : only allow `connect-src`, **not `script-src`**.
+    // Reason: this project uses npm package + `import("twikoo")`, script bundled by Vite into `'self'`;
+    // only official CDN-style `<script src="https://cdn.jsdelivr.net/...">` would need relaxation
+    // `script-src`, which equals allowing arbitrary third-party JS, plus SRI required — see 既有事项, not adopted.
+    //
+    // When `envId` is empty, `.filter(Boolean)` filters it out, so undeployed cloud function won't produce empty string.
+    twikoo.enable && twikoo.envId ? twikoo.envId : null,
+    umami.enable && umami.umamiBaseUrl ? umami.umamiBaseUrl : null,
+].filter(Boolean);
+
+// Analytics scripts (umami / gtag) load via normal async, origins must be in script-src —
+// previously only in connect-src, causing umami and gtag blocked by CSP on every page (production too).
+// worker-src only 'self': PWA's sw.js needs it; partytown removed, no longer need blob:.
+const gaEnabled = Boolean(config.ga);
+
+const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    "data:",
+    "https://cdn.jsdelivr.net",
+    "https://cdn.bootcdn.net",
+    umami.enable && umami.umamiBaseUrl ? umami.umamiBaseUrl : null,
+    gaEnabled ? "https://www.googletagmanager.com" : null,
+]
+    .filter(Boolean)
+    .join(" ");
+
+// `/radio/` only live stream origin in use: Radio Paradise.
+// Its official stream-links page publishes URLs to third-party players (项目负责人 approved A2).
+// New origins require separate 项目负责人 approval, prohibit `*` and broad `https:`.
+// Note: this string only delivered via `<meta http-equiv>`, changing `_headers` ineffective (see CSP 说明 §1).
+const mediaSrc = ["'self'", "https://stream.radioparadise.com"].join(" ");
+
+/**
+ * `frame-src` deliberately keeps strictest `'self'` — **do not relax for Giscus (or any comment/embed service)**.
+ *
+ * (2026-11-20, 项目负责人 approved) closed: this project does not support Giscus.
+ *
+ *  · Giscus must inject `giscus.app` iframe (official Enable giscus text), so opening
+ *  `frame-src` is hard prerequisite, no alternative integration;
+ *  · **Self-hosting doesn't avoid this cost**: check `SELF-HOSTING.md` confirms, self-hosting only changes origin to
+ *  own domain, iframe mechanism unchanged, `frame-src` still must be opened;
+ *  · No gap on the demand side: Twikoo uses npm package + `import()`, script goes into `'self'`,
+ *  `script-src` unchanged, only add cloud function domain in `connect-src`.
+ *
+ * In other words: allowing `frame-src` gains no capability Twikoo cannot provide; it just turns "this site can embed
+ * If Giscus must be restarted later: a new decision record must be opened and 项目负责人 approval obtained,
+ *
+ * If Giscus really needs to be restarted later: create a new 决策记录 entry and obtain 项目负责人 approval,
+ * **Must not be slipped into other cards as a "quick add-on".**
+ */
+const frameSrc = "'self'";
+
+const connectSrc = [
+    "'self'",
+    ...extraOrigins,
+    "https://v1.hitokoto.cn",
+    "https://api.github.com",
+    "https://cdn.jsdelivr.net",
+    gaEnabled ? "https://www.googletagmanager.com https://www.google-analytics.com" : null,
+]
+    .filter(Boolean)
+    .join(" ");
+---
+
+<!-- Content Security Policy -->
+<meta
+    http-equiv="Content-Security-Policy"
+    content={`default-src 'self'; script-src ${scriptSrc}; worker-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.bootcdn.net; font-src 'self' https://cdn.bootcdn.net; img-src 'self' data: https:; media-src ${mediaSrc}; connect-src ${connectSrc}; frame-src ${frameSrc}; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests`}
+/>

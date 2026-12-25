@@ -1,0 +1,727 @@
+/* ============================================
+   Pagefind Component UI — Search spotlight 
+   Desktop ≥641: 680px command panel; Mobile ≤640: same overlay full-screen narrow variant
+   ------------------------------------------------------------
+   Conventions:
+   · Uses only globally available semantic tokens (packages/tokens/variables.css +
+     src/styles/tokens.css) — search-global.css imported globally by global.css,
+     But styles/tokens/tokens.css is imported per-page only; it cannot be relied on here.
+   · Pagefind's bundled CSS uses `:is(*,#\#):is(*,#\#):is(*,#\#)` to raise specificity to
+     (3,0,0), so rules overriding its internal class names must use the same prefix, or they silently fail.
+   · Zero behavioral changes: scripts, component structure, and CJK tokenization are untouched; this file handles appearance only.
+   ============================================ */
+
+:root {
+    --search-primary: var(--color-accent);
+    --search-primary-light: var(--color-selection);
+    --search-modal-bg: var(--color-surface);
+    --search-modal-bg-sunken: var(--color-surface-secondary);
+    --search-modal-shadow:
+        0 24px 56px -20px rgba(45, 40, 34, 0.28), 0 2px 8px -2px rgba(45, 40, 34, 0.12);
+    --search-border: var(--color-border);
+    --search-border-light: var(--color-border);
+    --search-text: var(--color-body);
+    --search-text-strong: var(--color-heading);
+    --search-text-muted: var(--color-muted);
+    /* A8: original #94a3b8 on #f3eee7 is only 2.42:1 — moved to text-dimmed (4.5:1+) */
+    --search-text-subtle: var(--color-text-dimmed);
+    --search-bg-stripe: var(--color-surface-secondary);
+    --search-footer-bg: var(--color-surface-secondary);
+    --search-modal-radius: 12px;
+    --search-highlight-bg: var(--color-selection);
+    /* Highlight text: pure accent (#c2413b) on blush base (#fde8e5) is only 4.34:1 (fails for 14px body text).
+       Reuses existing code-accent deep terracotta: light 6.48:1, dark 8.08:1 (measured by script, see report). */
+    --search-highlight-color: var(--color-code-accent);
+    --search-backdrop: rgba(45, 40, 34, 0.38);
+}
+
+[data-theme="dark"] {
+    --search-modal-shadow:
+        0 24px 56px -20px rgba(0, 0, 0, 0.66), 0 2px 10px -2px rgba(0, 0, 0, 0.5);
+    --search-backdrop: rgba(8, 7, 6, 0.66);
+}
+
+/* ============================================
+   Pagefind custom properties (overridden per pagefind-* element)
+   ============================================ */
+pagefind-modal-trigger {
+    /* Size/radius kept at original values: the header trigger is handled by Header.astro's scoped rules
+ (`[data-astro-cid-…] pagefind-modal-trigger{--pf-border-radius:var(--shell-radius-md)}`, 
+       (higher specificity than here); this card only changes colors, not its geometry in the header */
+    --pf-border-radius: 40px;
+    --pf-input-height: 38px;
+    --pf-background: var(--search-modal-bg);
+    --pf-border: var(--search-border);
+    --pf-text-secondary: var(--search-text-muted);
+    --pf-text-muted: var(--search-text-muted);
+    --pf-hover: var(--search-modal-bg-sunken);
+    --pf-font: var(--font-body);
+    --pf-outline-focus: var(--search-primary);
+}
+
+pagefind-modal {
+    --pf-text: var(--search-text);
+    --pf-text-secondary: var(--search-text-muted);
+    --pf-text-muted: var(--search-text-subtle);
+    --pf-background: var(--search-modal-bg);
+    --pf-border: var(--search-border);
+    --pf-border-focus: var(--search-primary);
+    --pf-hover: var(--search-modal-bg-sunken);
+    --pf-mark: var(--search-highlight-color);
+    --pf-mark-background: var(--search-highlight-bg);
+    --pf-skeleton: var(--search-bg-stripe);
+    --pf-shadow-lg: var(--search-modal-shadow);
+    --pf-modal-backdrop: var(--search-backdrop);
+    --pf-modal-max-width: 680px;
+    --pf-modal-max-height: min(78dvh, 720px);
+    --pf-modal-top: 12vh;
+    --pf-border-radius: var(--search-modal-radius);
+    --pf-input-height: 40px;
+    --pf-input-font-size: var(--text-xl);
+    --pf-summary-font-size: var(--text-xs);
+    --pf-font: var(--font-body);
+    --pf-outline-focus: var(--search-primary);
+    --pf-outline-width: 2px;
+    --pf-outline-offset: 2px;
+    --pf-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cpath d='m20.5 20.5-4.7-4.7'/%3E%3C/svg%3E");
+}
+
+/* ============================================
+   Overlay shell
+   ============================================ */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal {
+    border: 1px solid var(--search-border);
+    border-radius: var(--search-modal-radius);
+    background: var(--search-modal-bg);
+    box-shadow: var(--search-modal-shadow);
+    overscroll-behavior: contain;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal::backdrop {
+    background: var(--search-backdrop);
+    backdrop-filter: blur(3px);
+}
+
+/* ============================================
+   Header: icon block + input + index status + close button
+   ============================================ */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-header,
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 16px 14px;
+    border-bottom: 1px solid var(--search-border);
+    background: var(--search-modal-bg);
+    flex-shrink: 0;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+pagefind-modal-header pagefind-input,
+pagefind-modal-header .search-head-icon,
+pagefind-modal-header .search-head-status {
+    flex: 0 0 auto;
+}
+
+pagefind-modal-header pagefind-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Icon block (replaces the bare magnifier pagefind draws inside the input) */
+.search-head-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    border-radius: 10px;
+    background: var(--search-modal-bg-sunken);
+    color: var(--search-primary);
+}
+
+.search-head-icon::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background-color: currentColor;
+    -webkit-mask-image: var(--pf-icon-search);
+    mask-image: var(--pf-icon-search);
+    -webkit-mask-size: 100%;
+    mask-size: 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+}
+
+/* Index status chip: states only what is true (Pagefind local index); no fabricated counts or timings */
+.search-head-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    flex: 0 0 auto;
+    border-radius: 9999px;
+    background: var(--search-modal-bg-sunken);
+    color: var(--search-text-muted);
+    font-size: var(--text-xs);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.search-head-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--color-success);
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-wrapper {
+    position: relative;
+}
+
+/* The magnifier is handled by.search-head-icon; hide pagefind's::before,
+   and reserve the left side of the input for the icon block (padding zeroed, positioned via flex gap) */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-wrapper::before {
+    display: none;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input {
+    height: var(--pf-input-height);
+    padding-inline: 0;
+    padding-inline-end: 36px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--search-text-strong);
+    font-family: var(--pf-font);
+    font-size: var(--pf-input-font-size);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input:focus-visible {
+    border-color: transparent;
+    box-shadow: none;
+    outline: none;
+}
+
+/* Focus visible: a thin terracotta line at the bottom of the input area (no border, preserving the bare-input feel of a command palette) */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-wrapper::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -3px;
+    height: 2px;
+    border-radius: 9999px;
+    background: var(--search-primary);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    pointer-events: none;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-wrapper:focus-within::after {
+    opacity: 1;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input::placeholder {
+    color: var(--search-text-muted);
+    font-weight: 400;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-clear {
+    inset-inline-end: 0;
+    height: 26px;
+    min-width: 0;
+    padding: 0 8px;
+    border-radius: 9999px;
+    color: var(--search-text-muted);
+    font-size: var(--text-xs);
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-clear:hover {
+    background: var(--search-modal-bg-sunken);
+    color: var(--search-text-strong);
+}
+
+/* Close button: visible on desktop too (pagefind defaults to ≤640 only) */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-close {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--search-text-muted);
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-close:hover {
+    background: var(--search-modal-bg-sunken);
+    border-color: var(--search-border);
+    color: var(--search-text-strong);
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-close:focus-visible {
+    outline: 2px solid var(--search-primary);
+    outline-offset: 1px;
+}
+
+/* ============================================
+   Body: summary + results
+   ============================================ */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-body,
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-body {
+    padding: 12px 12px 14px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--search-border) transparent;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-body .pf-summary,
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-body .pf-summary {
+    padding: 2px 8px 10px;
+    margin: 0;
+    color: var(--search-text-muted);
+    font-size: var(--text-xs);
+    letter-spacing: 0.02em;
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-results {
+    gap: 4px;
+}
+
+/* ============================================
+   Result template (DOM generated by src/utils/search-template.js)
+   ============================================ */
+.custom-result-item {
+    list-style: none;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
+    cursor: pointer;
+}
+
+/* First item = best match: warm background + left terracotta bar (the highlighted result from the design) */
+.custom-result-item:first-child {
+    background: var(--search-modal-bg-sunken);
+    box-shadow: inset 3px 0 0 var(--search-primary);
+}
+
+.custom-result-item:hover,
+.custom-result-item:focus-within {
+    background: var(--search-modal-bg-sunken);
+    border-color: var(--search-border);
+}
+
+/* ---- Title row (file icon + title link) ---- */
+.custom-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+}
+
+.custom-icon {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--search-highlight-bg);
+    color: var(--search-primary);
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease;
+}
+
+@media (hover: hover) {
+    .custom-header:hover .custom-icon,
+    .custom-header:focus-within .custom-icon {
+        transform: scale(1.04);
+    }
+}
+
+.custom-header:focus-within .custom-icon {
+    transform: scale(1.04);
+}
+
+/* Icon downward connector (connected to tree-body trunk) */
+.custom-icon::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 12px;
+    background: var(--search-border);
+    border-radius: 1px;
+    transition: background 0.2s ease;
+}
+
+/* Hide icon connector when tree-body is absent */
+.custom-result-item:not(:has(.custom-tree-body)) .custom-icon::after {
+    display: none;
+}
+
+@media (hover: hover) {
+    .custom-header:hover .custom-icon::after,
+    .custom-header:focus-within .custom-icon::after {
+        background: var(--search-primary);
+    }
+}
+
+.custom-header:focus-within .custom-icon::after {
+    background: var(--search-primary);
+}
+
+.custom-link {
+    font-weight: 600;
+    font-size: var(--text-base);
+    color: var(--search-text-strong);
+    text-decoration: none;
+    line-height: 1.45;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+    transition: color 0.15s ease;
+}
+
+@media (hover: hover) {
+    .custom-link:hover {
+        text-decoration: underline;
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 3px;
+        color: var(--search-primary);
+    }
+}
+
+.custom-link:focus-visible {
+    outline: 2px solid var(--search-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ---- Summary + sub-results tree container (wrapper ensures continuous vertical line)---- */
+.custom-tree-body {
+    position: relative;
+    margin-left: 13px;
+}
+
+.custom-tree-body::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 2px;
+    width: 2px;
+    background: var(--search-border);
+    border-radius: 1px;
+}
+
+/* ---- Main Summary ---- */
+.custom-excerpt {
+    margin: 6px 0 0 13px;
+    font-size: var(--text-sm);
+    color: var(--search-text-muted);
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+}
+
+/* ---- Highlight ---- */
+.custom-excerpt mark {
+    color: var(--search-highlight-color);
+    background: var(--search-highlight-bg);
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 0 3px;
+}
+
+/* ---- Sub-results Tree ---- */
+.custom-tree {
+    position: relative;
+}
+
+.custom-sub {
+    position: relative;
+    margin-top: 4px;
+    padding: 2px 8px 4px 26px;
+    border-radius: 6px;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+    .custom-sub:hover,
+    .custom-sub:focus-within {
+        background: var(--color-hover);
+    }
+}
+
+.custom-sub:focus-within {
+    background: var(--color-hover);
+}
+
+/* Branches: horizontal lines extending right from the trunk */
+.custom-branch {
+    position: absolute;
+    left: 0;
+    top: 12px;
+    width: 12px;
+    height: 2px;
+    background: var(--search-border);
+    border-radius: 1px;
+    transition: background 0.15s ease;
+}
+
+@media (hover: hover) {
+    .custom-sub:hover .custom-branch,
+    .custom-sub:focus-within .custom-branch {
+        background: var(--search-primary);
+    }
+}
+
+.custom-sub:focus-within .custom-branch {
+    background: var(--search-primary);
+}
+
+.custom-sub-link {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--search-text);
+    text-decoration: none;
+    display: block;
+    line-height: 1.5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (hover: hover) {
+    .custom-sub-link:hover {
+        text-decoration: underline;
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 3px;
+        color: var(--search-primary);
+    }
+}
+
+.custom-sub-link:focus-visible {
+    outline: 2px solid var(--search-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.custom-sub-excerpt {
+    margin: 2px 0 0 0;
+    font-size: var(--text-sm);
+    color: var(--search-text-muted);
+    line-height: 1.5;
+}
+
+.custom-sub-excerpt mark {
+    color: var(--search-highlight-color);
+    background: var(--search-highlight-bg);
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 0 3px;
+}
+
+/* ============================================
+   Footer: keyboard hints (keycaps) + brand
+   ============================================ */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-footer,
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-footer {
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--search-border);
+    background: var(--search-footer-bg);
+    color: var(--search-text-muted);
+    font-size: var(--text-xs);
+    flex-shrink: 0;
+}
+
+.search-hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-width: 0;
+}
+
+.search-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.search-hint kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid var(--search-border);
+    border-radius: 4px;
+    background: var(--search-modal-bg);
+    color: var(--search-text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+}
+
+.footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--text-xs);
+    color: var(--search-text-subtle);
+    white-space: nowrap;
+}
+
+.footer-brand strong {
+    /* A8: The previously deep blue only has 4.1:1 contrast on the warm background — brand text changed to heading color */
+    color: var(--search-text-strong);
+    font-weight: 700;
+}
+
+/* ============================================
+   ≤640: Narrow version of the same sheet (full-screen sheet)
+   ============================================ */
+@media (max-width: 640px) {
+    /* Trigger becomes a circular icon (existing behavior, unchanged) */
+    pagefind-modal-trigger .pf-trigger-text,
+    pagefind-modal-trigger .pf-trigger-shortcut {
+        display: none !important;
+    }
+
+    pagefind-modal-trigger {
+        --pf-input-height: var(--shell-control-h, 32px);
+        --pf-border-radius: 9999px;
+        max-width: var(--shell-control-h, 32px);
+        overflow: hidden;
+    }
+
+    .pf-trigger-btn,
+    pagefind-modal-trigger::part(button) {
+        width: var(--shell-control-h, 32px) !important;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    /* Sheet: edge-to-edge full-screen, header contains only "icon + input + close" */
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-header,
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header {
+        gap: 8px;
+        padding: 12px 12px 12px;
+        padding-top: max(12px, env(safe-area-inset-top));
+    }
+
+    .search-head-status {
+        display: none;
+    }
+
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input {
+        font-size: var(--text-lg);
+    }
+
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-body,
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-body {
+        padding: 10px 10px 12px;
+    }
+
+    .custom-result-item {
+        padding: 10px;
+    }
+
+    /* Narrow summary becomes two lines to reduce scrolling */
+    .custom-excerpt {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* Narrow sub-results only show matched titles (directory style), no repeated body snippets —
+       Visible range per screen increases from 1 to 2-3 items, still clickable individually */
+    .custom-sub-excerpt {
+        display: none;
+    }
+
+    .custom-sub {
+        padding-block: 4px;
+    }
+
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-footer,
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-footer {
+        flex-wrap: wrap;
+        row-gap: 6px;
+        padding: 10px 12px;
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+}
+
+/* ============================================
+   First-screen placeholder (既有决策) — static trigger before upgrade
+   ============================================ */
+/* Before component upgrade, the modal renders light DOM inline and hides the entire block */
+pagefind-modal:not(:defined),
+pagefind-modal-footer:not(:defined) {
+    display: none;
+}
+
+pagefind-modal-trigger:not(:defined) {
+    display: inline-flex;
+}
+
+/* Placeholder reuses pagefind's own class names; styles are provided by its built-in CSS, handled here only for removal after upgrade */
+pagefind-modal-trigger:defined .search-trigger-fallback {
+    display: none;
+}
+
+/* Placeholder button enters tab order (WCAG 2.1.1): add focus ring, unify color with --color-ring-focus.
+   Prefix uses the same:is() chain as pagefind to override its built-in.pf-trigger-btn:focus-visible. */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .search-trigger-fallback:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .custom-result-item,
+    .custom-icon,
+    .custom-icon::after,
+    .custom-sub,
+    .custom-branch,
+    .custom-link,
+    :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-wrapper::after {
+        transition: none;
+    }
+}

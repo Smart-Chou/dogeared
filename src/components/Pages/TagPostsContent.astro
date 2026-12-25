@@ -1,0 +1,90 @@
+---
+/**
+ * Tag detail (build, reskin)
+ *
+ * Layout: same page header as /tags/ (badge + serif title + lede + monospace count), article list **reused**
+ * `TagsPostCard` (`.post-card` / `.post-card-link` contract unchanged, e2e depends on them).
+ * - Render layer only: tag page routing and pagination URL rules unchanged (G2 contract, see utils/tag-paths).
+ * - Styles in src/styles/pages/tags.css.
+ */
+import type { CollectionEntry } from "astro:content";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import TagsPostCard from "~/components/Article/TagsPostCard.astro";
+import EmptyState from "~/components/UI/EmptyState.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+import { site } from "~/config";
+import { enrichPost } from "~/utils/get-posts-with-meta";
+import { articleUrl } from "~/utils/article-url";
+import { t, getLocale, type Locale } from "~/utils/i18n";
+
+interface Props {
+    locale?: string;
+    articles: CollectionEntry<"article">[];
+}
+
+const { locale = "zh", articles } = Astro.props;
+const loc: Locale = getLocale(locale);
+const isEn = loc === "en";
+
+const tag = (Astro.params.tag as string) || "";
+
+const postsWithMeta = articles.map((post: CollectionEntry<"article">) => enrichPost(post));
+const latestModified = postsWithMeta[0]?.modifiedTime || new Date();
+const tagsHref = isEn ? "/en/tags/" : "/tags/";
+const countLabel = t(loc, "tags.taggedCount", { count: postsWithMeta.length, tag });
+---
+
+<BaseLayout
+    locale={loc}
+    title={`# ${tag} - ${site.title}`}
+    description={`${tag} - ${site.description}`}
+    image={`${Astro.site + site.coverImage}`}
+    imageAlt={tag}
+    keywords={[tag]}
+    publishedTime={new Date()}
+    modifiedTime={latestModified}
+    noindex={true}
+>
+    <div class="tag-detail">
+        <header class="tag-detail__hero">
+            <p class="badge-section tags-kicker">
+                <span class="badge-status-dot" aria-hidden="true"></span>
+                {isEn ? "TAGS · INDEX" : "TAGS · 标签索引"}
+            </p>
+            <h1 class="tag-detail__title">
+                <span class="tag-detail__hash" aria-hidden="true">#</span>
+                {tag}
+            </h1>
+            <p class="tag-detail__lede">{countLabel}</p>
+            <a href={tagsHref} class="tag-detail__back mono-label">
+                <Icon name="tabler:chevron-left" size="sm" />
+                {isEn ? "All tags" : "全部标签"}
+            </a>
+        </header>
+
+        {
+            postsWithMeta.length > 0 ? (
+                <div class="posts tag-detail__posts">
+                    {postsWithMeta.map((post) => (
+                        <TagsPostCard
+                            title={post.data.title}
+                            description={post.data.description || post.excerpt}
+                            locale={loc}
+                            postUrl={articleUrl(post)}
+                            publishedTime={post.data.pubDate}
+                            modifiedTime={post.modifiedTime}
+                            wordCount={post.wordCount}
+                            readTime={post.readTime}
+                            currentSlug={post.slug}
+                        />
+                    ))}
+                </div>
+            ) : (
+                <EmptyState
+                    title={t(loc, "tags.emptyTitle")}
+                    message={t(loc, "tags.emptyMessage", { tag })}
+                />
+            )
+        }
+    </div>
+</BaseLayout>

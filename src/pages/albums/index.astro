@@ -1,0 +1,287 @@
+---
+/**
+ * gallery list (Chinese route)
+ * ------------------------------------------------------------------
+ * Page does three things: fetch data (entity contract normalize) → gallery wall → three states.
+ * Gallery order = data file order (manual maintenance ordered by most recent trip backward); page does not sort:
+ * e2e asserts "page order = data order"; two sort orders would make the assertion self-referential.
+ *
+ * Thumbnail/original separation not on this page (only cover thumbnails here); detail page is this card's main arena.
+ * Empty/error states are page states: route always 200, navigation and comments unaffected.
+ * Build-time `PUBLIC_ALBUMS_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/entities.css";
+import "~/styles/pages/albums.css";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+import Alert from "~/components/UI/atom/Alert.astro";
+import AlbumCard from "~/components/Gallery/AlbumCard.astro";
+import GalleryFilter from "~/components/Gallery/GalleryFilter.astro";
+import { albums, albumsMeta } from "~/data/entities/albums";
+import {
+    albumPhotoTotal,
+    albumPlaceLabel,
+    albumSpan,
+    albumSpec,
+    formatUpdated,
+    normalizeCollection,
+} from "~/types/entities";
+import { getPicImageUrl } from "~/utils";
+import { getLocale, getLocalePath } from "~/utils/i18n";
+import { site } from "~/config";
+
+const loc = getLocale(Astro.currentLocale || "zh");
+const isEn = loc === "en";
+
+const feed = normalizeCollection(albums, albumsMeta, albumSpec, {
+    force: import.meta.env.PUBLIC_ALBUMS_STATE,
+});
+
+const photoTotal = albumPhotoTotal(feed.items);
+const places = [...new Set(feed.items.map((album) => album.place))];
+/** Filter by **location**: uses the same label function as card data-tags; both sides always identical string. */
+const placeTags = places.map((place) => albumPlaceLabel(place, isEn ? "en" : "zh"));
+
+const copy = isEn
+    ? {
+          kicker: "ALBUM · FIELD NOTES",
+          title: "Albums",
+          lede: "Trips kept as photo sets: the count, the place and the shooting date of each album come straight from the image-host manifest — the page does not retouch or reorder them.",
+          listTitle: "Album wall",
+          listMeta: "By collection order",
+          spotlightKicker: "LATEST ROLL",
+          spotlightLink: "Open the album",
+          allPlaces: "All",
+          filterLabel: "Filter by place",
+          countOne: "albums",
+          photoOne: "photos",
+          placeOne: "places",
+          updatedPrefix: "data updated",
+          emptyTitle: "No albums yet",
+          emptyText:
+              "The album data file has no entries, so nothing is listed here. The empty state is part of the page: the route still resolves.",
+          errorTitle: "Album data could not be read",
+          errorText:
+              "The album file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+          reason: "Reason code",
+      }
+    : {
+          kicker: "ALBUM · 走走拍拍",
+          title: "相册",
+          lede: "一次出行一本相册：张数、地点、拍摄日期全部来自图床清单本身，页面不补拍、不改写、不重排。",
+          listTitle: "相册墙",
+          listMeta: "按收录顺序",
+          spotlightKicker: "最新一卷",
+          spotlightLink: "查看整本",
+          allPlaces: "全部",
+          filterLabel: "按地点筛选",
+          countOne: "本相册",
+          photoOne: "张照片",
+          placeOne: "个地点",
+          updatedPrefix: "数据更新于",
+          emptyTitle: "还没有相册",
+          emptyText: "相册数据文件里没有条目，这里暂不列出。空态也是页面的一部分：路由照常可访问。",
+          errorTitle: "相册数据读取失败",
+          errorText: "相册数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
+          reason: "原因代码",
+      };
+
+const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
+
+/**
+ * Latest volume (list page edit position): first in data order AND at least 3 photos.
+ * The collage only uses the first 3 images and reads no extra fields—it shares the same source as the album wall's cover and image count, and the page still "does not add shots or rewrite content".
+ */
+const spotlight =
+    feed.status === "ok" ? (feed.items.find((album) => album.photos.length >= 3) ?? null) : null;
+const spotlightName = spotlight ? spotlight.name[isEn ? "en" : "zh"] : "";
+const spotlightPlace = spotlight ? albumPlaceLabel(spotlight.place, isEn ? "en" : "zh") : "";
+const spotlightSpan = spotlight ? albumSpan(spotlight) : "";
+const spotlightHref = spotlight ? getLocalePath(loc, `/albums/${spotlight.id}/`) : "";
+const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
+---
+
+<BaseLayout
+    locale={loc}
+    title={`${copy.title} - ${site.title}`}
+    description={copy.lede}
+    keywords={["Albums", "相册", "照片", "Photos", "Gallery"]}
+>
+    <article
+        class="entities entities--albums"
+        data-albums-status={feed.status}
+        data-albums-total={feed.total}
+        data-albums-photos={photoTotal}
+        data-albums-places={places.length}
+        data-albums-updated={feed.updated ?? ""}
+        aria-labelledby="albums-title"
+    >
+        <header class="entities-hero">
+            <p class="entities-kicker">{copy.kicker}</p>
+            <h1 class="entities-title" id="albums-title">{copy.title}</h1>
+            <p class="entities-lede">{copy.lede}</p>
+            <div class="entities-hero__meta">
+                <span class="entities-chip">
+                    <Icon name="tabler:library-photo" size="xs" />
+                    {feed.total}
+                    {copy.countOne}
+                </span>
+                {
+                    photoTotal > 0 && (
+                        <span class="entities-chip">
+                            <Icon name="tabler:photo" size="xs" />
+                            {photoTotal} {copy.photoOne}
+                        </span>
+                    )
+                }
+                {
+                    places.length > 0 && (
+                        <span class="entities-chip">
+                            <Icon name="tabler:map-pin-filled" size="xs" />
+                            {places.length} {copy.placeOne}
+                        </span>
+                    )
+                }
+                {
+                    updatedLabel && (
+                        <span class="entities-chip entities-chip--quiet">
+                            {copy.updatedPrefix} {updatedLabel}
+                        </span>
+                    )
+                }
+            </div>
+        </header>
+
+        {
+            spotlight && (
+                <section
+                    class="albums-spotlight"
+                    data-albums-spotlight={spotlight.id}
+                    aria-labelledby="albums-spotlight-title"
+                >
+                    <div class="albums-spotlight__copy">
+                        <p class="entities-kicker">{copy.spotlightKicker}</p>
+                        <h2 class="albums-spotlight__title" id="albums-spotlight-title">
+                            {spotlightName}
+                        </h2>
+                        <p class="albums-spotlight__meta">
+                            <span>{spotlightSpan}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{spotlightPlace}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                                {spotlight.photos.length} {copy.photoOne}
+                            </span>
+                        </p>
+                        <a class="albums-spotlight__link" href={spotlightHref}>
+                            {copy.spotlightLink}
+                        </a>
+                    </div>
+                    <a
+                        class="albums-spotlight__mosaic"
+                        href={spotlightHref}
+                        aria-label={
+                            isEn
+                                ? `Open the album ${spotlightName} (${spotlight.photos.length} photos)`
+                                : `查看《${spotlightName}》整本（${spotlight.photos.length} 张）`
+                        }
+                    >
+                        {spotlightPhotos.map((photo, index) => (
+                            <span
+                                class:list={[
+                                    "albums-spotlight__shot",
+                                    { "albums-spotlight__shot--lead": index === 0 },
+                                ]}
+                            >
+                                <img
+                                    class="albums-spotlight__image"
+                                    src={getPicImageUrl(photo, index === 0 ? 960 : 640)}
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </span>
+                        ))}
+                    </a>
+                </section>
+            )
+        }
+
+        <section class="entities-section" aria-labelledby="albums-list-title">
+            <div class="entities-section__head">
+                <h2 class="entities-section__title" id="albums-list-title">{copy.listTitle}</h2>
+                <p class="entities-section__meta">{copy.listMeta}</p>
+            </div>
+
+            {
+                feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
+                    <p class="entities-notice" data-albums-dropped={feed.dropped}>
+                        {isEn
+                            ? `${feed.dropped} albums failed validation and are not listed below.`
+                            : `有 ${feed.dropped} 本相册未通过校验，未在下方列出。`}
+                    </p>
+                )
+            }
+
+            {
+                feed.status === "ok" && (
+                    <>
+                        <GalleryFilter
+                            tags={placeTags}
+                            allLabel={copy.allPlaces}
+                            filterLabel={copy.filterLabel}
+                        />
+                        <div class="albums-wall" data-albums-wall>
+                            {feed.items.map((album) => {
+                                const name = album.name[isEn ? "en" : "zh"];
+                                const span = albumSpan(album);
+                                const place = albumPlaceLabel(album.place, isEn ? "en" : "zh");
+                                return (
+                                    <AlbumCard
+                                        id={album.id}
+                                        name={name}
+                                        locale={loc}
+                                        cover={getPicImageUrl(album.photos[0], 640)}
+                                        photoCount={album.photos.length}
+                                        date={span}
+                                        location={place}
+                                        tags={[place]}
+                                    />
+                                );
+                            })}
+                        </div>
+                    </>
+                )
+            }
+
+            {
+                feed.status === "error" && (
+                    <div class="entities-state" data-albums-error={feed.issue?.code ?? "unknown"}>
+                        <Alert tone="warning" title={copy.errorTitle}>
+                            {copy.errorText}
+                        </Alert>
+                        <p class="entities-state__hint">
+                            {copy.reason}：{feed.issue?.code ?? "unknown"}
+                        </p>
+                    </div>
+                )
+            }
+
+            {
+                feed.status === "empty" && (
+                    <div
+                        class="entities-state entities-state--empty"
+                        data-albums-empty={feed.issue?.code ?? "unknown"}
+                    >
+                        <span class="entities-state__icon" aria-hidden="true">
+                            <Icon name="tabler:library-photo" size="lg" />
+                        </span>
+                        <p class="entities-state__title">{copy.emptyTitle}</p>
+                        <p class="entities-state__text">{copy.emptyText}</p>
+                    </div>
+                )
+            }
+        </section>
+    </article>
+</BaseLayout>

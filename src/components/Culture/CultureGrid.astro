@@ -1,0 +1,30 @@
+---
+/**
+ * CultureGrid — display layer  culture entry list
+ *
+ * Contract: consumes `CultureEntry[]`, only responsible for "one item per row" layout container; no data filtering, no empty-state fallback.
+ * Empty state decided by page (component not rendered at 0 items) — putting empty-state copy in component means
+ * "entry list" learns page state, then every new source requires component change.
+ *
+ * Styles in `src/styles/pages/culture.css` (`.culture-grid*`); this component carries no <style>.
+ */
+import CultureCard from "~/components/Culture/CultureCard.astro";
+import type { CultureEntry } from "~/components/Culture/CultureCard.astro";
+
+interface Props {
+    entries: CultureEntry[];
+    breakdownLabel: string;
+}
+
+const { entries, breakdownLabel } = Astro.props;
+---
+
+<ul class="culture-grid" data-culture-grid>
+    {
+        entries.map((entry) => (
+            <li class="culture-grid__item">
+                <CultureCard entry={entry} breakdownLabel={breakdownLabel} />
+            </li>
+        ))
+    }
+</ul>

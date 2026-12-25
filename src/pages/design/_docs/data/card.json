@@ -1,0 +1,181 @@
+{
+    "slug": "card",
+    "name": "Card",
+    "cn": "Cards",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.5",
+    "source": "src/components/UI/atom/Card.astro",
+    "purpose": "Give a group of related content a paper boundary (title + summary + meta), separating \"block\" from \"text\".",
+    "notFor": [
+        "Content is single line → list item.",
+        "Need whole-block navigation → Card + unique title link (not whole-card onclick / role=\"link\").",
+        "Card nesting → split levels (N10 prohibits card-in-card).",
+        "Media card (cover image + title) → organism (`PostCardShell` one side), not in atom."
+    ],
+    "props": [
+        {
+            "name": "variant",
+            "type": "enum",
+            "default": "`flat`",
+            "values": "`flat` / `raised` / `interactive`",
+            "notes": "`flat` no shadow; `raised` adds one level shadow; `interactive` can hover / focus-within."
+        },
+        {
+            "name": "padding",
+            "type": "enum",
+            "default": "`md`",
+            "values": "`none` / `md` / `lg`",
+            "notes": "Padding tiers; `media` flush-edge uses `none` + wrap inner layer."
+        },
+        {
+            "name": "as",
+            "type": "enum",
+            "default": "`article`",
+            "values": "`article` / `div` / `li` / `section`",
+            "notes": "Semantic container; cards in list use `li`."
+        },
+        {
+            "name": "labelledby",
+            "type": "string",
+            "default": "—",
+            "values": "Heading element id",
+            "notes": "Used for `aria-labelledby`; should pass when `article`."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "media",
+            "required": "No",
+            "notes": "Cover/thumbnail (parent decides `<img>` or placeholder); flush-edge, radius clipped by top edge."
+        },
+        {
+            "name": "header",
+            "required": "No",
+            "notes": "eyebrow / meta row."
+        },
+        {
+            "name": "default",
+            "required": "Yes",
+            "notes": "Title + summary."
+        },
+        {
+            "name": "footer",
+            "required": "No",
+            "notes": "Tags, time, actions."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Base `--color-bg-surface` + border 1px `--color-border-subtle`; `flat` no shadow, `raised` adds `--shadow-1` (shadow requires border, §3.8)",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "Only `interactive`, `@media (hover: hover)`",
+            "visual": "Border `--color-border-default` + `--shadow-3`; no `transform` translate (card text would jitter)",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Only `interactive`: triggered by `:focus-within` when card links gain focus",
+            "visual": "G4 focus ring drawn on card outer edge (`static` card does not add)",
+            "aria": "None (focus is on child elements, native)"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<article aria-labelledby>` (or `li` / `section`, decided by `as`); no `div[role=\"link\"]`, no whole-card `tabindex`.",
+        "keyboard": "Card itself not in Tab order; only real links/buttons inside card enter.",
+        "aria": "`aria-labelledby` points to title (9–12 cards per screen, screen reader hears \"card name\" not just \"article\").",
+        "contrast": [
+            {
+                "pair": "Body `fg-default` / `bg-surface`",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "meta `fg-muted` / `bg-surface`",
+                "light": "4.87",
+                "dark": "4.71",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Title `fg-heading` / `bg-surface`",
+                "light": "17.09",
+                "dark": "14.57",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "`raised` body `fg-default` / `bg-raised`",
+                "light": "9.39",
+                "dark": "8.27",
+                "threshold": "≥ 4.5"
+            }
+        ],
+        "focusRing": "G4; `interactive` card uses `:focus-within` to put ring on card outer edge (`outline`, no layout shift).",
+        "target": "Card internal links/buttons each ≥ `--space-6` (24); `media` is not click target.",
+        "reducedMotion": "`interactive`'s `box-shadow` / `border-color` transition to 0 (shadow change not translate, allow instant switch).",
+        "notes": [
+            "An interactive area may have only one real link: `interactive` If a card contains two links, hover visuals still apply to the whole card, but the focus ring follows only the real focus.",
+            "`disabled` does not apply: a card is not a control; a non-clickable card is just `flat`.",
+            "`flat` / `raised` / `interactive` are variants, not states."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-bg-surface",
+            "--color-border-subtle",
+            "--color-border-default",
+            "--color-fg-heading",
+            "--color-fg-default",
+            "--color-fg-muted",
+            "--color-ring-focus"
+        ],
+        "metric": [
+            "--space-2",
+            "--space-3",
+            "--space-4",
+            "--space-6",
+            "--space-8",
+            "--radius-lg",
+            "--text-lg",
+            "--text-sm",
+            "--font-serif",
+            "--font-weight-semibold",
+            "--leading-relaxed",
+            "--leading-snug",
+            "--shadow-1",
+            "--shadow-3",
+            "--duration-fast",
+            "--ease-standard"
+        ],
+        "none": "Don't use `--color-bg-raised`: Card backgrounds are always `bg-surface`, `raised` only adds shadow."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.5)",
+        "columns": ["padding", "Padding (all sides)", "Slot spacing", "Radius"],
+        "rows": [
+            ["`none`", "0", "`--space-2`", "`--radius-lg`"],
+            ["`md`", "`--space-6`", "`--space-3`", "`--radius-lg`"],
+            ["`lg`", "`--space-8`", "`--space-4`", "`--radius-lg`"]
+        ]
+    },
+    "forbidden": [
+        "Card-in-card (N10).",
+        "Every card gets a shadow (no layering via box-shadow).",
+        "Whole card clickable (`div` + `onclick` / `role=\"link\"` / pseudo-element overlay).",
+        "Importing organisms or fetching data inside Card (D4).",
+        "Use `border-left` colored bar for category color (N10).",
+        "`flat` card adds `--shadow-*`."
+    ],
+    "related": ["link", "tag", "skeleton"]
+}

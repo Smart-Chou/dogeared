@@ -1,0 +1,34 @@
+# NOTICE
+
+**Dogeared** — Astro blog theme and companion packages
+Copyright (c) 2026 MarxChou
+
+This project's code is released under the MIT License; see the full license text at the repository root `LICENSE`.
+Site articles, images, fonts, and other **content assets** are not covered by the MIT License; their copyright belongs to their respective rights holders.
+
+## Third-party attribution statement
+
+Shirone (Astro blog theme, <https://github.com/LyraVoid/Shirone>, MIT License;
+Copyright (c) 2024 saicaca, (c) 2026 matsuzaka-yuki) provided **mechanism-level** reference for this project,
+including: organization of design tokens and layered styles, contract boundaries between content and configuration, component extraction and package boundary rules,
+the "zero requests on close" burden constraint, and engineering conventions for release and documentation.
+
+This project is an **independent implementation**: it does not reuse Shirone's skins, color schemes, copy, sample content, or site assets,
+The above mechanisms are re-implemented according to this project's own design documents, and continuously verified by this repository's gate (boundaries, tokens, document drift, etc.)
+continuously verified.
+
+If any source code from Shirone is directly ported in the future, the original copyright notice must be retained in the header of the derived files, and each item must be supplemented in this section with:
+supplemented item-by-item: source file, original copyright line, change summary.
+
+## Third-party dependency licenses
+
+Published packages declare third-party dependencies via `package.json`; their licenses accompany the respective distributed packages:
+
+| Dependency      | License        | Used for                       |
+| --------- | ----------- | -------------------------- |
+| `astro`   | MIT         | peer dependency (theme runtime)    |
+| `satori`  | MPL-2.0     | OG image HTML → SVG           |
+| `sharp`   | Apache-2.0  | OG image SVG → PNG            |
+
+See full license texts in each dependency package's `LICENSE`. Files modified under MPL-2.0 coverage (e.g., code inside `satori`)
+are also subject to MPL-2.0 constraints for the modified parts; this project does not modify the source code of these dependencies.

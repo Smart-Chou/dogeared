@@ -1,0 +1,40 @@
+---
+/**
+ * Appreciation (Chinese route)
+ * All page visuals go through src/styles/pages/donate.css + tokens.css;
+ * This file only handles "data fetching + parsing QR code assets + passing to components".
+ *
+ * Two input types:
+ * - Ledger: `src/data/<donatePage.dataFile>` (default donators.json) → donate adapter
+ * - Payment methods: `donatePage.accounts` injection point → QR filename parsed into ImageMetadata here
+ *
+ * Two gates for "no empty <img> rendering": adapter drops entries without QR images or without http(s) links;
+ * QrCard only outputs an image when it receives ImageMetadata. Build-time available
+ * `PUBLIC_DONATE_STATE=empty|error|no-accounts` preview/acceptance for three other states.
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/donate.css";
+import type { ImageMetadata } from "astro";
+import { getLocale } from "~/utils/i18n";
+import { donate } from "~/config";
+import { donatePage } from "~/config/ui";
+import { loadSiteDonate } from "~/data/adapters/donate";
+import DonateContent from "~/components/Pages/DonateContent.astro";
+
+const locale = getLocale(Astro.currentLocale || "zh");
+
+/** Payment QR codes: config only writes filename; here parsed into astro:assets resource by filename. */
+const qrModules = import.meta.glob<{ default: ImageMetadata }>("~/assets/qr/*", { eager: true });
+const qr: Record<string, ImageMetadata> = {};
+for (const [key, module] of Object.entries(qrModules)) {
+    const name = key.split("/").pop();
+    if (name) qr[name] = module.default;
+}
+
+const feed = loadSiteDonate(donatePage.dataFile, {
+    accounts: donatePage.accounts,
+    enabled: donate.enable,
+});
+---
+
+<DonateContent locale={locale} feed={feed} qr={qr} />

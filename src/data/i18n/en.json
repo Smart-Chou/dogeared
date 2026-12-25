@@ -1,0 +1,380 @@
+{
+    "site": {
+        "title": "Dogeared",
+        "subtitle": "Write it down, fold the corner.",
+        "description": "Demo site for Dogeared — notes on tools, tutorials, and ideas.",
+        "coverImage": "avatar.png",
+        "coverImageAlt": "Dogeared Cover"
+    },
+    "nav": {
+        "home": "Home",
+        "blog": "Blog",
+        "archives": "Archives",
+        "tags": "Tags",
+        "albums": "Albums",
+        "friends": "Friends",
+        "about": "About",
+        "bangumi": "Bangumi",
+        "stats": "Stats",
+        "talks": "Talks",
+        "gallery": "Gallery",
+        "services": "Services",
+        "radio": "Radio",
+        "projects": "Projects",
+        "skills": "Skills",
+        "devices": "Devices",
+        "games": "Games",
+        "timeline": "Timeline",
+        "music": "Music",
+        "culture": "Culture",
+        "mobileNavigation": "Mobile navigation",
+        "primaryNavigation": "Primary navigation"
+    },
+    "player": {
+        "player": "Radio player",
+        "play": "Play",
+        "pause": "Pause",
+        "seek": "Seek",
+        "volume": "Volume",
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "close": "Close player",
+        "collapse": "Collapse player",
+        "expand": "Expand player",
+        "error": "The radio is unavailable right now",
+        "playing": "Now playing",
+        "paused": "Paused",
+        "ended": "Playback finished"
+    },
+    "common": {
+        "search": "Search",
+        "searchPlaceholder": "Search articles...",
+        "loading": "Loading...",
+        "copy": "Copy",
+        "copied": "Copied",
+        "share": "Share",
+        "backToTop": "Back to top",
+        "readMore": "Read more",
+        "viewAll": "View all",
+        "prev": "Previous",
+        "next": "Next",
+        "page": "Page {page}",
+        "of": "of {total}",
+        "404": {
+            "title": "Page not found",
+            "message": "Sorry, the page you are looking for does not exist or has been removed.",
+            "heading": "Oh, no, not here.",
+            "backHome": "Take me back home."
+        },
+        "500": {
+            "title": "Server Error",
+            "message": "Sorry, the server encountered a problem. Please try again later.",
+            "pageTitle": "500 - Server Error",
+            "pageDescription": "Something went wrong while loading the page",
+            "heading": "Server Error",
+            "description": "Sorry, something went wrong while loading the page. We're working on fixing it.",
+            "backHome": "Back to Home",
+            "browseArchives": "Browse Archives"
+        },
+        "skipToContent": "Skip to content",
+        "reasonCode": "Reason code",
+        "themeToggle": "Toggle theme",
+        "themeSwitchToLight": "Switch to light mode",
+        "themeSwitchToDark": "Switch to dark mode",
+        "languageSwitcherPrefix": "Switch language, current: "
+    },
+    "footer": {
+        "copyright": "Copyright",
+        "allRightsReserved": "All rights reserved",
+        "icp": "ICP License",
+        "rss": "RSS Feed",
+        "sitemap": "Sitemap",
+        "statsPosts": "Posts",
+        "statsTags": "Tags",
+        "statsWords": "Words",
+        "statsAriaLabel": "Site statistics"
+    },
+    "article": {
+        "published": "Published",
+        "updated": "Updated",
+        "readingTime": "Reading time",
+        "views": "views",
+        "tags": "Tags",
+        "categories": "Categories",
+        "author": "Author",
+        "toc": "Table of Contents",
+        "shareTo": "Share to",
+        "qrcode": "Scan to read",
+        "share": {
+            "copy": "Copy link",
+            "native": "Share…",
+            "wechatHelper": "Open in WeChat, tap ··· to share",
+            "inWechatHint": "Tap ··· at the top right to share"
+        },
+        "staleWarning": "This page was last updated {days} days ago and may be outdated — please read with care.",
+        "related": "Related",
+        "relatedPosts": "Related posts"
+    },
+    "blog": {
+        "title": "Blog",
+        "description": "All posts",
+        "noMorePosts": "No more posts",
+        "empty": "No posts yet — stay tuned.",
+        "sortBy": "Sort by",
+        "newest": "Latest",
+        "hottest": "Hot"
+    },
+    "archives": {
+        "title": "Archives",
+        "description": "Post archives",
+        "allPosts": "All posts",
+        "postCount": "{count} posts in total",
+        "subtitle": "(｡･∀･)ﾉﾞ Since {startYear}, I've published {totalPosts} posts with a total of {totalWords} words."
+    },
+    "tags": {
+        "title": "Tags",
+        "description": "All tags",
+        "postCount": "{count} posts in total",
+        "subtitle": "Check out the tags you might be interested in!",
+        "taggedCount": "{count} posts tagged \"{tag}\"",
+        "emptyTitle": "No posts found",
+        "emptyMessage": "No posts tagged with \"{tag}\""
+    },
+    "series": {
+        "title": "Series",
+        "description": "Themed collections to read in order",
+        "kicker": "SERIES · COLLECTIONS",
+        "subtitle": "Posts on one theme, stitched together in reading order.",
+        "seriesCount": "{count} series",
+        "postCount": "{count} posts",
+        "inSeries": "{count} posts in this series",
+        "latest": "Last updated",
+        "back": "All series",
+        "step": "Part {step}",
+        "navAria": "Series navigation",
+        "progress": "Part {step} of {total}",
+        "prevInSeries": "Previous in series",
+        "nextInSeries": "Next in series"
+    },
+    "friends": {
+        "title": "Friends",
+        "description": "Friends' sites",
+        "subtitle": "",
+        "addFriend": "Add friend",
+        "contactMe": "Contact me",
+        "note": "Feel free to apply for a friend link — just leave your blog info in the comments.",
+        "copy": "Copy",
+        "copyTemplate": "Copy template",
+        "fieldLabels": {
+            "siteName": "Site Name",
+            "siteDescription": "Site Description",
+            "siteLink": "Site URL",
+            "avatarLink": "Avatar URL"
+        },
+        "steps": {
+            "title": "Apply for Friend Link",
+            "step1Title": "Add this site to your friends page",
+            "step1Desc": "Please add this site to your friends page first. You can copy the fields on the left.",
+            "step2Title": "Submit application in comments",
+            "step2Desc": "Copy the template below, fill in your info, and paste it in the comments.",
+            "viaGithub": "Or submit via GitHub",
+            "step3Title": "Wait for approval",
+            "step3Desc": "Your friend link will be added as soon as possible after verification."
+        },
+        "notes": {
+            "title": "Notes",
+            "exchangeTitle": "Reciprocal Linking",
+            "exchangeDesc": "Please add this site to your friends page first. Your link will be added after confirmation.",
+            "maintenanceTitle": "Link Maintenance",
+            "maintenanceDesc": "Friend links that are inaccessible for a long time or contain inappropriate content will be removed.",
+            "contentTitle": "Content Requirements",
+            "contentDesc": "Content should be positive and uplifting. No pornographic, reactionary, violent, or otherwise illegal content.",
+            "siteTitle": "Site Requirements",
+            "siteDesc": "Must support HTTPS, feature original content, be accessible, and have regular updates."
+        }
+    },
+    "about": {
+        "title": "About",
+        "description": "About me"
+    },
+    "stats": {
+        "title": "Statistics",
+        "description": "Data statistics",
+        "totalPosts": "Total posts",
+        "totalViews": "Total views",
+        "totalTags": "Total tags",
+        "totalFriends": "Total friends",
+        "postsPerMonth": "Posts per month",
+        "topTags": "Popular tags",
+        "recentPosts": "Recent posts"
+    },
+    "notice": {
+        "title": "AI-Assisted Writing Disclosure",
+        "content": "Some content on this blog is AI-assisted. Please decide for yourself whether to continue reading.",
+        "confirmText": "Got it"
+    },
+    "donate": {
+        "title": "Donor List",
+        "description": "Thanks to all the friends who support and encourage me",
+        "buttonText": "Donate",
+        "paymentMethods": "Payment Methods",
+        "wechatPay": "WeChat Pay",
+        "alipay": "Alipay",
+        "wechat": "WeChat",
+        "alipayShort": "Alipay",
+        "thankNote": "🙏 Thank you for your support",
+        "viewAllDonators": "View all donors",
+        "tipText": "All donations will be used for open-source project maintenance, servers, domains, and cloud services.",
+        "donorList": "Donor List",
+        "donorListDesc": "Thanks to these friends for their support (in no particular order)",
+        "thankAgain": "Thank You Again",
+        "thankText": "Every contribution is the greatest encouragement for me. I will continue to work hard to create more valuable content. Your support helps me maintain this blog and provide better content and services."
+    },
+    "cookie": {
+        "title": "Cookie Policy",
+        "description": "About cookie usage"
+    },
+    "privacy": {
+        "title": "Privacy Policy",
+        "description": "Privacy policy"
+    },
+    "copyright": {
+        "title": "Copyright Notice",
+        "description": "Copyright notice"
+    },
+    "albums": {
+        "title": "Albums",
+        "description": "Photo collections",
+        "subtitle": "Capturing beautiful moments in life",
+        "emptyTitle": "No albums yet",
+        "allLabel": "All",
+        "photoCount": "{count} photos"
+    },
+    "plugin": {
+        "encrypted": {
+            "badge": "Encrypted",
+            "title": "This section is encrypted",
+            "desc": "Decrypts in your browser after you enter the password — it is never uploaded.",
+            "hint": "Hint: {hint}",
+            "open": "Enter password to unlock",
+            "dialogTitle": "Unlock encrypted content",
+            "close": "Close",
+            "dialogDesc": "The password is only used to decrypt in your browser — it is never sent to a server.",
+            "passwordLabel": "Password",
+            "passwordPlaceholder": "Enter password",
+            "unlock": "Unlock",
+            "emptyError": "Please enter a password",
+            "wrongError": "Wrong password, please try again."
+        },
+        "taskListFallback": "Task list item"
+    },
+    "gallery": {
+        "title": "Gallery",
+        "description": "Image gallery"
+    },
+    "talks": {
+        "title": "Talks",
+        "description": "Talks and essays",
+        "subtitle": "My casual thoughts",
+        "emptyTitle": "No talks yet"
+    },
+    "bangumi": {
+        "title": "Bangumi",
+        "description": "Anime and music",
+        "subtitle": "My anime, book, music and game collection",
+        "buildTimePrefix": "Last updated: ",
+        "emptyTitleNoUser": "Bangumi user ID not configured",
+        "emptyMessageNoUser": "Please configure your Bangumi user ID in the code",
+        "emptyTitleNoData": "No data available",
+        "emptyMessageNoData": "Your collection is empty",
+        "emptySection": "No data",
+        "status": {
+            "wish": "Want to watch",
+            "wishBook": "Want to read",
+            "wishMusic": "Want to listen",
+            "wishGame": "Want to play",
+            "watched": "Watched",
+            "watchedBook": "Read",
+            "watchedMusic": "Listened",
+            "watchedGame": "Played",
+            "watching": "Watching",
+            "watchingBook": "Reading",
+            "watchingMusic": "Listening",
+            "watchingGame": "Playing",
+            "onHold": "On hold",
+            "dropped": "Dropped",
+            "unknown": "Unknown"
+        },
+        "filters": {
+            "all": "All",
+            "collect": "Collected",
+            "doing": "In Progress",
+            "wish": "Wishlist",
+            "onHold": "On Hold",
+            "dropped": "Dropped"
+        },
+        "categories": {
+            "anime": "Anime",
+            "book": "Book",
+            "music": "Music",
+            "game": "Game",
+            "tv": "TV"
+        }
+    },
+    "home": {
+        "friendsTitle": "Friend Connections",
+        "popularTitle": "Trending",
+        "photosTitle": "Recent Photos",
+        "moviesTitle": "Recent Movies",
+        "booksTitle": "Recent Books",
+        "talkPause": "Pause carousel",
+        "talkResume": "Resume carousel",
+        "cultureTitle": "Culture",
+        "articlesLabel": "Articles",
+        "tagsLabel": "Tags",
+        "wordsLabel": "Words"
+    },
+    "douban": {
+        "title": "Douban",
+        "description": "My books, movies & music",
+        "empty": "No data yet. Run",
+        "emptyHint": "to fetch data",
+        "snapshot": "Data snapshot: {{date}}",
+        "tabs": {
+            "book": "Books",
+            "movie": "Movies",
+            "music": "Music"
+        },
+        "status": {
+            "wish": "Wishlist",
+            "watching": "Watching",
+            "watched": "Watched",
+            "reading": "Reading",
+            "read": "Read",
+            "listening": "Listening",
+            "listened": "Listened"
+        }
+    },
+    "services": {
+        "title": "Services",
+        "description": "Blog Setup · Service Deployment · Tech Consulting",
+        "contactCTA": "Interested? Contact me",
+        "wechat": "WeChat",
+        "telegram": "Telegram",
+        "email": "Email"
+    },
+    "redirect": {
+        "pageTitle": "Redirect",
+        "pageDescription": "External link redirect notice",
+        "leavingMessage": "You are leaving {{site}}, heading to",
+        "safetyWarning": "The safety of this URL is unknown. Please protect your account and property.",
+        "continueButton": "Continue",
+        "trustedSite": "This is a trusted site. Redirecting...",
+        "blacklistedSite": "This URL is blacklisted",
+        "blockedButton": "Blocked",
+        "autoJumpCountdown": "Redirecting in {{count}}s",
+        "jumping": "Redirecting...",
+        "fetchFailed": "Failed to get redirect link",
+        "sorry": "Sorry"
+    }
+}

@@ -1,0 +1,239 @@
+{
+    "slug": "button",
+    "name": "Button",
+    "cn": "Button",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.1",
+    "source": "src/components/UI/atom/Button.astro",
+    "purpose": "Trigger an action on current page (submit, confirm, expand); action result not borne by component itself.",
+    "notFor": [
+        "Navigate to another URL → use Link (Button does not render href).",
+        "Toggle immediate state without submit (e.g., theme) → still use Button, state in `aria-pressed`, maintained by parent.",
+        "Dangerous and irreversible → `variant=\"danger\"`, and have parent use `<dialog>` for secondary confirmation.",
+        "Navigation item → Link's `variant=\"nav\"`."
+    ],
+    "props": [
+        {
+            "name": "variant",
+            "type": "enum",
+            "default": "`secondary`",
+            "values": "`primary` / `secondary` / `ghost` / `danger`",
+            "notes": "Appearance and hierarchy. Default is not `primary`: under One Accent Rule \"fill nothing and get a sea of terracotta\" is wrong."
+        },
+        {
+            "name": "size",
+            "type": "enum",
+            "default": "`md`",
+            "values": "`sm` / `md` / `lg`",
+            "notes": "See Appendix A size table."
+        },
+        {
+            "name": "type",
+            "type": "enum",
+            "default": "`button`",
+            "values": "`button` / `submit` / `reset`",
+            "notes": "Native attribute; form submit must explicitly pass `submit`."
+        },
+        {
+            "name": "disabled",
+            "type": "boolean",
+            "default": "`false`",
+            "values": "—",
+            "notes": "Use native `disabled`, do not pass `aria-disabled`."
+        },
+        {
+            "name": "loading",
+            "type": "boolean",
+            "default": "`false`",
+            "values": "—",
+            "notes": "Driven by parent state; when `true` simultaneously `disabled` + `aria-busy=\"true\"`, label unchanged."
+        },
+        {
+            "name": "name",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "For form submit; not in visual."
+        },
+        {
+            "name": "value",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "For form submit; not in visual."
+        },
+        {
+            "name": "label",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Required only for icon-only, becomes `aria-label`; must be empty when default slot present."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed (`class:list`); visual class names not accepted."
+        }
+    ],
+    "slots": [
+        {
+            "name": "default",
+            "required": "Yes (no for icon-only)",
+            "notes": "Button label; for icon-only pass `label` instead."
+        },
+        {
+            "name": "icon-start",
+            "required": "No",
+            "notes": "Leading icon (`Icon`, decorative, `aria-hidden` handled by Icon)."
+        },
+        {
+            "name": "icon-end",
+            "required": "No",
+            "notes": "Trailing icon (e.g., external link arrow)."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "primary: bg `--color-accent-solid` + text `--color-fg-on-accent`; secondary: transparent bg + border `--color-border-accent` + text `--color-fg-link`; ghost: transparent bg no border + text `--color-fg-default`; danger: bg `--color-status-danger-solid` + text `--color-fg-on-accent`",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "`@media (hover: hover)` pointer hover",
+            "visual": "primary → bottom `--color-accent-solid-hover`; secondary → bottom `--color-accent-subtle`; ghost → bottom `--color-overlay-hover`; danger → bottom `--color-accent-solid-hover` (same hue, no new danger-hover key)",
+            "aria": "none"
+        },
+        {
+            "state": "active",
+            "trigger": "pressed",
+            "visual": "Same hover background + `translateY(1px)` (no new color token)",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "keyboard focus",
+            "visual": "G4 focus ring: `outline: 2px solid var(--color-ring-focus); outline-offset: 2px`",
+            "aria": "None (native)"
+        },
+        {
+            "state": "disabled",
+            "trigger": "`disabled`",
+            "visual": "primary/danger → bg `--color-bg-muted` + text `--color-fg-disabled`; secondary/ghost → text `--color-fg-disabled` + border `--color-border-subtle`; `cursor: not-allowed`; does not respond to hover",
+            "aria": "`disabled` (native)"
+        },
+        {
+            "state": "loading",
+            "trigger": "`loading=true`",
+            "visual": "Label unchanged + leading spinner (Icon) + background per current variant; width not locked in component, parent guarantees no jitter",
+            "aria": "`aria-busy=\"true\"` + simultaneous `disabled`"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<button type>`. Do not use `<a>`, nor `<div role=\"button\">`.",
+        "keyboard": "Enter / Space triggered natively; do not use Esc or arrow keys; during `loading` native `disabled` already prevents duplicate triggers.",
+        "aria": "`aria-busy` (loading), `aria-label` (icon-only, from `label`). Do not add `role=\"button\"` (redundant), do not add `aria-disabled` (native `disabled` exists).",
+        "contrast": [
+            {
+                "pair": "primary text `fg-on-accent` / `accent-solid`",
+                "light": "4.66",
+                "dark": "5.15",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "primary hover text",
+                "light": "6.04",
+                "dark": "6.51",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "secondary text `fg-link` / `bg-surface`",
+                "light": "6.04",
+                "dark": "4.72",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "secondary border `border-accent` / `bg-surface`",
+                "light": "4.66",
+                "dark": "4.72",
+                "threshold": "≥ 3.0 (non-text)"
+            },
+            {
+                "pair": "ghost text `fg-default` / `bg-surface`",
+                "light": "9.39",
+                "dark": "9.69",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "disabled text `fg-disabled` / `bg-muted`",
+                "light": "2.33",
+                "dark": "2.29",
+                "threshold": "1.4.3 exemption"
+            }
+        ],
+        "focusRing": "G4: `outline: 2px solid var(--color-ring-focus); outline-offset: 2px`. Do not use `box-shadow` to create ring; ring vs canvas 4.44 / 5.15.",
+        "target": "`sm` 32 (`--space-8`) ≥ 24; `md` 40 (`--space-10`); `lg` 48 (`--space-12`) ≥ 44, primary action uses `lg`.",
+        "reducedMotion": "Transition duration to 0, cancel `translateY(1px)`, spinner stops rotating (static).",
+        "notes": [
+            "Text on dark background must be `--color-fg-on-accent`: white text on dark terracotta only 3.61."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-accent-solid",
+            "--color-accent-solid-hover",
+            "--color-accent-subtle",
+            "--color-fg-on-accent",
+            "--color-fg-link",
+            "--color-border-accent",
+            "--color-fg-default",
+            "--color-overlay-hover",
+            "--color-status-danger-solid",
+            "--color-bg-muted",
+            "--color-fg-disabled",
+            "--color-border-subtle",
+            "--color-ring-focus"
+        ],
+        "metric": [
+            "--space-2",
+            "--space-3",
+            "--space-4",
+            "--space-6",
+            "--space-8",
+            "--space-10",
+            "--space-11",
+            "--space-12",
+            "--radius-md",
+            "--text-sm",
+            "--text-base",
+            "--font-sans",
+            "--font-weight-medium",
+            "--leading-none",
+            "--duration-fast",
+            "--ease-standard"
+        ],
+        "none": "Shadow: none (buttons don't take shadow; hover lift belongs to N10)."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.1)",
+        "columns": ["size", "Height", "Padding x", "Font size", "Radius"],
+        "rows": [
+            ["`sm`", "`--space-8`", "`--space-3`", "`--text-sm`", "`--radius-md`"],
+            ["`md`", "`--space-10`", "`--space-4`", "`--text-sm`", "`--radius-md`"],
+            ["`lg`", "`--space-12`", "`--space-6`", "`--text-base`", "`--radius-md`"]
+        ]
+    },
+    "forbidden": [
+        "Use `<a>` to implement button (navigation uses Link).",
+        "Do not pass `label` for icon-only (N4).",
+        "Changing width or clearing text during `loading` (causes jitter + screen reader re-reading).",
+        "`text-transform: uppercase` (meaningless in Chinese, breaks body style in English).",
+        "Marketing CTAs with two equal-width buttons side-by-side.",
+        "Add `box-shadow` lift or `translateY(-2px)` in hover.",
+        "Add `*-solid-hover` such hover-only semantic keys (§3.4 is closed set)."
+    ],
+    "related": ["link", "icon"]
+}

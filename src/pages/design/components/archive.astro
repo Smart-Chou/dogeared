@@ -1,0 +1,54 @@
+---
+/**
+ * /design/components/archive/ — Archive doc page
+ * Data: src/pages/design/_docs/data/components/archive.json
+ *
+ * Note: component has no `<style>`; archive row appearance lives in `src/styles/pages/archives.css`'s `.archives`
+ * scope (page-level styles). So the example shows a "bare component" — exactly what the doc
+ * is meant to illustrate, not missing styles.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Archive from "~/components/UI/Archive.astro";
+
+const doc = byComponentSlug("archive");
+
+const ROWS = [
+    {
+        title: "Pull design tokens back from 84 literals to semantic layer",
+        url: "/blog/",
+        publishedTime: "2026-11-02",
+    },
+    {
+        title: "该阶段 breakdown: 12 cards and their file boundaries",
+        url: "/blog/",
+        publishedTime: "2026-11-04",
+    },
+    {
+        title: "First health check after switching site search to Pagefind",
+        url: "/blog/",
+        publishedTime: "2026-10-28",
+    },
+];
+---
+
+<ComponentDoc doc={doc}>
+    {
+        ROWS.map((row) => (
+            <DemoFrame
+                layout="stack"
+                caption="Naked component: all three content blocks generated from props, no styles"
+            >
+                <Archive title={row.title} url={row.url} publishedTime={row.publishedTime} />
+            </DemoFrame>
+        ))
+    }
+
+    <DemoFrame
+        layout="stack"
+        caption="Bad data branch: publishedTime parse failure → show Invalid date, and do not output datetime attribute"
+    >
+        <Archive title="The line where dates broke" url="/blog/" publishedTime="not-a-date" />
+    </DemoFrame>
+</ComponentDoc>

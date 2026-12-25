@@ -1,0 +1,396 @@
+/* =========================================
+   Typography — Editorial treatment
+   ========================================= */
+
+body,
+p {
+    font-family: var(--font-body);
+}
+
+p {
+    margin-bottom: 1.25em;
+}
+
+figcaption {
+    margin: 1em 0;
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+figcaption,
+li,
+ol,
+table,
+ul {
+    font-family: var(--font-body);
+}
+
+/* ---- Headings — Serif editorial ---- */
+h1,
+h2,
+h3,
+h4,
+h5 {
+    color: var(--color-title);
+    margin: 2.75rem 0 1rem;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: var(--leading-snug);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+h1 {
+    margin-top: 0;
+    font-size: var(--text-4xl);
+    font-weight: 700;
+}
+
+h2 {
+    font-size: var(--text-3xl);
+    font-weight: 600;
+}
+
+h3 {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+}
+
+h4 {
+    font-size: var(--text-xl);
+    font-weight: 600;
+}
+
+h5 {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+h6 {
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+small {
+    font-size: 0.875em;
+}
+
+strong {
+    font-weight: 600;
+}
+
+/* ---- Blockquote — Editorial pull quote ---- */
+blockquote {
+    border-left: 3px solid var(--color-accent);
+    margin: 2em 0;
+    padding: 0.5em 0 0.5em 1.5em;
+    color: var(--color-title);
+    font-family: var(--font-heading);
+    font-size: 1.1em;
+    line-height: 1.6;
+
+    & p {
+        opacity: 0.85;
+        margin-bottom: unset;
+    }
+}
+
+em {
+    font-style: italic;
+}
+
+/* ---- Lists ---- */
+ul {
+    list-style-type: disc;
+    margin-left: 1.25em;
+    margin-bottom: 1.25em;
+    line-height: 1.8;
+
+    & li {
+        margin-bottom: 0.5em;
+    }
+}
+
+ol {
+    list-style-type: decimal;
+    margin-left: 1.25em;
+    margin-bottom: 1.25em;
+    line-height: 1.8;
+
+    & li {
+        margin-bottom: 0.5em;
+    }
+}
+
+/* ---- Code ---- */
+code,
+pre {
+    font-family: var(--font-mono);
+    text-align: left;
+    white-space: pre-wrap;
+    word-spacing: normal;
+    word-break: normal;
+    word-wrap: normal;
+    line-height: var(--leading-code);
+    tab-size: 2;
+    hyphens: none;
+}
+
+pre {
+    padding: calc(var(--space) / 3) var(--space);
+    font-size: 0.9em;
+    background-color: var(--color-code-bg);
+    margin: 1.5em calc(0em - var(--space));
+    border-radius: var(--radius);
+    overflow: auto;
+    color: var(--color-code-fg);
+
+    & code {
+        padding: 0;
+        background-color: transparent;
+    }
+}
+
+code {
+    background-color: var(--color-code-bg);
+    font-size: 0.9em;
+    padding: 0.15em 0.4em;
+    border-radius: var(--radius-sm);
+}
+
+:not(pre) > code {
+    color: var(--color-code-accent);
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    &:before,
+    &:after {
+        content: "`";
+        opacity: 0.4;
+    }
+}
+
+/* ---- Tables ---- */
+table {
+    display: block;
+    width: 100%;
+    overflow: auto;
+    margin-bottom: 1.25em;
+    border-collapse: collapse;
+
+    & tr {
+        border-top: 1px solid var(--color-border);
+    }
+
+    & td,
+    & th {
+        padding: var(--space-xs) var(--space-md);
+        border: 1px solid var(--color-border);
+    }
+
+    & th {
+        font-weight: 600;
+        background-color: var(--color-code-bg);
+    }
+}
+
+/* ---- Superscript ---- */
+sup {
+    position: relative;
+    top: -0.3em;
+    vertical-align: top;
+    color: var(--color-accent);
+    margin: 0 0.15em;
+
+    &:before {
+        content: "[";
+    }
+
+    &:after {
+        content: "]";
+    }
+}
+
+/* ---- Post content ---- */
+.post-content {
+    & h2:first-child {
+        margin-top: 0;
+    }
+
+    & h2::before {
+        content: "##";
+        color: var(--color-text-dimmed);
+        font-weight: 500;
+        font-size: 0.85em;
+        font-family: var(--font-mono);
+        vertical-align: 0.08em;
+        letter-spacing: -0.08em;
+        margin-right: 10px;
+        opacity: 0.75;
+    }
+
+    & p {
+        line-height: 1.8;
+        text-wrap: pretty;
+    }
+
+    & a {
+        /* Kept inline to allow long links to wrap; underline uses low-saturation accent, deepens on hover */
+        display: inline;
+        text-decoration-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+        transition: text-decoration-color var(--duration-fast) var(--ease-out);
+
+        @media (hover: hover) {
+            &:hover {
+                text-decoration-color: var(--color-accent);
+            }
+        }
+    }
+
+    /* External links (redirect-handled): wrap as an atomic unit — text and icon stay on the same line,
+       if it does not fit at the end of a line, the whole unit moves to the next line; very long links can still wrap within max-width */
+    & a[target="_blank"] {
+        display: inline-block;
+        max-width: 100%;
+    }
+
+    /* External link icon: Tailwind preflight sets display:block by default (forces a new line),
+       reset to inline here to sit on the same line as text; vertical baseline fine-tuned, one character-width of left spacing */
+    & a[target="_blank"] > svg {
+        display: inline;
+        vertical-align: -0.125em;
+        margin-left: 0.15em;
+    }
+
+    & img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        /* Tall image height cap: images exceeding 60vh (≈ 3/5 of viewport height) are collapsed; click (fancybox) to view full size */
+        max-height: 60vh;
+        margin: 0 auto;
+        border-radius: var(--radius);
+        object-fit: cover;
+        object-position: top center;
+    }
+
+    /* Dark mode: slightly soften highlighted images to reduce glare */
+    html[data-theme="dark"] & img {
+        filter: brightness(0.93);
+    }
+
+    /* Tall image collapse: block container + bottom fade + "Click to view full image" hint (fancybox opens full image) */
+    & a.img-link {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto;
+        position: relative;
+        cursor: zoom-in;
+    }
+
+    & a.img-collapse::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 130px;
+        background: linear-gradient(to bottom, transparent, var(--color-surface));
+        border-bottom-left-radius: var(--radius);
+        border-bottom-right-radius: var(--radius);
+        pointer-events: none;
+    }
+
+    & a.img-collapse::before {
+        content: "点击查看完整图片";
+        position: absolute;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1;
+        padding: 4px 14px;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: 0.05em;
+        color: var(--color-text-muted);
+        background: var(--color-surface-translucent);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-full);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        pointer-events: none;
+        white-space: nowrap;
+        transition:
+            color var(--duration-fast) var(--ease-out),
+            border-color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        & a.img-collapse:hover::before {
+            color: var(--color-accent);
+            border-color: var(--color-accent);
+        }
+    }
+}
+
+.post-footer a {
+    display: inline-flex;
+    align-items: center;
+}
+
+.expressive-code {
+    margin: 1.5rem 0;
+}
+
+/* Fix mathjax */
+.MathJax {
+    text-align: left !important;
+}
+
+/* ---- Responsive ---- */
+@media screen and (max-width: 768px) {
+    h1 {
+        font-size: var(--text-3xl);
+    }
+    h2 {
+        font-size: var(--text-2xl);
+    }
+    h3 {
+        font-size: var(--text-xl);
+    }
+    h4 {
+        font-size: var(--text-lg);
+    }
+
+    pre {
+        padding: calc(var(--space) * 0.5);
+        margin: 1em calc(-0.5 * var(--space));
+        font-size: 0.85em;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        white-space: nowrap;
+
+        & td,
+        & th {
+            padding: 8px 10px;
+            font-size: 0.9em;
+        }
+    }
+}
+
+@media print {
+    code,
+    pre {
+        text-shadow: none;
+    }
+}

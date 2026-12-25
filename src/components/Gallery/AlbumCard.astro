@@ -1,0 +1,220 @@
+---
+/**
+ * Gallery card (Gallery layer; rework)
+ * ------------------------------------------------------------------
+ * Why no longer `Card` + overlay slot: card text originally sat in dark gradient over photo,
+ * runtime (axe) **cannot determine contrast** — text over image/gradient is always `color-contrast`
+ * incomplete, conflicting with "machine-verifiable a11y" gate. Now changed to
+ * "cover on top, caption below": text sits on page background, contrast calculable, also more readable.
+ *
+ * Count badge still pinned top-right of photo, but uses **solid background + default foreground** (semi-transparent background also indeterminate).
+ * `data-tags` reserved for `GalleryFilter`: gallery filters by location, not by gallery name itself.
+ */
+import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import { getLocale, getLocalePath, t } from "~/utils/i18n";
+
+interface Props {
+    id: string;
+    name: string;
+    locale?: string;
+    cover?: string;
+    description?: string;
+    date?: string;
+    location?: string;
+    tags?: string[];
+    photoCount?: number;
+}
+
+const {
+    id,
+    name,
+    locale = "zh",
+    cover,
+    description,
+    date,
+    location,
+    tags,
+    photoCount,
+} = Astro.props;
+const loc = getLocale(locale);
+const href = getLocalePath(loc, `/albums/${id}/`);
+---
+
+<a class="album-card" href={href} data-tags={tags?.join(",") || ""} data-album-item={id}>
+    <span class="album-card__cover">
+        {
+            cover ? (
+                <img class="album-card__image" src={cover} alt="" loading="lazy" decoding="async" />
+            ) : (
+                <span class="album-card__placeholder" aria-hidden="true">
+                    📷
+                </span>
+            )
+        }
+        <span class="album-card__count"
+            >{t(loc, "albums.photoCount", { count: photoCount || 0 })}</span
+        >
+    </span>
+    <span class="album-card__body">
+        <h3 class="album-card__name">{name}</h3>
+        {description && <span class="album-card__desc">{description}</span>}
+        <span class="album-card__meta">
+            {date && <span class="album-card__date">{date}</span>}
+            {
+                location && (
+                    <span class="album-card__place">
+                        <DynamicIcon name="tabler:map-pin-filled" width="12" height="12" />
+                        {/* Location text occupies its own box: set ellipsis directly on its own block only
+                            Equal-height grid : gallery wall uses grid-auto-rows:1fr + stretch, cards fill row height; */}
+                        <span class="album-card__place-text">{location}</span>
+                    </span>
+                )
+            }
+        </span>
+    </span>
+</a>
+
+<style>
+    .album-card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        /* Equal-height cells : gallery wall uses grid-auto-rows:1fr + stretch; cards fill the row height;
+           Aspect lock: 1 / 2 / 3 columns all use 4:3, column count changes without altering ratio (changing ratio = card height jump) */
+        block-size: 100%;
+        text-decoration: none;
+        color: inherit;
+        min-inline-size: 0;
+    }
+
+    .album-card__cover {
+        position: relative;
+        display: block;
+        /* Badge pinned on photo: solid background + default foreground, only then can axe determine contrast */
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border-radius: var(--radius-lg);
+        background-color: var(--color-bg-muted);
+        box-shadow: var(--shadow-1);
+        transition: box-shadow var(--duration-base) var(--ease-standard);
+    }
+
+    .album-card__image {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform var(--duration-base) var(--ease-standard);
+    }
+
+    .album-card__placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        block-size: 100%;
+        font-size: var(--text-2xl);
+    }
+
+    /* Badge never overflows cover (even 320px single-column mobile won't squeeze "1234 photos" out of rounded corners) */
+    .album-card__count {
+        position: absolute;
+        inset-block-start: var(--space-2);
+        inset-inline-end: var(--space-2);
+        padding: var(--space-1) var(--space-2);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-pill);
+        background-color: var(--color-bg-surface);
+        color: var(--color-fg-default);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-wide);
+        /* New DOM takes effect equally. */
+        white-space: nowrap;
+        max-inline-size: calc(100% - var(--space-4));
+    }
+
+    .album-card__body {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-inline-size: 0;
+    }
+
+    /* Max 2 lines for titles: long album names (especially English) no longer stretch cards or cause jagged rows */
+    .album-card__name {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        margin: 0;
+        font-family: var(--font-serif);
+        font-size: var(--text-lg);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--leading-tight);
+        color: var(--color-fg-heading);
+    }
+
+    .album-card__desc {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+        color: var(--color-fg-muted);
+    }
+
+    /* Single-line metadata: date does not wrap, location yields first (ellipsis); neither affects line height */
+    .album-card__meta {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: var(--space-2);
+        margin-block-start: var(--space-1);
+        overflow: hidden;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-wide);
+        color: var(--color-fg-muted);
+        white-space: nowrap;
+    }
+
+    .album-card__date {
+        flex: 0 0 auto;
+    }
+
+    .album-card__place {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        min-inline-size: 0;
+    }
+
+    .album-card__place :global(svg) {
+        flex: 0 0 auto;
+    }
+
+    .album-card__place-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .album-card:focus-visible {
+        outline: 2px solid var(--color-accent-solid);
+        outline-offset: 2px;
+        border-radius: var(--radius-lg);
+    }
+
+    @media (hover: hover) {
+        .album-card:hover .album-card__cover {
+            box-shadow: var(--shadow-3);
+        }
+
+        .album-card:hover .album-card__image {
+            transform: scale(1.03);
+        }
+    }
+</style>

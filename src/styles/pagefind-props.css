@@ -1,0 +1,98 @@
+/* ============================================
+   Pagefind Component UI — Global CSS Variable Mapping
+   Map site design tokens to Pagefind's --pf-* custom properties.
+   Each pagefind-* element can also override these variables individually (see search-global.css).
+   ============================================ */
+
+@layer pagefind.base {
+    :root {
+        /* ── Colors ── */
+        --pf-text: var(--color-text);
+        --pf-text-secondary: var(--color-text-muted);
+        --pf-text-muted: var(--color-text-dimmed);
+        --pf-background: var(--color-bg-surface);
+        --pf-border: var(--color-border);
+        --pf-border-focus: var(--color-accent);
+        --pf-hover: var(--color-hover);
+        --pf-mark: var(--color-accent);
+        --pf-mark-background: var(--color-selection);
+
+        /* Skeleton loading */
+        --pf-skeleton: var(--color-surface-secondary);
+        --pf-skeleton-shine: var(--color-bg);
+
+        /* ── Focus Ring ── */
+        --pf-outline-focus: var(--color-accent);
+        --pf-outline-width: 2px;
+        --pf-outline-offset: 2px;
+
+        /* ── Fonts ── */
+        --pf-font: var(--font-body);
+
+        /* ── Radius ── */
+        --pf-border-radius: var(--radius-lg);
+
+        /* ── Shadow ── */
+        --pf-shadow-sm: var(--shadow-sm);
+        --pf-shadow-md: var(--shadow-md);
+        --pf-shadow-lg: var(--shadow-lg);
+        --pf-modal-backdrop: rgba(0, 0, 0, 0.5);
+
+        /* ── Input ── */
+        --pf-input-height: 38px;
+        --pf-input-font-size: var(--text-base);
+
+        /* ── Typography ── */
+        --pf-summary-font-size: var(--text-xs);
+        --pf-result-title-font-size: var(--text-sm);
+        --pf-result-excerpt-font-size: var(--text-sm);
+
+        /* ── Search result image ── */
+        --pf-image-width: 64px;
+        --pf-image-height: 48px;
+
+        /* ── Modal size ── */
+        --pf-modal-max-width: 40rem;
+        --pf-modal-max-height: min(80dvh, 800px);
+        --pf-modal-top: 10dvh;
+
+        /* ── Searchbox ── */
+        --pf-searchbox-max-width: 480px;
+        --pf-searchbox-dropdown-max-height: 320px;
+
+        /* ── Dropdown ── */
+        --pf-dropdown-max-height: 280px;
+        --pf-dropdown-z-index: 9999;
+
+        /* ── Error state ── */
+        --pf-error-bg: var(--color-selection);
+        --pf-error-border: var(--color-accent);
+        --pf-error-text: var(--color-error);
+        --pf-error-text-secondary: var(--color-accent);
+
+        /* ── Icon (SVG data URI) ── */
+        --pf-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+    }
+
+    /* ── Dark mode ── */
+    [data-theme="dark"] {
+        --pf-text: var(--color-text);
+        --pf-text-secondary: var(--color-text-muted);
+        --pf-text-muted: var(--color-text-dimmed);
+        --pf-background: var(--color-bg-surface);
+        --pf-border: var(--color-border);
+        --pf-border-focus: var(--color-accent);
+        --pf-hover: var(--color-hover);
+        --pf-mark: var(--color-accent);
+        --pf-mark-background: var(--color-selection);
+        --pf-skeleton: var(--color-surface-secondary);
+        --pf-skeleton-shine: var(--color-bg);
+        --pf-outline-focus: var(--color-accent);
+        --pf-modal-backdrop: rgba(0, 0, 0, 0.7);
+        --pf-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04);
+        --pf-error-bg: var(--color-selection);
+        --pf-error-border: var(--color-accent);
+        --pf-error-text: var(--color-error);
+        --pf-error-text-secondary: var(--color-accent);
+    }
+}

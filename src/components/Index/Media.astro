@@ -1,0 +1,47 @@
+---
+/**
+ * Media — Book/Movie/Music panel (two subsections in homepage sidebar "Cultural Life")
+ *
+ * add level (default 2), sidebar uses 3 to avoid two same-level h2
+ * Internally still CardGrid (legacy UI, 该阶段 to be atomized later)
+ */
+import CardGrid from "~/components/UI/CardGrid.astro";
+import { t, type Locale } from "~/utils/i18n";
+import Icon from "~/components/UI/atom/Icon.astro";
+
+interface Media {
+    url: string;
+    rating: number;
+    ratingNum?: number;
+    title: string;
+    link?: string;
+}
+
+interface Props {
+    title: string;
+    items: Media[];
+    href?: string;
+    limit?: number;
+    locale: Locale;
+    level?: 2 | 3;
+}
+
+const { title, items, href = "#", limit, locale, level = 2 } = Astro.props;
+const displayItems = limit ? items.slice(0, limit) : items;
+const Heading = `h${level}` as "h2" | "h3";
+---
+
+{
+    displayItems.length > 0 && (
+        <div class="media-panel">
+            <div class="section-header">
+                <Heading class="section-label">{title}</Heading>
+                <a class="section-link" href={href}>
+                    {t(locale, "common.viewAll")}
+                    <Icon name="tabler:chevron-right" size="xs" />
+                </a>
+            </div>
+            <CardGrid items={displayItems} />
+        </div>
+    )
+}

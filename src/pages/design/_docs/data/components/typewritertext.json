@@ -1,0 +1,135 @@
+{
+    "slug": "typewritertext",
+    "kind": "ui",
+    "name": "TypewriterText",
+    "cn": "Typewriter text",
+    "layer": "ui",
+    "spec": "src/components/UI/TypewriterText.astro (per implementation · 既有决策)",
+    "source": "src/components/UI/TypewriterText.astro",
+    "purpose": "Typewriter effect for homepage slogan: The first sentence arrives with the HTML (handling LCP), while JS only manages the subsequent \"stay → delete → next sentence\" loop. The cursor is CSS `|`.",
+    "notFor": [
+        "Body paragraphs or headings (moving content should not be text intended for reading).",
+        "Copy that must be fully readable by search engines → only the first sentence is in the HTML; the rest is in the `data-text` attribute.",
+        "Scenarios causing layout shift (width changing with character count) → lock the container width first to avoid reflow on every character typed.",
+        "Animations requiring user pause/close → the component lacks a toggle; it should only disable via system-level reduced-motion (currently it does not)."
+    ],
+    "props": [
+        {
+            "name": "text",
+            "type": "`string | string[]`",
+            "default": "—",
+            "values": "Required",
+            "notes": "Array = carousel of multiple sentences (first sentence SSR, others rotated by script); String = single sentence (no loop, no deletion). If the array is empty, the component **renders nothing**."
+        },
+        {
+            "name": "speed",
+            "type": "`number`",
+            "default": "`100`",
+            "values": "ms/char",
+            "notes": "Typing speed, written to `data-speed` for the script to read."
+        },
+        {
+            "name": "deleteSpeed",
+            "type": "`number`",
+            "default": "`50`",
+            "values": "ms/char",
+            "notes": "Deletion speed; only relevant for multiple sentences."
+        },
+        {
+            "name": "pauseTime",
+            "type": "`number`",
+            "default": "`2000`",
+            "values": "Milliseconds",
+            "notes": "Delay after a sentence is finished before deletion. The first sentence also waits this long (it won't re-type from scratch, 既有决策)."
+        },
+        {
+            "name": "class",
+            "type": "`string`",
+            "default": "`\"\"`",
+            "values": "—",
+            "notes": "Layout only (used by pages for positioning, e.g., hero width constraints)."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slot: text comes only from `text` (merged into `data-text` and initial screen text)."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Inherits body color; `::after` is the `|` cursor (`blink` 1s infinite)",
+            "aria": "—"
+        },
+        {
+            "state": "loading",
+            "trigger": "After script takeover",
+            "visual": "Text changes character by character; component lacks `aria-busy` (see a11y.aria)",
+            "aria": "— (no `aria-busy` set)"
+        },
+        {
+            "state": "hover",
+            "trigger": "—",
+            "visual": "N/A: No pointer interaction",
+            "aria": "—"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "—",
+            "visual": "N/A: not focusable",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: No disabled state. Disabling animation can only be done via `prefers-reduced-motion` (currently unimplemented)",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<span>` inline element + `data-*` attribute driven script. The entire sentence enters the accessibility tree as plain text.",
+        "keyboard": "Not focusable, no keyboard interaction.",
+        "aria": "**No `aria-live`**: Screen readers will not announce text changes made by the script (acceptable trade-off for decorative slogans, but must be noted). Therefore, `aria-busy` is unnecessary. The cursor `|` is CSS-generated content and does not enter the accessibility tree—this is correct (do not change to real characters).",
+        "contrast": [
+            {
+                "pair": "Text (inherits body color) / Canvas background",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5 (inherited reading)"
+            }
+        ],
+        "focusRing": "N/A (not focusable).",
+        "target": "N/A (not an interactive control).",
+        "reducedMotion": "**Unhandled**: Neither `@keyframes blink` nor the JS `setTimeout` loop respects `prefers-reduced-motion`. Although homepage styles include a comment to \"disable cursor animation per page,\" that is in `.home` scope and inaccessible to the component; the component continues typing even when system-level animations are disabled (technical debt).",
+        "notes": [
+            "LCP facts : In early versions, `<span>` was empty and relied entirely on JS typing from scratch, causing the LCP element to fall on the 64px logo (measured 2.8–3.1s, bottlenecked by logo loading queue). Now, the first sentence is rendered directly into HTML during build, and the script only handles \"stay → delete → next sentence.\"",
+            "Double script execution is a designed fallback: once immediately after `DOMContentLoaded`, then again after 220ms, using `__typewriterInstance` on the element for deduplication; smoke tests should account for this (do not assert that the script runs only once).",
+            "The only component in this set of 12 that includes `<script>`: consequently, the documentation page contains one inline script (not part of the doc layout, but part of the displayed component)."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": [],
+        "none": "0 tokens: component has only cursor (CSS character) and `margin-left: 2px`, `1s` animations; no color or measurement tokens; text color fully inherits from parent."
+    },
+    "sizes": {
+        "title": "Dimensions (implementation measured)",
+        "columns": ["Item", "Value", "Source"],
+        "rows": [
+            ["Cursor", "`|` + 2px left spacing", "Component CSS (literal)"],
+            ["Blink cycle", "1s (0–50% visible, 51–100% hidden)", "Component CSS"],
+            ["Speed default", "Type 100ms / delete 50ms / pause 2000ms", "Props default values"]
+        ]
+    },
+    "forbidden": [
+        "Pass body/title in (moving content should not be reading text).",
+        "Use CSS to add a real-character cursor (enters accessibility tree, read by screen readers as \"vertical bar\").",
+        "Expecting sentences beyond the first to be read by crawlers (only first sentence is in HTML).",
+        "Using where layout width is not fixed (every typed character triggers reflow).",
+        "Empty array passed in: component renders empty, but page misses a visible content block."
+    ],
+    "related": ["skeleton", "pageheader"]
+}

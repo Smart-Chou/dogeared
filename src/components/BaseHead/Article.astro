@@ -1,0 +1,52 @@
+---
+import { site, author } from "~/config";
+
+interface Props {
+    keywords?: string | string[];
+    publishedTime?: Date | string;
+    modifiedTime?: Date | string;
+}
+
+const { keywords = [], publishedTime, modifiedTime } = Astro.props;
+
+const currentPath = Astro.url.pathname;
+let ogType = "website";
+if (/^\/(en\/)?article\//.test(currentPath) && currentPath.split("/").length > 3) {
+    ogType = "article";
+}
+
+const keywordsArray = Array.isArray(keywords) ? keywords : [keywords];
+
+const getSafeDateISOString = (time: Date | string | null | undefined): string | null => {
+    if (time instanceof Date) return Number.isNaN(time.getTime()) ? null : time.toISOString();
+    if (typeof time === "string") {
+        const d = new Date(time);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+    return null;
+};
+
+const safePublishedTime = getSafeDateISOString(publishedTime);
+const safeModifiedTime = getSafeDateISOString(modifiedTime);
+---
+
+<!-- Open Graph: Article -->
+<meta property="og:type" content={ogType} />
+{
+    ogType === "article" && (
+        <>
+            <meta property="article:author" content={author.type} />
+            <meta property="article:publisher" content={author.type} />
+            <meta property="article:section" content={site.subtitle} />
+            {keywordsArray.map((keyword) => (
+                <meta property="article:tag" content={keyword} />
+            ))}
+            {safePublishedTime && (
+                <meta property="article:published_time" content={safePublishedTime} />
+            )}
+            {safeModifiedTime && (
+                <meta property="article:modified_time" content={safeModifiedTime} />
+            )}
+        </>
+    )
+}

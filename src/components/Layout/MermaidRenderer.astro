@@ -1,0 +1,57 @@
+---
+// Mermaid diagram client-side renderer
+// remarkCodeBlocks has converted ```mermaid code blocks to <pre class="mermaid">
+// no longer rely on Scripts.astro sync-loading CDN (3.3MB blocking parse), switch to on-demand dynamic load:
+// Only download when current page actually has unrendered pre.mermaid, content first, diagrams later.
+---
+
+<script>
+    import { onPageReady } from "~/utils/page-lifecycle";
+    const MERMAID_CDN = "https://cdn.bootcdn.net/ajax/libs/mermaid/10.9.0/mermaid.min.js";
+    let loading: Promise<any> | null = null;
+
+    function loadMermaid(): Promise<any> {
+        const w = window as any;
+        if (w.mermaid) return Promise.resolve(w.mermaid);
+        if (loading) return loading;
+        loading = new Promise((resolve, reject) => {
+            const s = document.createElement("script");
+            s.src = MERMAID_CDN;
+            s.async = true;
+            s.addEventListener("load", () => resolve(w.mermaid));
+            s.addEventListener("error", () => {
+                loading = null;
+                reject(new Error("mermaid CDN 加载失败"));
+            });
+            document.head.appendChild(s);
+        });
+        return loading;
+    }
+
+    async function renderMermaid() {
+        const allNodes = Array.from(document.querySelectorAll<HTMLElement>("pre.mermaid")).filter(
+            (el) => !el.querySelector("svg") && !el.dataset.mermaidPending,
+        );
+        if (allNodes.length === 0) return; // Pages without diagrams never download 3.3MB
+
+        for (const el of allNodes) el.dataset.mermaidPending = "1";
+        try {
+            const m = await loadMermaid();
+            if (!m) {
+                for (const el of allNodes) delete el.dataset.mermaidPending;
+                return;
+            }
+            if (!m.__zcInited) {
+                m.initialize({ startOnLoad: false });
+                m.__zcInited = true;
+            }
+            await m.run({ nodes: allNodes });
+            for (const el of allNodes) delete el.dataset.mermaidPending;
+        } catch (error) {
+            for (const el of allNodes) delete el.dataset.mermaidPending;
+            console.error("[mermaid] 渲染失败:", error);
+        }
+    }
+
+    onPageReady(renderMermaid);
+</script>

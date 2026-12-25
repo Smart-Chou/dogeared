@@ -1,0 +1,43 @@
+---
+/**
+ * Remote/CDN cover images returned directly by getDisplayImageUrl(), bypassing sharp; therefore
+ * <Image>'s format/quality only applies to local images. astro.config.mjs image.domains
+ * only allow GitHub avatars; this component does not expand remote transformation scope.
+ */
+import { Image } from "astro:assets";
+import { getRandomImageUrl, hasImageService, getDisplayImageUrl } from "~/utils";
+import { imageService } from "~/config";
+
+interface Props {
+    imagePath: string;
+    altText: string;
+    loading?: "eager" | "lazy";
+    /** Edge thumbnail target width (default 800; article page large images can pass larger value) */
+    transformWidth?: number;
+}
+
+const { imagePath, altText, loading = "lazy", transformWidth = 800 } = Astro.props;
+
+const defaultImageUrl = `${imageService.baseUrl}${imageService.randomPath}`;
+const isDefaultImage =
+    hasImageService && typeof imagePath === "string" && imagePath.startsWith(defaultImageUrl);
+
+// Falls back to local placeholder when no image host configured; when host thumbnails enabled, applies /cdn-cgi/image/ per display width
+const rawSrc = isDefaultImage ? getRandomImageUrl() : imagePath || getRandomImageUrl();
+const src = getDisplayImageUrl(rawSrc, transformWidth);
+---
+
+{/* Hero image (loading=eager) prioritized + sync decode to prevent LCP queuing */}
+<Image
+    src={src}
+    alt={altText}
+    class="post-card-image"
+    loading={loading}
+    width={800}
+    height={450}
+    format="avif"
+    quality={80}
+    fetchpriority={loading === "eager" ? "high" : "auto"}
+    decoding={loading === "eager" ? "sync" : "async"}
+    sizes="(max-width: 768px) 100vw, 860px"
+/>

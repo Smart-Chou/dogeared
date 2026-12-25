@@ -1,0 +1,425 @@
+---
+/**
+ * /design/components/quote-card/ — QuoteCard canvas renderer · internal demo page
+ *
+ * This is an **internal demo page**, not a product page:
+ *   · No article selection integration (the toolbar lands in a later 该阶段 cut), no new public routes or controls;
+ *   · Copy is a hard-coded fixture (`data-quote` / `data-title` / `data-author`); the page script only reads it;
+ *   · noindex, not in the main nav, and not part of the `_docs` component inventory (that inventory counts
+ *     12 atoms + 23 UI components; this page demonstrates a renderer, not a component contract).
+ *
+ * Isomorphic to `design/index.astro`: hand-written HTML shell + only imports tokens.css / fonts.css,
+ * no BaseLayout — the demo wants "the canvas is everything"; site nav and swup would only spoil
+ * the "0 external requests" criterion (every request on this page stays same-origin, and the build emits
+ * only two local assets, CSS and woff2).
+ */
+import "../../../styles/tokens/tokens.css";
+import "../../../styles/fonts.css";
+
+/** Fixed fixture: a quote in a real voice, long enough to run three lines (the criterion needs the wrap rules visible). */
+const FIXTURE = {
+    quote: "Treat the blog as a product and you will start counting every first screen and every line of copy; write it as a diary and you will only count whether you told the truth.",
+    title: "Treat the blog as a product",
+    author: "项目负责人",
+    kicker: "QUOTE",
+    site: "example.com",
+};
+
+const CONTRACT = [
+    {
+        label: "Canvas",
+        value: "1080 × 1440 (3:4), 1:1 pixels, no DPR scaling",
+    },
+    {
+        label: "Input",
+        value: "quote / title / author (plus the optional kicker and site)",
+    },
+    {
+        label: "Output",
+        value: "canvas.toBlob('image/png') → object URL → <a download>",
+    },
+    {
+        label: "Fonts",
+        value: "System font stack plus the self-hosted woff2 on this site; no new font is loaded",
+    },
+    {
+        label: "Network",
+        value: "0 third-party requests; every pixel of the card is drawn locally",
+    },
+    {
+        label: "Out of scope",
+        value: "No article selection, no drawer, no changes to the article body or the share layer",
+    },
+];
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Quote card Canvas renderer · internal demo</title>
+    </head>
+    <body>
+        <header class="page-head">
+            <p class="page-kicker">Design system · internal demo · 该阶段</p>
+            <h1 class="page-title">Quote card Canvas renderer</h1>
+            <p class="page-lead">
+                One quote, one source, one signature, drawn locally in the browser as a 1080×1440
+                (3:4) PNG. No third-party library, no network request. This page only proves the
+                renderer works:
+                <strong>article selection is not wired yet</strong>; the entry point on article
+                pages arrives in the next 该阶段 cut.
+            </p>
+            <nav class="page-nav" aria-label="Related pages">
+                <a href="/design/">Documentation home</a>
+                <a href="/article/blog-as-a-product/">An article (see the existing share entry)</a>
+            </nav>
+        </header>
+
+        <main class="page-main">
+            <section class="page-section" aria-labelledby="stage-title">
+                <h2 id="stage-title" class="page-h2">Generation state</h2>
+                <p class="page-hint">
+                    The card is drawn once on page load; the button below redraws it, and the
+                    download is a <code class="tok">canvas.toBlob</code>
+                    PNG whose filename always contains <code class="tok">quote</code>.
+                </p>
+
+                <div
+                    class="stage"
+                    data-quote-card-root
+                    data-quote={FIXTURE.quote}
+                    data-title={FIXTURE.title}
+                    data-author={FIXTURE.author}
+                    data-kicker={FIXTURE.kicker}
+                    data-site={FIXTURE.site}
+                    data-quote-state="idle"
+                >
+                    <div class="stage__frame">
+                        <canvas
+                            class="stage__canvas"
+                            data-quote-card
+                            width="1080"
+                            height="1440"
+                            role="img"
+                            aria-label="Quote card (generating)"></canvas>
+                    </div>
+
+                    <div class="stage__controls">
+                        <button type="button" class="btn btn--primary" data-quote-generate>
+                            Regenerate
+                        </button>
+                        <a
+                            class="btn"
+                            data-quote-download
+                            download="quote-card-1080x1440.png"
+                            aria-disabled="true">Download PNG</a
+                        >
+                        <p class="stage__status" role="status" aria-live="polite" data-quote-status>
+                            Generating…
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page-section" aria-labelledby="fixture-title">
+                <h2 id="fixture-title" class="page-h2">Fixed fixture</h2>
+                <p class="page-hint">
+                    Copy hard-coded in the page; the script only reads it — changing the copy is a
+                    later cut.
+                </p>
+                <dl class="fixture">
+                    <div class="fixture__row">
+                        <dt>Quote</dt>
+                        <dd>{FIXTURE.quote}</dd>
+                    </div>
+                    <div class="fixture__row">
+                        <dt>Source (title)</dt>
+                        <dd>《{FIXTURE.title}》</dd>
+                    </div>
+                    <div class="fixture__row">
+                        <dt>Signature (author)</dt>
+                        <dd>{FIXTURE.author}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="page-section" aria-labelledby="contract-title">
+                <h2 id="contract-title" class="page-h2">Contract</h2>
+                <dl class="fixture">
+                    {
+                        CONTRACT.map((row) => (
+                            <div class="fixture__row">
+                                <dt>{row.label}</dt>
+                                <dd>{row.value}</dd>
+                            </div>
+                        ))
+                    }
+                </dl>
+                <p class="page-hint">
+                    Typesetting guarantee: Chinese breaks per character and punctuation never starts
+                    a line; when the quote does not fit, the font size shrinks first (60 → 36 px),
+                    and only at that lower bound is it truncated, leaving evidence on
+                    <code class="tok">data-quote-truncated</code>.
+                </p>
+            </section>
+        </main>
+
+        <script>
+            import { mountQuoteCard } from "~/scripts/quote-card";
+
+            mountQuoteCard();
+        </script>
+
+        <style>
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+            }
+
+            html {
+                -webkit-text-size-adjust: 100%;
+            }
+
+            body {
+                margin: 0;
+                padding: var(--space-8) var(--space-6) var(--space-10);
+                background: var(--color-bg-canvas);
+                color: var(--color-fg-default);
+                font-family: var(--font-sans);
+                font-size: var(--text-base);
+                line-height: var(--leading-loose);
+                overflow-x: clip;
+            }
+
+            .page-head,
+            .page-main {
+                max-inline-size: 68rem;
+                margin-inline: auto;
+            }
+
+            .page-head {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-3);
+                padding-block-end: var(--space-6);
+                border-block-end: 1px solid var(--color-border-subtle);
+            }
+
+            .page-kicker {
+                margin: 0;
+                color: var(--color-fg-muted);
+                font-size: var(--text-xs);
+                letter-spacing: 0.16em;
+                text-transform: uppercase;
+            }
+
+            .page-title {
+                margin: 0;
+                color: var(--color-fg-heading);
+                font-family: var(--font-serif);
+                font-size: var(--text-3xl);
+                font-weight: 400;
+                line-height: var(--leading-tight);
+            }
+
+            .page-lead {
+                margin: 0;
+                max-inline-size: 52rem;
+                color: var(--color-fg-muted);
+            }
+
+            .page-nav {
+                display: flex;
+                flex-wrap: wrap;
+                gap: var(--space-4);
+                font-size: var(--text-sm);
+            }
+
+            .page-nav a {
+                color: var(--color-fg-link);
+                text-underline-offset: 0.2em;
+            }
+
+            .page-main {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-8);
+                padding-block-start: var(--space-7);
+            }
+
+            .page-section {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-3);
+            }
+
+            .page-h2 {
+                margin: 0;
+                color: var(--color-fg-heading);
+                font-size: var(--text-lg);
+                font-weight: var(--font-weight-semibold);
+                line-height: var(--leading-snug);
+            }
+
+            .page-hint {
+                margin: 0;
+                max-inline-size: 52rem;
+                color: var(--color-fg-muted);
+                font-size: var(--text-sm);
+            }
+
+            .tok {
+                font-family: var(--font-mono);
+                font-size: var(--text-xs);
+                color: var(--color-fg-code);
+                background: var(--color-bg-sunken);
+                padding: 0 var(--space-1);
+                border-radius: var(--radius-xs);
+            }
+
+            /* ── Stage: canvas left / controls right (stacks vertically when narrow) ── */
+
+            .stage {
+                display: flex;
+                flex-wrap: wrap;
+                gap: var(--space-6);
+                align-items: flex-start;
+                padding: var(--space-5);
+                background: var(--color-bg-surface);
+                border: 1px solid var(--color-border-subtle);
+                border-radius: var(--radius-lg);
+            }
+
+            .stage__frame {
+                flex: 1 1 22rem;
+                min-inline-size: 0;
+                max-inline-size: 30rem;
+            }
+
+            .stage__canvas {
+                display: block;
+                inline-size: 100%;
+                block-size: auto;
+                aspect-ratio: 3 / 4;
+                border-radius: var(--radius-md);
+                box-shadow: var(--shadow-md);
+                background: var(--color-bg-surface);
+            }
+
+            .stage__controls {
+                flex: 1 1 16rem;
+                min-inline-size: 0;
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-3);
+            }
+
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: var(--space-2);
+                padding: var(--space-2) var(--space-5);
+                border: 1px solid var(--color-border-default);
+                border-radius: var(--radius-md);
+                background: var(--color-bg-raised);
+                color: var(--color-fg-default);
+                font: inherit;
+                font-size: var(--text-sm);
+                font-weight: var(--font-weight-medium);
+                text-decoration: none;
+                cursor: pointer;
+            }
+
+            .btn--primary {
+                border-color: var(--color-accent-solid);
+                background: var(--color-accent-solid);
+                color: var(--color-fg-on-accent);
+            }
+
+            .btn:hover {
+                background: var(--color-bg-hover);
+            }
+
+            .btn--primary:hover {
+                background: var(--color-accent-solid-hover);
+            }
+
+            .btn:focus-visible {
+                outline: 2px solid var(--color-ring-focus);
+                outline-offset: 2px;
+            }
+
+            .btn[aria-disabled="true"] {
+                color: var(--color-fg-disabled);
+                border-color: var(--color-border-subtle);
+                cursor: not-allowed;
+            }
+
+            .stage__status {
+                margin: 0;
+                min-block-size: 1.5em;
+                color: var(--color-fg-muted);
+                font-size: var(--text-sm);
+                font-variant-numeric: tabular-nums;
+            }
+
+            .stage__status[data-tone="error"] {
+                color: var(--color-status-danger-fg, var(--color-fg-default));
+            }
+
+            /* ── fixture / contract table ── */
+
+            .fixture {
+                display: grid;
+                gap: 0;
+                margin: 0;
+                border: 1px solid var(--color-border-subtle);
+                border-radius: var(--radius-lg);
+                overflow: hidden;
+            }
+
+            .fixture__row {
+                display: grid;
+                grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr);
+                gap: var(--space-4);
+                padding: var(--space-3) var(--space-4);
+                border-block-start: 1px solid var(--color-border-subtle);
+            }
+
+            .fixture__row:first-child {
+                border-block-start: 0;
+            }
+
+            .fixture dt {
+                color: var(--color-fg-muted);
+                font-size: var(--text-sm);
+            }
+
+            .fixture dd {
+                margin: 0;
+                min-inline-size: 0;
+                overflow-wrap: anywhere;
+            }
+
+            @media (max-width: 40rem) {
+                body {
+                    padding: var(--space-6) var(--space-4) var(--space-8);
+                }
+
+                .stage {
+                    padding: var(--space-3);
+                }
+
+                .fixture__row {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: var(--space-1);
+                }
+            }
+        </style>
+    </body>
+</html>

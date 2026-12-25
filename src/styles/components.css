@@ -1,0 +1,304 @@
+/* =========================================
+   Components — Editorial cards & layout
+
+   unify atomic surface language to `--shell-*` (semantic tokens first,
+   legacy names as fallback, see base.css top). Four surface types:
+     · Card.card /.card--interactive /.card--plain /.card--flush
+     · Badge.badge-section /.badge-status-dot
+     · Pill.tag-pill /.post-tags-link
+     · Mono label.mono-label /.mono-metric
+   No color literals in this file: all colors from tokens.
+   ========================================= */
+
+/* ---- Containers ---- */
+.content-box {
+    background-color: var(--shell-surface);
+    max-width: var(--content-width);
+    margin: 0 auto;
+    padding: var(--space);
+    border-radius: var(--shell-radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--shell-border);
+    transition: background-color var(--duration-slow);
+    overflow-x: hidden;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.space-bottom {
+    margin-bottom: var(--space);
+}
+
+/* =========================================
+   1. Card (Card surfaces)
+   ========================================= */
+.card {
+    background-color: var(--shell-surface);
+    border: 1px solid var(--shell-border);
+    border-radius: var(--shell-radius-lg);
+    padding: var(--space-6, 1.5rem);
+    box-shadow: var(--shadow-1, var(--shadow-xs));
+    transition:
+        border-color var(--duration-base, var(--duration-normal))
+            var(--ease-standard, var(--ease-out)),
+        box-shadow var(--duration-base, var(--duration-normal))
+            var(--ease-standard, var(--ease-out)),
+        transform var(--duration-base, var(--duration-normal)) var(--ease-standard, var(--ease-out));
+}
+
+@media (hover: hover) {
+    .card:hover {
+        border-color: var(--shell-border-strong);
+        box-shadow: var(--shadow-2, var(--shadow-sm));
+    }
+}
+
+.card--interactive {
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .card--interactive:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-3, var(--shadow-md));
+    }
+}
+
+/* Flat card: does not draw its own surface; delegated to outer wrapper (list row / grid cell) */
+.card--plain {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.card--plain:hover {
+    border-color: var(--shell-border);
+    box-shadow: none;
+}
+
+/* Flush card: edge-to-edge in grid, no radius, no shadow (album 3-col / flush grid use) */
+.card--flush {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+}
+
+/* ---- Posts list ---- */
+.posts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space);
+    width: 100%;
+
+    & p span {
+        font-size: 0.85rem;
+        font-family: var(--font-mono);
+
+        &:after {
+            content: " ";
+        }
+    }
+}
+
+.post-meta {
+    font-size: 0.8em;
+    color: var(--shell-fg-muted);
+    font-family: var(--font-body);
+}
+
+.post-tags {
+    margin: 1em 0 0;
+}
+
+/* =========================================
+   2. Capsule (Pills)
+   ========================================= */
+.tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+    font-size: var(--text-xs, 0.75rem);
+    color: var(--shell-fg-muted);
+    background-color: var(--shell-sunken);
+    border: 1px solid var(--shell-border);
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-xs, 4px);
+    text-decoration: none;
+    line-height: 1.4;
+    transition:
+        color var(--duration-fast) var(--ease-out),
+        border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .tag-pill:hover {
+        color: var(--shell-accent);
+        border-color: var(--shell-accent-subtle);
+        background-color: var(--shell-accent-subtle);
+    }
+}
+
+.post-tags-link {
+    margin: var(--space-2xs) var(--space-xs) var(--space-2xs) 0;
+    font-size: 0.8em;
+    color: var(--shell-fg-muted);
+    text-decoration: none;
+    background-color: var(--shell-sunken);
+    padding: 6px 14px;
+    border-radius: var(--shell-radius-pill);
+    border: 1px solid var(--shell-border);
+    display: inline-flex;
+    align-items: center;
+    transition:
+        color var(--duration-fast) var(--ease-out),
+        border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out);
+
+    @media (hover: hover) {
+        &:hover {
+            color: var(--shell-accent);
+            border-color: var(--shell-accent-subtle);
+            background-color: var(--shell-accent-subtle);
+            opacity: 1;
+        }
+    }
+}
+
+/* =========================================
+   3. Badge
+   ========================================= */
+.badge-section {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs, 0.75rem);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    color: var(--shell-accent);
+    background-color: var(--shell-accent-subtle);
+    border: 1px solid var(--shell-border);
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--shell-radius-pill);
+}
+
+/* in dark mode #f0745b on accent-subtle #3d2f31 is only 4.45:1 (axe short by 0.05).
+   Lower the badge's own background instead of changing the global accent; light mode unaffected. */
+html[data-theme="dark"] .badge-section {
+    background-color: var(--color-bg-sunken, #1a1819);
+}
+
+.badge-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--shell-radius-pill);
+    background-color: var(--color-status-success-solid, var(--color-success));
+    box-shadow: 0 0 0 2px var(--color-status-success-bg, var(--shell-hover));
+    flex-shrink: 0;
+}
+
+/* =========================================
+   4. Mono label
+   ========================================= */
+.mono-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs, 0.75rem);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    color: var(--shell-fg-muted);
+}
+
+.mono-metric {
+    font-family: var(--font-mono);
+    font-size: var(--text-xl, 1.25rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--shell-fg-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+/* =========================================
+   5. Post title / list card
+   ========================================= */
+.post-title {
+    padding: var(--space) 0;
+    text-align: center;
+    max-width: var(--content-width);
+    margin-inline: auto;
+}
+
+.post {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space);
+    width: 100%;
+}
+
+.post-card {
+    margin-bottom: 0;
+    position: relative;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
+    background: var(--shell-surface);
+    border: 1px solid var(--shell-border);
+    border-radius: var(--shell-radius-lg);
+    transition:
+        transform var(--duration-normal) var(--ease-out),
+        box-shadow var(--duration-normal) var(--ease-out),
+        border-color var(--duration-normal) var(--ease-out);
+
+    @media (hover: hover) {
+        &:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-3, var(--shadow-lg));
+            border-color: var(--shell-accent-subtle);
+        }
+    }
+}
+
+.post-card-image {
+    min-width: 100%;
+    width: var(--content-width);
+    aspect-ratio: 12 / 5;
+    height: auto;
+    object-fit: cover;
+    vertical-align: bottom;
+    border-radius: var(--shell-radius-md);
+}
+
+.post-card-title {
+    margin-top: 0;
+    font-family: var(--font-heading);
+}
+
+.post-card-tags {
+    z-index: 1;
+    position: relative;
+}
+
+.post-card-link {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    overflow: hidden;
+    text-indent: -9999px;
+    z-index: 0;
+}
+
+/* ---- Responsive ---- */
+@media screen and (max-width: 768px) {
+    .wl-editor {
+        min-height: auto !important;
+    }
+}

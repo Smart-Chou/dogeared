@@ -1,0 +1,348 @@
+---
+/**
+ * Twikoo comment area .
+ *
+ * Differences and commonalities with `WalineComment.astro`:
+ *  · **Commonalities**: same mobile drawer shell (`~/scripts/comment-drawer`), same
+ *  "click to expand then lazy load" discipline, same SPA reset and View Transitions cleanup.
+ *  · **Differences**: Twikoo's script comes from npm package not CDN, so CSP only needs `connect-src`.
+ *
+ * Why dynamic `import("twikoo")` is required, not static import:
+ *  `twikoo.min.js` is **359 KB / gzip 121 KB**, while `perf-budget.py`'s article
+ *  JS budget is only **40 KB** (current 32.6 KB). This gate's `_static_imports()` only counts
+ *  static import (comment original: "`import("./x.js")` is lazy-loaded, not counted in first screen"), so
+ *  only dynamic import can have functionality without blowing the budget. This matches Waline's approach.
+ *
+ * Styles likewise: `twikoo.css` 36 KB uses `?url` to get address, inserts `<link>` only on expand.
+ */
+import "~/styles/comments.css";
+import { twikoo } from "~/config";
+
+interface Props {
+    locale?: string;
+}
+
+const { locale = "zh" } = Astro.props;
+const isEn = locale === "en";
+
+// `envId` empty = cloud function not deployed. At this point render an "unconfigured" placeholder instead of an empty comment box,
+// so deployers can see at a glance that configuration is missing, not that functionality is broken.
+const configured = twikoo.enable && twikoo.envId !== "";
+---
+
+{
+    twikoo.enable && (
+        <div id="comment-wrapper" data-twikoo-locale={locale}>
+            <button id="twikoo-toggle" type="button" aria-expanded="false" aria-controls="twikoo">
+                {isEn ? "Show Comments" : "展开评论"}
+            </button>
+            {/* Mobile (≤640) bottom drawer, desktop (≥641) `display: contents` goes inline in main flow.
+                One DOM, two forms, fully isomorphic with WalineComment. */}
+            <div id="twikoo-drawer" class="comment-drawer" data-state="closed">
+                <div class="comment-drawer__scrim" data-drawer-dismiss aria-hidden="true" />
+                <div class="comment-drawer__sheet">
+                    <div class="comment-drawer__bar">
+                        <span class="comment-drawer__grip" aria-hidden="true" />
+                        <div class="comment-drawer__head">
+                            <div class="comment-drawer__heading">
+                                <h2 class="comment-drawer__title" id="twikoo-drawer-title">
+                                    {isEn ? "Comments" : "评论"}
+                                </h2>
+                                <p class="comment-drawer__meta">
+                                    <span class="comment-drawer__dot" aria-hidden="true" />
+                                    Twikoo · {isEn ? "loaded on demand" : "按需加载"}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                class="comment-drawer__close"
+                                data-drawer-dismiss
+                                aria-label={isEn ? "Close comments" : "关闭评论"}
+                            >
+                                <svg
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M4 4l8 8M12 4l-8 8" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="comment-drawer__body" id="twikoo-drawer-body">
+                        <div id="twikoo" data-twikoo-path={Astro.url.pathname} />
+                        {!configured && (
+                            <div class="twikoo-unconfigured">
+                                <p class="twikoo-unconfigured__lead">
+                                    {isEn
+                                        ? "Comments are not enabled on this site."
+                                        : "本站暂未开通评论。"}
+                                </p>
+                                <p class="twikoo-unconfigured__hint">
+                                    {isEn ? (
+                                        <>
+                                            The theme is ready for Twikoo — deploy the cloud
+                                            function yourself following the{" "}
+                                            <a
+                                                href="https://twikoo.js.org/"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                official docs
+                                            </a>
+                                            , then put the address into{" "}
+                                            <code>feature.ts → twikoo.envId</code>.
+                                        </>
+                                    ) : (
+                                        <>
+                                            主题侧已具备接入条件（组件、CSP、懒加载与体积预算均已就位），评论服务需自行部署。按{" "}
+                                            <a
+                                                href="https://twikoo.js.org/"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                Twikoo 官方文档
+                                            </a>
+                                            部署云函数后，把地址填进{" "}
+                                            <code>feature.ts → twikoo.envId</code> 即可。
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+<style>
+    /* Prompt block that appears only when "unconfigured", entity styles have no corresponding rules in comments.css */
+    .twikoo-unconfigured {
+        margin: var(--space-4) 0 0;
+        padding: var(--space-3) var(--space-4);
+        border: 1px dashed var(--color-border-subtle);
+        border-radius: var(--radius-sm);
+        color: var(--color-muted);
+        font-size: var(--text-sm);
+        line-height: 1.6;
+    }
+
+    .twikoo-unconfigured__lead {
+        margin: 0;
+        color: var(--color-body);
+    }
+
+    .twikoo-unconfigured__hint {
+        margin: var(--space-2) 0 0;
+    }
+
+    /* Links must have explicit color: parent here is text-subtle, browser default blue fails WCAG AA in both light and dark themes
+       (axe will flag color-contrast). Use site accent solid color. */
+    .twikoo-unconfigured a {
+        color: var(--color-accent);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .twikoo-unconfigured code {
+        padding: 0 4px;
+        border-radius: 3px;
+        background: var(--color-surface-secondary);
+        color: var(--color-body);
+        font-size: 0.95em;
+    }
+</style>
+
+<script>
+    import { onPageReady } from "~/utils/page-lifecycle";
+
+    /**
+     * CSS path hardcoded as site same-origin resource, **cannot** be written as `import css from "twikoo/dist/twikoo.css?url"`:
+     * `twikoo`'s `exports` only declares `"."`, CSS subpath not exported, build will error
+     * `"./dist/twikoo.css" is not exported under the conditions [...]` (tested 2026-11-20).
+     *
+     * This file is generated by `scripts/copy-vendor-css.mjs` before build from npm package copy to
+     * `public/assets/vendor/twikoo.css` (not in repo, see.gitignore).
+     * Same-origin self-hosted → `style-src 'self'` already covered, no CSP relaxation needed.
+     */
+    const twikooCssUrl = "/assets/vendor/twikoo.css";
+
+    /**
+     * Twikoo module type only `init`. No destroy() — on navigation we just clear container DOM,
+     * equivalent effect (Twikoo instance state lives entirely in that container).
+     */
+    type TwikooModule = {
+        init: (config: {
+            envId: string;
+            el: string;
+            lang: string;
+            path: string;
+            onCommentLoaded?: () => void;
+        }) => Promise<void>;
+    };
+
+    let twikooLoaded = false;
+    let twikooInitializing = false;
+    let commentDrawer: { toggle: () => void; reset: () => void } | null = null;
+
+    const injectedStyles = new Set<string>();
+
+    function ensureStylesheet(href: string): Promise<void> {
+        if (!href || injectedStyles.has(href)) return Promise.resolve();
+        injectedStyles.add(href);
+        return new Promise((resolve) => {
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = href;
+            link.onload = () => resolve();
+            link.onerror = () => resolve();
+            document.head.appendChild(link);
+        });
+    }
+
+    const toggleLabels: Record<string, { show: string; hide: string }> = {
+        zh: { show: "展开评论", hide: "收起评论" },
+        en: { show: "Show Comments", hide: "Hide Comments" },
+    };
+
+    function getLocale(): string {
+        const wrapper = document.getElementById("comment-wrapper");
+        return wrapper?.dataset.twikooLocale || "zh";
+    }
+
+    function syncCommentUi(visible: boolean) {
+        const toggle = document.getElementById("twikoo-toggle");
+        const twikooEl = document.getElementById("twikoo");
+        if (!toggle || !twikooEl) return;
+        const labels = toggleLabels[getLocale()] || toggleLabels.zh;
+        twikooEl.classList.toggle("visible", visible);
+        toggle.classList.toggle("active", visible);
+        toggle.textContent = visible ? labels.hide : labels.show;
+        toggle.setAttribute("aria-expanded", String(visible));
+    }
+
+    async function doInitTwikoo() {
+        if (twikooInitializing || twikooLoaded) return;
+        const twikooEl = document.getElementById("twikoo");
+        if (!twikooEl) return;
+
+        twikooInitializing = true;
+        try {
+            // Config fetched here: static import `~/config` would drag entire site config into first screen.
+            const { twikoo } = await import("~/config");
+            if (!twikoo.enable || !twikoo.envId) {
+                // No cloud function configured: placeholder copy rendered by SSR, zero requests fired.
+                return;
+            }
+
+            const [mod] = await Promise.all([
+                import("twikoo") as Promise<TwikooModule>,
+                ensureStylesheet(twikooCssUrl),
+            ]);
+
+            await mod.init({
+                envId: twikoo.envId,
+                el: "#twikoo",
+                lang: twikoo.lang,
+                path: twikooEl.dataset.twikooPath || location.pathname,
+            });
+            twikooLoaded = true;
+        } catch (error) {
+            // Cloud function unreachable must not crash whole page: comments are enhancement, not core path.
+            console.error("[twikoo] init failed:", error);
+        } finally {
+            twikooInitializing = false;
+        }
+    }
+
+    function resetTwikoo() {
+        const twikooEl = document.getElementById("twikoo");
+        // Twikoo has no destroy(): clearing container equals destroying instance.
+        // Use `replaceChildren()` not `innerHTML = ""` — former doesn't trigger HTML
+        // parser; semantics = "remove all child nodes"; also lets XSS scanner skip safety judgment here.
+        if (twikooEl) twikooEl.replaceChildren();
+        twikooLoaded = false;
+    }
+
+    const MOBILE_QUERY = "(max-width: 640px)";
+
+    function isMobileDrawer() {
+        return window.matchMedia(MOBILE_QUERY).matches;
+    }
+
+    async function getCommentDrawer() {
+        if (commentDrawer) return commentDrawer;
+        const { initCommentDrawer } = await import("~/scripts/comment-drawer");
+        commentDrawer = initCommentDrawer({
+            onShow: () => {
+                syncCommentUi(true);
+                if (!twikooLoaded) {
+                    requestAnimationFrame(() => {
+                        void doInitTwikoo();
+                    });
+                }
+            },
+            onHide: () => syncCommentUi(false),
+        });
+        return commentDrawer;
+    }
+
+    function setupTwikooToggle() {
+        const toggle = document.getElementById("twikoo-toggle");
+        const twikooEl = document.getElementById("twikoo");
+        if (!toggle || !twikooEl) return;
+        if (toggle.dataset.twikooReady) return;
+        toggle.dataset.twikooReady = "true";
+
+        toggle.addEventListener("click", () => {
+            if (isMobileDrawer()) {
+                void getCommentDrawer().then((drawer) => drawer?.toggle());
+                return;
+            }
+            if (twikooLoaded) {
+                syncCommentUi(!twikooEl.classList.contains("visible"));
+            } else {
+                syncCommentUi(true);
+                requestAnimationFrame(() => {
+                    void doInitTwikoo();
+                });
+            }
+        });
+    }
+
+    onPageReady(() => {
+        const toggle = document.getElementById("twikoo-toggle");
+        const twikooEl = document.getElementById("twikoo");
+        if (!toggle || !twikooEl) return;
+
+        commentDrawer?.reset();
+        commentDrawer = null;
+        const drawer = document.getElementById("twikoo-drawer");
+        if (drawer) {
+            drawer.dataset.state = "closed";
+            drawer.removeAttribute("role");
+            drawer.removeAttribute("aria-modal");
+            drawer.removeAttribute("aria-labelledby");
+        }
+        document.documentElement.classList.remove("comment-drawer-open");
+        syncCommentUi(false);
+        toggle.style.display = "";
+
+        setupTwikooToggle();
+    });
+
+    document.addEventListener("astro:before-swap", () => {
+        commentDrawer?.reset();
+        commentDrawer = null;
+        resetTwikoo();
+    });
+
+    setupTwikooToggle();
+</script>

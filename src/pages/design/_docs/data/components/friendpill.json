@@ -1,0 +1,184 @@
+{
+    "slug": "friendpill",
+    "kind": "ui",
+    "name": "FriendPill",
+    "cn": "Friend link card",
+    "layer": "ui",
+    "spec": "src/components/UI/FriendPill.astro (per implementation ·)",
+    "source": "src/components/UI/FriendPill.astro",
+    "purpose": "A site card on the friend links page: the whole card is an external link (`<a>`), the name is the link text, the subtitle is a one-line description (defaults to the site host), the avatar is purely decorative and falls back to the initial when missing.",
+    "notFor": [
+        "Navigation card between internal pages → use `ui-card` or `Link` (this component is fixed to `target=\"_blank\"` + `nofollow`).",
+        "Card with action buttons (follow, copy link) → the whole card is already `<a>`, cannot nest interactive elements.",
+        "Sites that need to show multiple links → one card per site.",
+        "Scenarios where the avatar must be readable (e.g., team page needs to speak names) → the avatar here is `alt=\"\"` decoration."
+    ],
+    "props": [
+        {
+            "name": "name",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required",
+            "notes": "Link text, also the accessible name of the whole card. May carry an `@` prefix (initial fallback strips it first)."
+        },
+        {
+            "name": "url",
+            "type": "`string`",
+            "default": "—",
+            "values": "Required, absolute URL",
+            "notes": "Also used to compute the subtitle host: on parse failure the subtitle shows `url` as-is."
+        },
+        {
+            "name": "avatar",
+            "type": "`string`",
+            "default": "—",
+            "values": "Image URL",
+            "notes": "Renders `<img>` (`alt=\"\"`, `referrerpolicy=\"no-referrer\"`) only when provided; otherwise renders the initial."
+        },
+        {
+            "name": "description",
+            "type": "`string`",
+            "default": "Fallback site host",
+            "values": "—",
+            "notes": "Subtitle copy. Defaults to `new URL(url).hostname` with `www.` removed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slots: name/subtitle/avatar are all prop-driven, ensuring consistent structure for every card."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`--color-bg-raised` base + `--color-border-subtle` 1px border + `--radius-lg`; initial fallback is `--color-bg-muted` circle + `--color-fg-muted` text",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "`@media (hover: hover)`",
+            "visual": "Border to `--color-border-strong`, background to `--color-bg-surface`, add `--shadow-2`; arrow to `--color-fg-link` and shift up-right",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "keyboard focus",
+            "visual": "**G4 focus ring**: 2px `--color-ring-focus` + offset 2px",
+            "aria": "None (native)"
+        },
+        {
+            "state": "active",
+            "trigger": "—",
+            "visual": "Not applicable: no pressed state (external link click leaves)",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: links have no disabled state.",
+            "aria": "—"
+        },
+        {
+            "state": "loading",
+            "trigger": "Avatar loading.",
+            "visual": "Avatar `loading=\"lazy\"`; load failure falls back to circular background color (no `onerror`, 0 bytes JS)",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<li>` root + whole card `<a target=\"_blank\" rel=\"noopener noreferrer nofollow\">`. List semantics provided by the friend links page's `<ul>`.",
+        "keyboard": "Enter opens in new tab; Tab stops only once (one link per card).",
+        "aria": "No ARIA injected. Avatar and initial are both decorative (`alt=\"\"` / `aria-hidden=\"true\"`), avoiding speaking the site name twice. The external link's \"new window\" is hinted by the browser; the component does not add `aria-label`.",
+        "contrast": [
+            {
+                "pair": "Site name `--color-fg-heading` / card base `--color-bg-raised`",
+                "light": "17.09",
+                "dark": "12.42",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Subtitle `--color-fg-default` / card base",
+                "light": "9.39",
+                "dark": "8.27",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Initial `--color-fg-muted` / circular base `--color-bg-muted`",
+                "light": "4.18",
+                "dark": "4.34",
+                "threshold": "Decorative letter (not in accessibility tree)"
+            },
+            {
+                "pair": "Hover arrow `--color-fg-link` / card base",
+                "light": "6.04",
+                "dark": "4.02",
+                "threshold": "Non-text icons ≥ 3."
+            }
+        ],
+        "focusRing": "G4 integrated (`outline: 2px solid var(--color-ring-focus)` + `outline-offset: 2px`).",
+        "target": "Whole card ≥ 48px tall (`--space-4` padding + 48px avatar), well above 24px.",
+        "reducedMotion": "Handled: under `prefers-reduced-motion: reduce` disable transition and arrow shift, keep only color change.",
+        "notes": [
+            "Using `--color-fg-default` instead of `--color-fg-muted` for the subtitle is backed by measurement: `--color-fg-muted` on `--color-bg-raised` dark is only 4.01:1, small text (`--text-xs`) does not qualify for large-text exemption → switching default foreground yields 8.27:1.",
+            "Initial fallback 4.18 / 4.34 is below 4.5, but it is `aria-hidden` decoration and only appears when there is no avatar — not treated as a text contrast debt.",
+            "The secondary-line host is computed on the fly with `new URL(url)`: for non-http(s) addresses like `javascript:`, parsing may succeed but the link is unusable; URL validation is the adapter's responsibility (`src/data/adapters/friends.ts`)."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-bg-raised",
+            "--color-bg-surface",
+            "--color-bg-muted",
+            "--color-border-subtle",
+            "--color-border-strong",
+            "--color-fg-heading",
+            "--color-fg-default",
+            "--color-fg-muted",
+            "--color-fg-subtle",
+            "--color-fg-link",
+            "--color-ring-focus"
+        ],
+        "metric": [
+            "--space-1",
+            "--space-3",
+            "--space-4",
+            "--space-12",
+            "--radius-lg",
+            "--radius-pill",
+            "--shadow-2",
+            "--font-serif",
+            "--font-mono",
+            "--text-lg",
+            "--text-sm",
+            "--text-xs",
+            "--font-weight-semibold",
+            "--leading-none",
+            "--leading-snug",
+            "--duration-fast",
+            "--ease-standard"
+        ],
+        "none": "Shadow: `--shadow-2` (hover lift). No color literals, no size literals — `verify-surface-tokens`'s C1 hits 0 on it."
+    },
+    "sizes": {
+        "title": "Sizes (tokenized)",
+        "columns": ["Element", "Value", "Source"],
+        "rows": [
+            ["Card padding", "`--space-4`", "token"],
+            ["Avatar circular", "`--space-12` (48)", "token"],
+            ["Name font size", "`--text-sm`", "token"],
+            ["Subtitle font size", "`--text-xs` + ellipsis single line", "token"],
+            ["Radius", "`--radius-lg` / avatar `--radius-pill`", "token"]
+        ]
+    },
+    "forbidden": [
+        "Placing links or buttons inside the card (the whole card is already `<a>`).",
+        "Writing a meaningful `alt` on the avatar (site name would be spoken twice).",
+        "Reverting subtitle to `--color-fg-muted` (dark 4.01:1, small text fails).",
+        "Override colors/radius in page via `class` (§6.1 N3).",
+        "Using it for internal navigation (fixed `target=\"_blank\"` + `nofollow`)."
+    ],
+    "related": ["link", "qrcard"]
+}

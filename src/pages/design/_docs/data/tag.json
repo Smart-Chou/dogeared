@@ -1,0 +1,225 @@
+{
+    "slug": "tag",
+    "name": "Tag",
+    "cn": "Label",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.3",
+    "source": "src/components/UI/atom/Tag.astro",
+    "purpose": "Tag content with a short mark (category, status, filter); removable variant renders only trigger button, state owned by parent.",
+    "notFor": [
+        "Need multi-line description → Alert.",
+        "Count badge → use `tone=\"neutral\"` static Tag.",
+        "Nav filter list → organism (Tag renders single item only)."
+    ],
+    "props": [
+        {
+            "name": "tone",
+            "type": "enum",
+            "default": "`neutral`",
+            "values": "`neutral` / `accent` / `success` / `warning` / `danger` / `info`",
+            "notes": "Semantic tones (§5.5 six-value closed set); `danger` reuses accent hue."
+        },
+        {
+            "name": "size",
+            "type": "enum",
+            "default": "`sm`",
+            "values": "`sm` / `md`",
+            "notes": "See Appendix A size table."
+        },
+        {
+            "name": "selected",
+            "type": "boolean",
+            "default": "`false`",
+            "values": "—",
+            "notes": "Selected filter item; border + `aria-current` is second channel."
+        },
+        {
+            "name": "removable",
+            "type": "boolean",
+            "default": "`false`",
+            "values": "—",
+            "notes": "Render remove button; behavior bound by parent (component does not self-remove)."
+        },
+        {
+            "name": "href",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Passed => renders `<a>` (filter chip); omitted => renders `<span>`."
+        },
+        {
+            "name": "removeLabel",
+            "type": "string",
+            "default": "—",
+            "values": "Required when `removable`",
+            "notes": "Remove button `aria-label` (i18n injected by page; suggest append label text)."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "default",
+            "required": "Yes",
+            "notes": "Label text (short, ≤ 12 full-width chars; exceed → use body text)."
+        },
+        {
+            "name": "icon-start",
+            "required": "No",
+            "notes": "Leading icon (e.g., status dot), decorative."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`neutral`: background `--color-bg-muted` + text `--color-fg-default` + stroke `--color-border-subtle`; `accent`: background `--color-bg-surface` + text `--color-fg-link` + stroke `--color-border-accent`; other four levels use `--color-status-{success|warning|danger|info}-{bg|fg|border}`",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "Only when `href` or `removable`, `@media (hover: hover)`",
+            "visual": "Overlay `--color-overlay-hover` (`linear-gradient`), stroke changes to `--color-border-default`; do not change tone color",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Keyboard focus (only interactive Tag and remove button)",
+            "visual": "G4 focus ring (drawn outside Tag edge)",
+            "aria": "None (native)"
+        },
+        {
+            "state": "selected",
+            "trigger": "`selected=true`",
+            "visual": "Bottom `--color-bg-selected` + text `--color-fg-default` + stroke `--color-border-accent` (border is the second channel, not just relying on background color)",
+            "aria": "`aria-current=\"true\"`"
+        }
+    ],
+    "a11y": {
+        "semantics": "Static `<span>`; `href` during `<a href>`; contains `<button>` during `removable`. When `href` and `removable` coexist, the remove button is a sibling of `<a>` (wrapped in `span.tag-pair`) because HTML prohibits nested interactivity.",
+        "keyboard": "Only interactive Tags enter the Tab sequence; the remove button is a separate Tab stop (not merged).",
+        "aria": "`aria-current=\"true\"` expresses selected state; the remove button's `aria-label` comes from `removeLabel` (must include tag text, assembled by the page).",
+        "contrast": [
+            {
+                "pair": "selected text `fg-default` / `bg-selected`",
+                "light": "8.09",
+                "dark": "9.39",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "neutral text `fg-default` / `bg-muted`",
+                "light": "8.05",
+                "dark": "8.94",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "accent text `fg-link` / `bg-surface`",
+                "light": "6.04",
+                "dark": "4.72",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "info text `status-info-fg` / `-bg`",
+                "light": "8.49",
+                "dark": "8.73",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "success text `status-success-fg` / `-bg`",
+                "light": "4.60",
+                "dark": "5.62",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "warning text `status-warning-fg` / `-bg`",
+                "light": "4.58",
+                "dark": "4.97",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "danger text `status-danger-fg` / `-bg`",
+                "light": "6.21",
+                "dark": "5.63",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Counter-example: using `accent-subtle` as background for accent (not adopted)",
+                "light": "5.47",
+                "dark": "3.53",
+                "threshold": "Therefore, use `bg-surface` instead"
+            }
+        ],
+        "focusRing": "G4; focus ring drawn outside the Tag, `outline-offset: 2px`, without overlapping adjacent Tags.",
+        "target": "`sm` 24 (`--space-6`) just meets the spec; remove button tap target ≥ 24 (`--space-6` square), do not overlap adjacent elements' hit areas.",
+        "reducedMotion": "Transition reset to 0.",
+        "notes": [
+            "Accent tier does not use `--color-accent-subtle` as background: `fg-link` on it has only 3.53 contrast in dark mode.",
+            "tone is not a state: `tone` is a variant; state terms are only default / hover / focus-visible / selected."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-bg-muted",
+            "--color-bg-surface",
+            "--color-bg-selected",
+            "--color-fg-default",
+            "--color-fg-link",
+            "--color-fg-muted",
+            "--color-border-subtle",
+            "--color-border-default",
+            "--color-border-accent",
+            "--color-overlay-hover",
+            "--color-ring-focus",
+            "--color-status-success-bg",
+            "--color-status-success-fg",
+            "--color-status-success-border",
+            "--color-status-warning-bg",
+            "--color-status-warning-fg",
+            "--color-status-warning-border",
+            "--color-status-danger-bg",
+            "--color-status-danger-fg",
+            "--color-status-danger-border",
+            "--color-status-info-bg",
+            "--color-status-info-fg",
+            "--color-status-info-border"
+        ],
+        "metric": [
+            "--space-1",
+            "--space-2",
+            "--space-3",
+            "--space-6",
+            "--space-8",
+            "--radius-pill",
+            "--text-xs",
+            "--text-sm",
+            "--font-sans",
+            "--font-weight-medium",
+            "--leading-none",
+            "--duration-fast",
+            "--ease-standard"
+        ],
+        "none": "Shadow: none."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.3)",
+        "columns": ["size", "Height", "Padding x", "Font size", "Radius"],
+        "rows": [
+            ["`sm`", "`--space-6`", "`--space-2`", "`--text-xs`", "`--radius-pill`"],
+            ["`md`", "`--space-8`", "`--space-3`", "`--text-sm`", "`--radius-pill`"]
+        ]
+    },
+    "forbidden": [
+        "Don't use Tag for multi-sentence copy or link lists.",
+        "Use `--color-accent-subtle` as background for accent Tag (3.53 in dark mode).",
+        "Custom 7th `tone`.",
+        "Remove button has only icon, no `aria-label` (N4).",
+        "Remove button has its own `remove()` (state belongs to parent).",
+        "`selected` only changes background color, no `aria-*` added (G7 / N5)."
+    ],
+    "related": ["button", "icon"]
+}

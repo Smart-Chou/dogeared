@@ -1,0 +1,64 @@
+---
+/**
+ * /design/components/servicecard/ — ServiceCard documentation page
+ * Data: src/pages/design/_docs/data/components/servicecard.json
+ *
+ * Examples use two real `ServiceItem`-shaped constants (not a service list imported from config:
+ * which would bind the documentation page to /service/ page data). pricing is fixed vs negotiable,
+ * used to demonstrate the variant branch of the second Badge.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import ServiceCard from "~/components/UI/ServiceCard.astro";
+import type { ServiceItem } from "~/config/services";
+
+const doc = byComponentSlug("servicecard");
+
+const fixed: ServiceItem = {
+    id: "demo-fixed",
+    title: "Blog Setup",
+    icon: "tabler:brand-blogger",
+    description:
+        "Build a personal blog from scratch: choose Astro / Hugo / Hexo, includes theme customization, comments, RSS, and SEO. You only need to provide content.",
+    deliveryMode: "hands-on",
+    deliveryLabel: "Build Service",
+    pricing: "fixed",
+    priceLabel: "From ¥500",
+};
+
+const negotiable: ServiceItem = {
+    id: "demo-negotiable",
+    title: "Performance & Accessibility Audit",
+    icon: "tabler:gauge",
+    description:
+        "Lighthouse + axe dual-track audit, produces an actionable remediation checklist, includes one online re-test. Price negotiated by site scale.",
+    deliveryMode: "consult",
+    deliveryLabel: "Remote delivery",
+    pricing: "negotiable",
+    priceLabel: "Private chat negotiation",
+};
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="grid"
+        caption="Two pricing branches: pricing=fixed → second badge uses success; negotiable → uses note"
+    >
+        <ServiceCard service={fixed} />
+        <ServiceCard service={negotiable} />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Hover: whole card lifts 4 pixels + shadow deepens + border color changes — but card has no link, this feedback is a 'clickable illusion'"
+    >
+        <ServiceCard service={fixed} />
+        <p>
+            The doc page loads the component's built-in styles, so this section looks essentially
+            the same as the production page (the only difference is that the
+            <code>space-*</code>, <code>shadow-sm</code>, <code>ease-out</code> keys are missing here:
+            padding and shadow do not actually take effect).
+        </p>
+    </DemoFrame>
+</ComponentDoc>

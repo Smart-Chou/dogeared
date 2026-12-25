@@ -1,0 +1,298 @@
+/* ============================================================
+   Gallery 
+   ------------------------------------------------------------
+   Layout: editorial page header (reuse entities.css) → gallery wall (1/2/3 card columns)
+        → Gallery detail: page header + photo grid (1/2/3 columns, tile aspect ratio locked to 4/3).
+   Constraints:
+   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
+   - Sizing follows --space-* / --text-* / --radius-*; px appears only in 1px/2px borders and breakpoints.
+   - Column count is **breakpoint-driven** (not auto-fill): < 768 → 1, 768 → 2, ≥ 1280 → 3.
+     With auto-fill, "exactly 2 columns at 768" is coincidental; the e2e-asserted number has no contract meaning.
+   - Detail page photo grid uses CSS grid : tile aspect ratio locked to 4/3, images cover-cropped.
+     Previously a multi-column masonry (column-count) — each tile flowed at its own aspect ratio, column heights staggered, at the cost of
+     "image height unknown before arrival", causing the whole page to shift down when the first image loads. Measured photo ratios are mixed.
+ (1920×1301 / 1920×1440 / 1554×2943 / 1920×2778 / 1920×1663), 
+     Only locking the tile aspect ratio achieves 0 layout shift; the full view is provided by the lightbox (original image has no width parameter).
+   - This file handles layout only: lightbox styles are injected on demand by fancybox .
+   ============================================================ */
+
+/* Both album detail and list require a 1200 outer frame (same criterion as other pages). */
+.main:has(> .content > .entities--albums) {
+    width: 100%;
+}
+
+/* ── Album Wall (list page) ─────────────────────────────────────── */
+
+/* Column count is a breakpoint contract : < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols.
+   3-col starts at 1280 instead of 1024: under a 1200 frame, 3 cols ≈ 384px each,
+   if 3 cols started at 1024 the cover would shrink to 240×180, degrading cards from "photos" to "stamps".
+   No masonry (R3): the index needs scannable equal-height equal-width cells, not a staggered puzzle. */
+.albums-wall {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    /* Equal height: row height is set by the tallest card in that row; other rows stretch to match.
+       Cards use block-size:100% + description area flex fill, so when a title wraps to two lines
+       only that row grows taller, avoiding a sawtooth wall. */
+    grid-auto-rows: 1fr;
+    gap: var(--space-4);
+    align-items: stretch;
+    min-inline-size: 0;
+}
+
+.albums-wall > * {
+    min-inline-size: 0;
+}
+
+/* ── Latest Volume (list page editorial slot) ───────────────────────────────
+   First album in data order with ≥3 photos: left side volume description + right side 3-tile collage.
+   Photo count/date/location all reuse the same-source functions as the album wall; no new data fields.
+   Mobile: description on top, collage "1 large + 2 small"; ≥1024: description and collage side by side,
+   collage 2 rows (large spans 2 rows), aspect ratio locked by container aspect-ratio, no page shift on image load. */
+.albums-spotlight {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: stretch;
+}
+
+.albums-spotlight__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.albums-spotlight__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-3xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.albums-spotlight__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    /* 12px small text: same criterion as.entities-chip, uses default foreground color instead of fg-muted. */
+    color: var(--color-fg-default);
+}
+
+.albums-spotlight__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-accent-solid);
+    text-decoration: none;
+}
+
+/* Arrow uses a pseudo-element rather than a real text node: axe flags bare arrows inside links for
+   color-contrast incomplete (background indeterminate); pseudo-elements are excluded from contrast checks. */
+.albums-spotlight__link::after {
+    content: "→";
+}
+
+.albums-spotlight__link:focus-visible,
+.albums-spotlight__mosaic:focus-visible {
+    outline: 2px solid var(--color-accent-solid);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.albums-spotlight__mosaic:focus-visible {
+    border-radius: var(--radius-lg);
+}
+
+@media (hover: hover) {
+    .albums-spotlight__link:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .albums-spotlight__mosaic:hover .albums-spotlight__image {
+        transform: scale(1.02);
+    }
+}
+
+.albums-spotlight__mosaic {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.albums-spotlight__shot {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-muted);
+}
+
+.albums-spotlight__shot--lead {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 10;
+}
+
+.albums-spotlight__image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform var(--duration-slow) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .albums-spotlight__image {
+        transition: none;
+    }
+}
+
+@media screen and (min-width: 1024px) {
+    .albums-spotlight {
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
+        gap: var(--space-6);
+        align-items: center;
+    }
+
+    .albums-spotlight__mosaic {
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        aspect-ratio: 3 / 2;
+    }
+
+    .albums-spotlight__shot,
+    .albums-spotlight__shot--lead {
+        aspect-ratio: auto;
+    }
+
+    .albums-spotlight__shot--lead {
+        grid-column: auto;
+        grid-row: 1 / span 2;
+    }
+}
+
+/* ── Album Detail Page Header ─────────────────────────────────────────── */
+
+.album-detail__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    align-self: flex-start;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+    text-decoration: none;
+    transition: border-color var(--duration-base) var(--ease-standard);
+}
+
+.album-detail__back:focus-visible {
+    outline: 2px solid var(--color-accent-solid);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .album-detail__back:hover {
+        border-color: var(--color-accent-solid);
+    }
+}
+
+/* ── Photo Grid (detail page) ─────────────────────────────────────
+   Column count matches the index page : < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols,
+   determined by the breakpoint blocks below (no auto-fill; "exactly 2 cols at 768" is the contract). */
+
+.album-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+    min-inline-size: 0;
+}
+
+.album-grid__item {
+    display: block;
+    /* Aspect lock: tiles occupy their boxes before images arrive, so image load causes no page shift (CLS = 0),
+       and keeps tiles in the same row strictly equal height and width (masonry stagger is noise in a grid).
+       Same criterion as index cover 4/3; cropped portions are viewable in the lightbox at full original. */
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background-color: var(--color-bg-muted);
+    box-shadow: var(--shadow-1);
+    cursor: zoom-in;
+    transition: box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.album-grid__item:focus-visible {
+    outline: 2px solid var(--color-accent-solid);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .album-grid__item:hover {
+        box-shadow: var(--shadow-3);
+    }
+}
+
+.album-grid__image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    /* Tile aspect ratio fixed, images cover-centered: portrait images won't be squashed to landscape,
+       landscape images won't leave top/bottom bars of background color inside the tile. */
+    object-fit: cover;
+    object-position: center;
+}
+
+/* Lightbox hint: appears only in script-enabled browsers (no JS → direct link to original, hint not needed). */
+.album-detail__note {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-muted);
+}
+
+/* ── Breakpoints: Column Count Is a Contract (375 / 768 / 1280 three-tier e2e assertions) ─────
+   Index and detail pages share the same criterion (该阶段):
+   < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols; gap 16 / 20 / 24 tiers. */
+
+@media (min-width: 768px) {
+    .albums-wall {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-5);
+    }
+
+    .album-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-5);
+    }
+}
+
+@media (min-width: 1280px) {
+    .albums-wall {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        /* DESIGN baseline: 3-col gallery 24px gap */
+        gap: var(--space-6);
+    }
+
+    .album-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-6);
+    }
+}

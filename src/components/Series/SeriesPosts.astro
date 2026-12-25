@@ -1,0 +1,72 @@
+---
+/**
+ * Single series TOC page body
+ *
+ * Display series posts sorted by `seriesOrder` ascending (missing values last, then by pubDate ascending).
+ * Card reuses list page's `TagsPostCard` (`.post-card` contract + `.post-card-link` whole-card link),
+ * Left side shows two-digit STEP number — series core info is "which part", not reverse date.
+ *
+ * Empty state not handled here: `collectSeries` only emits groups with posts, routes generated only for those groups.
+ */
+import type { SeriesGroup } from "~/utils/series";
+import { seriesStepLabel, seriesIndexHref } from "~/utils/series";
+import TagsPostCard from "~/components/Article/TagsPostCard.astro";
+import PageHero from "~/components/UI/molecule/PageHero.astro";
+import Link from "~/components/UI/atom/Link.astro";
+import Author from "~/components/UI/Author.astro";
+import { enrichPost } from "~/utils/get-posts-with-meta";
+import { articleSlug, articleUrl } from "~/utils/article-url";
+import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+
+interface Props {
+    group: SeriesGroup;
+    locale?: string;
+}
+
+const { group, locale = "zh" } = Astro.props;
+const loc: Locale = getLocale(locale);
+const lang = contentLocaleOf(loc);
+
+const posts = group.posts.map((post) => enrichPost(post));
+---
+
+<div class="series-detail">
+    <PageHero
+        kicker={t(loc, "series.kicker")}
+        title={group.name}
+        lede={t(loc, "series.inSeries", { count: posts.length })}
+        divider={false}
+        slug="series-detail"
+    >
+        <Link href={seriesIndexHref(lang)} variant="standalone" class="series-back">
+            ← {t(loc, "series.back")}
+        </Link>
+    </PageHero>
+
+    <ol class="series-posts" data-count={posts.length}>
+        {
+            posts.map((post, index) => (
+                <li class="series-step">
+                    <p class="series-step__marker" aria-hidden="true">
+                        {seriesStepLabel(index)}
+                    </p>
+                    <div class="series-step__body">
+                        <TagsPostCard
+                            title={post.data.title}
+                            description={post.data.description || post.excerpt}
+                            locale={loc}
+                            postUrl={articleUrl(post)}
+                            publishedTime={post.data.pubDate}
+                            modifiedTime={post.modifiedTime}
+                            wordCount={post.wordCount}
+                            readTime={post.readTime}
+                            currentSlug={articleSlug(post)}
+                        />
+                    </div>
+                </li>
+            ))
+        }
+    </ol>
+
+    <Author />
+</div>

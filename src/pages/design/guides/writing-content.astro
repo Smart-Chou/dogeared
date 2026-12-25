@@ -1,0 +1,447 @@
+---
+/**
+ * /design/guides/writing-content/ — Tutorial 2
+ *
+ * Content pipeline: content repo → normalize-frontmatter → (remark/rehype plugins) → pages.
+ * All syntax entries are checked against the plugin header comments in src/remark-plugin/*.ts; nothing is documented as "possibly supported".
+ */
+import "../../../styles/tokens/tokens.css";
+
+const FRONTMATTER = [
+    [
+        "title",
+        "required",
+        "Non-empty ok; 60 chars is quality spec (SERP truncation), lint warns, doesn't fail build",
+    ],
+    ["description", "Required", "1–200 chars; >200 fails build"],
+    ["pubDate", "Required", "Date parsable by `z.coerce.date()`"],
+    ["tags", "Optional", "Max 6; default empty array"],
+    ["summary", "Optional", "Lead, rendered at body start and list cards; max 300"],
+    ["upDate", "Optional", "Updated date"],
+    [
+        "lang",
+        "Optional",
+        "`zh` / `en`, default zh; English file is `<slug>-en.md` (cannot use `.en.md`)",
+    ],
+    [
+        "image",
+        "Optional",
+        "`{ url, alt }`; `url` allows empty string and relative paths (V1's 22 relative images guarded by build assertions)",
+    ],
+    [
+        "features",
+        "Optional",
+        "`mermaid` / `mathjax` / `katex` / `plantuml` / `chart` / `markmap`, default empty = all off",
+    ],
+    [
+        "draft",
+        "Optional",
+        "`true` excluded from build artifacts (CI counts drafts for expected article count)",
+    ],
+    ["sticky", "Optional", "Pin weight, default 0"],
+    ["waline", "Optional", "Default true; disable comments per post"],
+    [
+        "toc / donate / author",
+        "Optional",
+        "Default all true; **do not delete**, pages use truthy checks, undefined makes 86 articles lose TOC/tip/author card simultaneously",
+    ],
+];
+
+const SYNTAX = [
+    {
+        name: "Callout blocks (aside)",
+        syntax: [
+            [":::note", "Tip / Note"],
+            [":::tip", "Tip"],
+            [":::warning", "Warning"],
+            [":::danger", "Danger"],
+            [":::info", "Info"],
+            [":::important", "Important"],
+        ],
+        note: "Variants from remark-asides; use `:::tip[Custom label]` to change title.",
+        code: ":::warning[Note]\nThis renders as a callout with icon.\n:::",
+    },
+    {
+        name: "Image grid",
+        syntax: [],
+        note: "Auto-layout 1–4 columns by image count; every image must have alt.",
+        code: ":::grid\n![Image 1](/assets/a.png)\n![Image 2](/assets/b.png)\n:::",
+    },
+    {
+        name: "Tabs",
+        syntax: [],
+        note: "Each `@tab:` starts a tab; tab title is the text after the colon.",
+        code: ":::tabs\n@tab:pnpm\npnpm install\n\n@tab:npm\nnpm install\n:::",
+    },
+    {
+        name: "Alignment",
+        syntax: [],
+        note: "`:::center` and `:::right` two containers, only affect alignment of content inside the block.",
+        code: ":::center\nCentered paragraph.\n:::",
+    },
+    {
+        name: "GitHub Card",
+        syntax: [],
+        note: "Param is `owner/repo`; build-time does not call GitHub API (renders a static card only).",
+        code: ":::github[smart-chou/dogeared]\n:::",
+    },
+    {
+        name: "Encrypted Block",
+        syntax: [],
+        note: 'Password priority: explicit `{password="x"}` > environment variable `ENCRYPTION_PASSWORD`; if neither is set, **the build fails**. The prompt text goes inside the brackets.',
+        code: ":::encrypted[My Birthday]\nOnly those with password can read this.\n:::",
+    },
+    {
+        name: "Embed File",
+        syntax: [],
+        note: "Supports line ranges: `:::include[./src/foo.ts#L1-L10]`. Path relative to current Markdown file.",
+        code: ":::include[./snippets/hello.md]\n:::",
+    },
+];
+
+const INLINE = [
+    "`||text||` → spoiler (show on hover / focus)",
+    "`^superscript^` → `<sup>`, `~subscript~` → `<sub>`, `==highlight==` → `<mark>`",
+    "Spaces between CJK and English are auto-inserted by pangu (do not type them manually in source files)",
+];
+
+const CODEBLOCKS = [
+    ["```mermaid", 'Rendered as an interactive flowchart (requires `features: ["mermaid"]`)'],
+    ["```chart:*", 'Diagram container (Chart.js syntax, requires `features: ["chart"]`)'],
+    ["```markmap", 'Mind map (requires `features: ["markmap"]`)'],
+    [
+        "```plantuml",
+        "At build time, fetch SVG from PlantUML server with a 5-second timeout; fall back to code block on timeout",
+    ],
+    ["```reveal", "Fragmented display (items appear one by one)"],
+    ["```youtube / ```bilibili", "Video embed; parameter is the video id"],
+];
+
+const PITFALLS = [
+    "Write the English version as `<slug>.en.md`: Astro content layer swallows periods, only recognizes `<slug>-en.md`.",
+    "Hand-write HTML tags other than `**bold**` in Markdown: `rehype` links are allow-listed, they pass but are unmaintainable.",
+    "Provide only a hint for the `:::encrypted` block without a password, and no `ENCRYPTION_PASSWORD` configured → build fails immediately (intentional).",
+    'New relative-path cover images: V1\'s 22 relative images are "frozen" exceptions; new ones will be flagged by `check-relative-assets.py`.',
+    "Reference absolute paths of `src/assets/` in body copy: images are processed by `astro:assets`; path syntax differs from public/.",
+];
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Writing Content · Docs Site Tutorial</title>
+    </head>
+    <body>
+        <header class="guide-head">
+            <p class="guide-kicker">Design system · guide 2 / 3</p>
+            <h1 class="guide-title">Write Content</h1>
+            <p class="guide-lead">
+                End-to-end flow from Markdown to page: which repo it lives in, what frontmatter
+                fields exist, which container directives are available, and which patterns get
+                blocked by the gate.
+            </p>
+            <nav class="guide-nav" aria-label="Tutorial navigation">
+                <a href="/design/">← Docs home</a>
+                <a href="/design/guides/getting-started/">← Previous: Getting Started</a>
+                <a href="/design/guides/deploy/">Next: Deploy →</a>
+            </nav>
+        </header>
+
+        <main class="guide-main">
+            <section class="guide-section" id="where">
+                <h2 class="guide-h2">1 · Where articles live</h2>
+                <p class="guide-p">
+                    Articles reside in a private repo <code>smart-chou/dogeared-articles</code>,
+                    copied at build time to
+                    <code>src/content/article/</code>(this directory is in.gitignore; this repo does
+                    not store articles). Filename is the slug:<code>my-post.md</code> → <code
+                        >/article/my-post/</code
+                    >; English version is <code>my-post-en.md</code> + <code>lang: en</code> →
+                    <code>/en/article/my-post/</code>.
+                </p>
+                <pre
+                    class="guide-code"><code>{"# Normalize after copying into this repo (v1 boolean keys → v2 features)\nnode scripts/normalize-frontmatter.mjs src/content/article"}</code></pre>
+            </section>
+
+            <section class="guide-section" id="frontmatter">
+                <h2 class="guide-h2">2 · Frontmatter fields</h2>
+                <p class="guide-p">
+                    Contract defined in <code>src/content.config.ts</code>(strict mode: any extra
+                    unknown key causes build failure). Table below lists all allowed keys.
+                </p>
+                <table class="guide-table">
+                    <caption class="visually-hidden">Article frontmatter fields</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Field</th>
+                            <th scope="col">Required</th>
+                            <th scope="col">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {
+                            FRONTMATTER.map(([name, required, notes]) => (
+                                <tr>
+                                    <th scope="row">
+                                        <code>{name}</code>
+                                    </th>
+                                    <td>{required}</td>
+                                    <td>{notes}</td>
+                                </tr>
+                            ))
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="guide-section" id="containers">
+                <h2 class="guide-h2">3 · Container directives (`:::`)</h2>
+                <p class="guide-p">
+                    All rich content uses the same container syntax, handled by plugins in <code
+                        >src/remark-plugin/</code
+                    > . Syntax for each item is taken from the plugin's header comment.
+                </p>
+                {
+                    SYNTAX.map((item) => (
+                        <article class="guide-item">
+                            <h3 class="guide-h3">{item.name}</h3>
+                            <p class="guide-p">{item.note}</p>
+                            <pre class="guide-code">
+                                <code>{item.code}</code>
+                            </pre>
+                        </article>
+                    ))
+                }
+            </section>
+
+            <section class="guide-section" id="inline">
+                <h2 class="guide-h2">4 · Inline syntax</h2>
+                <ul class="guide-list">
+                    {INLINE.map((item) => <li>{item}</li>)}
+                </ul>
+            </section>
+
+            <section class="guide-section" id="code">
+                <h2 class="guide-h2">5 · Special code blocks</h2>
+                <table class="guide-table">
+                    <caption class="visually-hidden">Special code blocks</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Language marker</th>
+                            <th scope="col">Rendered output</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {
+                            CODEBLOCKS.map(([lang, result]) => (
+                                <tr>
+                                    <th scope="row">
+                                        <code>{lang}</code>
+                                    </th>
+                                    <td>{result}</td>
+                                </tr>
+                            ))
+                        }
+                    </tbody>
+                </table>
+                <p class="guide-p">
+                    Regular code blocks get auto-folding (collapsed by default when line count is
+                    high); no manual meta needed.
+                </p>
+            </section>
+
+            <section class="guide-section" id="pitfalls">
+                <h2 class="guide-h2">6 · Common pitfalls</h2>
+                <ul class="guide-list">
+                    {PITFALLS.map((item) => <li>{item}</li>)}
+                </ul>
+            </section>
+        </main>
+
+        <footer class="guide-foot">
+            <p class="guide-hint">
+                <a href="/design/guides/getting-started/">← Getting Started</a> ·
+                <a href="/design/guides/deploy/">Deploy →</a>
+            </p>
+        </footer>
+    </body>
+</html>
+
+<style>
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        background-color: var(--color-bg-canvas);
+        color: var(--color-fg-default);
+    }
+
+    body {
+        margin: 0 auto;
+        max-inline-size: var(--layout-content);
+        padding: var(--space-8) var(--space-6);
+        font-family: var(--font-sans);
+        line-height: var(--leading-normal);
+        overflow-wrap: break-word;
+    }
+
+    .guide-head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        padding-block-end: var(--space-6);
+        border-block-end: 1px solid var(--color-border-subtle);
+    }
+
+    .guide-kicker {
+        margin: 0;
+        color: var(--color-fg-muted);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+    }
+
+    .guide-title {
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-family: var(--font-serif);
+        font-size: var(--text-3xl);
+        line-height: var(--leading-tight);
+    }
+
+    .guide-lead {
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        font-size: var(--text-base);
+        line-height: var(--leading-relaxed);
+    }
+
+    .guide-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-4);
+        font-size: var(--text-sm);
+    }
+
+    .guide-nav a,
+    .guide-foot a {
+        color: var(--color-fg-link);
+    }
+
+    .guide-main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-10);
+        padding-block: var(--space-8);
+    }
+
+    .guide-section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding-block-end: var(--space-6);
+        border-block-end: 1px solid var(--color-border-subtle);
+    }
+
+    .guide-h2 {
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-family: var(--font-serif);
+        font-size: var(--text-xl);
+        line-height: var(--leading-snug);
+    }
+
+    .guide-h3 {
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .guide-item {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        padding: var(--space-4);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        background-color: var(--color-bg-surface);
+    }
+
+    .guide-p {
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+    }
+
+    .guide-code {
+        margin: 0;
+        padding: var(--space-4);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        background-color: var(--color-bg-sunken);
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        line-height: var(--leading-relaxed);
+    }
+
+    .guide-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        padding-inline-start: var(--space-6);
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+    }
+
+    .guide-table {
+        inline-size: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-sm);
+    }
+
+    .guide-table th,
+    .guide-table td {
+        padding: var(--space-2) var(--space-3);
+        border-block-end: 1px solid var(--color-border-subtle);
+        text-align: start;
+        vertical-align: top;
+    }
+
+    .guide-table thead th {
+        color: var(--color-fg-muted);
+        font-weight: var(--font-weight-medium);
+    }
+
+    .guide-hint {
+        margin: 0;
+        color: var(--color-fg-muted);
+        font-size: var(--text-sm);
+    }
+
+    .guide-foot {
+        padding-block-start: var(--space-6);
+        border-block-start: 1px solid var(--color-border-subtle);
+    }
+
+    .visually-hidden {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+</style>

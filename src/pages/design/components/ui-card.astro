@@ -1,0 +1,47 @@
+---
+/**
+ * /design/components/ui-card/ — Card doc page
+ * Data: src/pages/design/_docs/data/components/ui-card.json
+ *
+ * Examples always pass real images (public/logo.webp): the component falls back to emoji placeholders when both `image` and `dataSrc` are absent,
+ * but the fallback background color of that placeholder block is an old key with only 1.54:1 contrast in dark mode — the documentation does not use it as an example.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Card from "~/components/UI/Card.astro";
+
+const doc = byComponentSlug("ui-card");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="row"
+        caption="Minimal usage: href + image + alt (whole card one link, Tab stops once)"
+    >
+        <Card href="/design/components/ui-card/" image="/logo.webp" alt="Site icon (cover demo)." />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="row"
+        caption="Override aspectRatio (1/1) and fill overlay: bottom title bar overlaid on image, white text measured against worst bg 12.63:1"
+    >
+        <Card
+            href="/design/components/ui-card/"
+            image="/logo.webp"
+            alt="Site icon (cover demo)."
+            aspectRatio="1/1"
+        >
+            <div slot="overlay">Overlay slot: one line title.</div>
+        </Card>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="row"
+        caption="badges slot: badges stacked top-left of cover, contrast caller's responsibility"
+    >
+        <Card href="/design/components/ui-card/" image="/logo.webp" alt="Site icon (cover demo).">
+            <span slot="badges">Badge</span>
+        </Card>
+    </DemoFrame>
+</ComponentDoc>

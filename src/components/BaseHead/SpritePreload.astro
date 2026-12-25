@@ -1,0 +1,12 @@
+---
+/**
+ * Icon sprite preload
+ *
+ * Icons moved from "inline SVG per page" to external sprite, first screen adds one request (22KB / 6.3KB gz,
+ * then immutable cache hit). Preload it in <head> to prevent top nav icons from
+ * rendering one by one after HTML (icon flicker).
+ */
+import { spriteDocUrl } from "~/components/Icons/icon-markup";
+---
+
+<link rel="preload" href={spriteDocUrl} as="image" type="image/svg+xml" />

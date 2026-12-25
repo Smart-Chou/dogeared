@@ -1,0 +1,172 @@
+{
+    "slug": "datastate",
+    "name": "DataState",
+    "cn": "Data terminal states",
+    "layer": "molecule",
+    "spec": "DESIGN.md §5.6.15",
+    "source": "src/components/UI/molecule/DataState.astro",
+    "purpose": "Two data terminal states: `empty` (true empty set) and `error` (fetch failed), so six pages' \"no content\" and \"cannot fetch content\" share one copy structure and spacing.",
+    "notFor": [
+        "Content loading → this component has **no** loading variant (all six pages fetch at build time, O5); client placeholder uses `Skeleton`.",
+        "Field-level validation failure → `Input`'s `error`.",
+        "One-off operation feedback (save success) → toast (organism, requires JS)."
+    ],
+    "props": [
+        {
+            "name": "kind",
+            "type": "enum",
+            "default": "—",
+            "values": "**Required**: `empty` / `error`",
+            "notes": "Two states mutually exclusive (G-14)."
+        },
+        {
+            "name": "title",
+            "type": "string",
+            "default": "—",
+            "values": "**Required**",
+            "notes": "`empty` → `<h2>`; `error` → Alert title."
+        },
+        {
+            "name": "message",
+            "type": "string",
+            "default": "—",
+            "values": "**Required**",
+            "notes": "Explanatory copy (one sentence explaining why empty / why failed)."
+        },
+        {
+            "name": "icon",
+            "type": "string",
+            "default": "—",
+            "values": "Icons closed-set icon name (required when `empty`)",
+            "notes": "`error` ignored (fixed to Alert's warning icon)."
+        },
+        {
+            "name": "code",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Mono reason code when `error`; omitted by default, **no unknown placeholder**."
+        },
+        {
+            "name": "codeLabel",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Reason code line prefix (i18n injected by page)."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "default",
+            "required": "No",
+            "notes": "Action area (e.g., \"Back to home\", \"Try another keyword\"); `empty` / `error` both acceptable."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "`kind=\"empty\"`",
+            "visual": "Circular icon background `--color-bg-muted` + `--radius-pill` + diameter `--space-12`; icon `--color-fg-muted`; title `--color-fg-heading` + `--text-xl`; description `--color-fg-muted` + `--text-sm` + `--measure-prose`",
+            "aria": "Title is `<h2>`; **do not add** `role=\"status\"` (present on page load, not a live region); icon `aria-hidden=\"true\"`"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Keyboard focus (only elements inside the `default` slot)",
+            "visual": "G4 focus ring (provided by the passed-in control)",
+            "aria": "None (native)"
+        }
+    ],
+    "a11y": {
+        "semantics": "`empty` is `<div>` + `<h2>` + `<p>` + optional action area; `error` reuses `Alert tone=\"warning\"` (`live=\"none\"`: present on page load, no assertive needed).",
+        "keyboard": "Self does not focus; Links/Buttons in action area enter Tab sequence.",
+        "aria": "Icon always `aria-hidden=\"true\"` (decorative, semantics carried by title); reason code is **text** not color (N5), prefix injected by `codeLabel` (G1: component writes no natural language).",
+        "contrast": [
+            {
+                "pair": "Title `fg-heading` / `bg-canvas`",
+                "light": "16.29",
+                "dark": "15.89",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Description `fg-muted` / `bg-canvas`",
+                "light": "4.64",
+                "dark": "5.14",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Icon on circular icon base (decoration) `fg-muted` / `bg-muted`",
+                "light": "4.18",
+                "dark": "4.34",
+                "threshold": "No threshold (decoration, `aria-hidden`)"
+            },
+            {
+                "pair": "`error` body (Alert warning) `status-warning-fg` / `-bg`",
+                "light": "4.58",
+                "dark": "4.97",
+                "threshold": "≥ 4.5"
+            }
+        ],
+        "focusRing": "N/A (no interaction itself); action-area controls provide their own G4 focus ring.",
+        "target": "N/A (action-area target size guaranteed by passed controls).",
+        "reducedMotion": "No animation, no transition (no entry fade-in).",
+        "notes": [
+            "Two states mutually exclusive (G-14): `empty` and `error` must not appear on the same page.",
+            "`error` tone conveyed by Alert icon + copy (N5), not by color blocks or red borders.",
+            "No reason-code row without `code` — writing `unknown` disguises 'unknown' as information."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-bg-muted",
+            "--color-fg-heading",
+            "--color-fg-default",
+            "--color-fg-muted"
+        ],
+        "metric": [
+            "--space-2",
+            "--space-8",
+            "--space-10",
+            "--space-12",
+            "--text-xl",
+            "--text-sm",
+            "--text-xs",
+            "--font-sans",
+            "--font-serif",
+            "--font-mono",
+            "--font-weight-regular",
+            "--tracking-tight",
+            "--leading-tight",
+            "--leading-relaxed",
+            "--measure-prose",
+            "--radius-pill"
+        ],
+        "none": "Shadow: none."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.15)",
+        "columns": ["Item", "≥768", "≤450"],
+        "rows": [
+            ["Vertical padding", "`--space-12`", "`--space-8`"],
+            ["Icon diameter", "`--space-12`", "`--space-10`"],
+            ["Title / description spacing", "`--space-2`", "Same as left"],
+            ["Description width", "`--measure-prose`", "Same as left"],
+            ["Reason code", "`--text-xs` + `--font-mono`", "Same as left (no reduction)"]
+        ]
+    },
+    "forbidden": [
+        "Add a `loading` variant (data fetched at build time, no loading state; use `Skeleton` for the client-side placeholder).",
+        "`empty` and `error` appear simultaneously on page (G-14).",
+        "Using a color block / red border to indicate \"error\" (tone is carried by Alert's icon + copy, N5).",
+        "Reason code uses \"unknown\" / empty string as the placeholder (do not render the row when no code is present).",
+        "Hard-coding Chinese copy in the component (`title` / `message` / `codeLabel` are all injected by the page, G1).",
+        "Entrance animation / Fade-in (N11)."
+    ],
+    "related": ["alert", "icon", "skeleton"]
+}

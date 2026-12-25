@@ -1,0 +1,37 @@
+---
+/**
+ * Archive — a post in the archive timeline (built, reskinned)
+ *
+ * One line, two segments: date (monospace, terracotta) + title. When the date is malformed, show `Invalid date` and do not output the date.
+ * `datetime` — the bad-data example for `/design/components/archive/` depends on this branch.
+ *
+ * **Why not use large cards in the design (tag + word count + intro)**: `/archives/` list all at once
+ * 85 posts. Measured: adding tag pills (506 <a>) ≈ 37KB, intro ≈ 17KB, word count line ≈ 5KB,
+ * HTML grows from 57KB to 167KB, directly blowing past the list page 105KB budget
+ * (`scripts/gates/perf-budget.py`; ratchet only allows lowering, not raising). So timeline keeps
+ * compact "date + title" row; tags delegated to right-column tag cloud and `/tags/`; word count to KPI card and post page.
+ *
+ * Component carries no `<style>`: row appearance belongs to page (`src/styles/pages/archives.css`'s
+ * `.archives` scope), consistent with existing 该阶段 convention.
+ */
+interface Props {
+    key?: string;
+    title: string;
+    url: string;
+    publishedTime: Date | string;
+}
+
+const { title, url, publishedTime } = Astro.props;
+
+const parsed = publishedTime ? new Date(publishedTime) : null;
+const valid = parsed !== null && !Number.isNaN(parsed.getTime());
+const formattedDate = valid
+    ? parsed.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit" })
+    : "Invalid date";
+const isoDate = valid ? parsed.toISOString().slice(0, 10) : undefined;
+---
+
+<p class="archive-meta">
+    <time class="archive-date" datetime={isoDate}>{formattedDate}</time>
+    <a class="archive-title" href={url}>{title}</a>
+</p>

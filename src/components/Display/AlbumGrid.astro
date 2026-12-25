@@ -1,0 +1,79 @@
+---
+/**
+ * Album photo grid (→ 该阶段)
+ * ------------------------------------------------------------------
+ * Does one thing: renders an album entity into "thumbnail grid + original image link".
+ *
+ * Separation of thumbnail and original is **structural** here, not CSS-dependent:
+ *  <a href={original}> ← lightbox reads it (no width, image host original)
+ *  <img src={thumbnail}> ← page reads it (site /cdn-cgi/image transcodes by width)
+ * e2e direct reconciliation: `a[href]` count = `img[src]` count = photos.length, and both URL sets are disjoint.
+ *
+ * changes layout from "multi-column waterfall by intrinsic aspect ratio" to "aspect-ratio-locked 1/2/3-column grid":
+ * Data lacks dimensions (`photos` stores only image host relative paths), waterfall means page height depends on image download speed
+ * — image arrives, whole page shifts down. After tiles unified to `aspect-ratio: 4/3`, box size consistent before and after image arrival
+ * (0 layout shift), column count also aligns with index page: < 768 → 1, 768 → 2, ≥ 1280 → 3.
+ * Aspect ratio and column count both in `albums.css` (layout belongs to CSS, this component 0 lines JS layout calc),
+ * Component only exposes contract as data attributes, so e2e has assertions.
+ *
+ * Lightbox is reused: container id `#fancybox-gallery` resident in BaseLayout
+ * `~/scripts/fancybox-album` binding (`a[href]` whole group), this component imports no lightbox code.
+ */
+import { getPicImageUrl } from "~/utils";
+import { albumPhotoAlt, albumPhotoTakenOn } from "~/types/entities";
+import type { Album, EntityLocale } from "~/types/entities";
+
+interface Props {
+    album: Album;
+    locale: EntityLocale;
+    /** Thumbnail width (site / cdn-cgi/image width param). Changing value = swapping thumbnail, original image untouched. */
+    thumbWidth?: number;
+}
+
+const { album, locale, thumbWidth = 640 } = Astro.props;
+
+/** Tile aspect ratio lock (same spec as albums.css's `.album-grid__item { aspect-ratio }`). */
+const TILE_RATIO = "4 / 3";
+
+const photos = album.photos.map((path, index) => ({
+    path,
+    index,
+    thumb: getPicImageUrl(path, thumbWidth),
+    full: getPicImageUrl(path),
+    alt: albumPhotoAlt(album, path, locale),
+    day: albumPhotoTakenOn(path),
+}));
+---
+
+<div
+    class="album-grid"
+    id="fancybox-gallery"
+    data-album-grid
+    data-album-id={album.id}
+    data-album-thumb-width={thumbWidth}
+    data-album-photo-count={photos.length}
+    data-album-tile-ratio={TILE_RATIO}
+>
+    {
+        photos.map((photo) => (
+            <a
+                class="album-grid__item"
+                href={photo.full}
+                data-fancybox="album"
+                data-caption={photo.alt}
+                data-photo-path={photo.path}
+                data-photo-index={photo.index}
+                aria-label={photo.alt}
+            >
+                <img
+                    class="album-grid__image"
+                    src={photo.thumb}
+                    alt={photo.alt}
+                    loading={photo.index < 2 ? "eager" : "lazy"}
+                    decoding="async"
+                    fetchpriority={photo.index === 0 ? "high" : undefined}
+                />
+            </a>
+        ))
+    }
+</div>

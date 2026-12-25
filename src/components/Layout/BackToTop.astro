@@ -1,0 +1,30 @@
+---
+import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import { getLocale, t } from "~/utils/i18n";
+
+interface Props {
+    threshold?: number;
+}
+
+const { threshold = 300 } = Astro.props;
+const loc = getLocale(Astro.currentLocale || "zh");
+const label = t(loc, "common.backToTop");
+---
+
+<button id="back-to-top" type="button" data-threshold={threshold} aria-label={label}>
+    <DynamicIcon name="mingcute:arrow-up-circle-fill" width="2rem" height="2rem" />
+</button>
+
+<script>
+    // First screen excludes back-to-top logic; load on first scroll/interaction.
+    const load = () => {
+        void import("~/scripts/back-to-top");
+    };
+    if (window.scrollY > 0) load();
+    else {
+        window.addEventListener("scroll", load, { once: true, passive: true });
+        window.addEventListener("pointerdown", load, { once: true, passive: true });
+    }
+</script>
+
+<!-- Styles moved to src/styles/article.css (merged into global stylesheet to avoid duplicate CSS on article pages). -->

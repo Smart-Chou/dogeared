@@ -1,0 +1,175 @@
+---
+import MediaCard from "~/components/UI/Card.astro";
+import type { UserSubjectCollection } from "~/types/bangumi";
+import { t, getLocale, type Locale } from "~/utils/i18n";
+
+interface Props {
+    item: UserSubjectCollection;
+    loadImage?: boolean;
+    locale: string;
+}
+
+const { item, loadImage = false, locale } = Astro.props;
+const loc: Locale = getLocale(locale);
+
+const subject_base_url = "https://bgm.tv/subject/";
+
+const getStatusColor = (type: number) => {
+    switch (type) {
+        case 1:
+            return "var(--status-wish)";
+        case 2:
+            return "var(--status-watched)";
+        case 3:
+            return "var(--status-watching)";
+        case 4:
+            return "var(--status-on-hold)";
+        case 5:
+            return "var(--status-dropped)";
+        default:
+            return "var(--status-unknown)";
+    }
+};
+
+/** status background is light viz color, white text only 1.9–3.5:1. 5 known states changed to deep ink (4.7–9.3:1),
+    unknown gray (viz-unknown) only passes with white text (4.83:1). */
+const getStatusFg = (type: number) =>
+    type >= 1 && type <= 5 ? "var(--status-badge-fg)" : "var(--status-badge-fg-inverse)";
+
+const statusKeyByType: Record<number, string> = {
+    1: "wish",
+    2: "watched",
+    3: "watching",
+    4: "onHold",
+    5: "dropped",
+};
+
+const mediaSuffixBySubjectType: Record<number, string> = {
+    1: "Book",
+    3: "Music",
+    4: "Game",
+};
+
+const getStatusText = (type: number) => {
+    const status = statusKeyByType[type];
+    if (!status) return t(loc, "bangumi.status.unknown");
+    if (status === "onHold" || status === "dropped") {
+        return t(loc, `bangumi.status.${status}`);
+    }
+    const suffix = mediaSuffixBySubjectType[item.subject.type] ?? "";
+    return t(loc, `bangumi.status.${status}${suffix}`);
+};
+
+const displayTags =
+    item.tags && item.tags.length > 0
+        ? item.tags
+        : (item.subject.tags || []).map((t: { name: string }) => t.name).slice(0, 5);
+const visibleCoverTags = displayTags.slice(0, 3);
+const hiddenCoverTagCount = Math.max(displayTags.length - visibleCoverTags.length, 0);
+---
+
+<MediaCard
+    href={`${subject_base_url}${item.subject.id}`}
+    image={loadImage ? item.subject?.images?.medium : undefined}
+    dataSrc={loadImage ? undefined : item.subject?.images?.medium}
+    alt={item.subject.name_cn || item.subject.name}
+    aspectRatio="2/3"
+    placeholderEmoji="📖"
+    target="_blank"
+    rel="noopener noreferrer nofollow"
+>
+    <div slot="badges" class="badges">
+        <span
+            class="status-badge"
+            style={`background: ${getStatusColor(item.type)}; color: ${getStatusFg(item.type)}`}
+        >
+            {getStatusText(item.type)}
+        </span>
+        {item.subject.score && <span class="score-badge">⭐ {item.subject.score}</span>}
+    </div>
+    <div slot="overlay">
+        <h3 class="overlay-title">
+            {item.subject.name_cn || item.subject.name}
+        </h3>
+        {item.subject.date && <p class="overlay-date">{item.subject.date.substring(0, 4)}</p>}
+        {
+            visibleCoverTags.length > 0 && (
+                <div class="overlay-tags">
+                    {visibleCoverTags.map((tag: string) => (
+                        <span class="tag">{tag}</span>
+                    ))}
+                    {hiddenCoverTagCount > 0 && (
+                        <span class="tag tag-more">+{hiddenCoverTagCount}</span>
+                    )}
+                </div>
+            )
+        }
+    </div>
+</MediaCard>
+
+<style>
+    .badges {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+    }
+
+    .status-badge {
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        /* inlines script, calling onPageReady inside inline script is ReferenceError, */
+        color: var(--status-badge-fg);
+        font-weight: 500;
+    }
+
+    .score-badge {
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        color: white;
+        font-weight: 500;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+    }
+
+    .overlay-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: white;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .overlay-date {
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.8);
+        margin-top: 4px;
+    }
+
+    .overlay-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 8px;
+    }
+
+    .tag {
+        font-size: 0.65rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+    }
+
+    .tag-more {
+        opacity: 0.6;
+    }
+</style>

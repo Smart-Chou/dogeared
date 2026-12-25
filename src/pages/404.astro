@@ -1,0 +1,258 @@
+---
+/**
+ * 404 (Stitch v2)
+ *
+ * Selection (selection.md §4.16): **Not either/or**. 404_2 and 404_1 share same narrative (beacon lost +
+ * Two breakpoints for the same narrative (simulated terminal + route recommendation), not two narratives — so one implementation, forms split by breakpoint:
+ *  · ≥1025: 404_2 — large 404 number + coordinate bar + terminal diagnostic card + 3-column beacon cards + broken-link report
+ *  · ≤640: 404_1 — 404 becomes semi-transparent watermark behind title, terminal card narrows, beacon cards single-column
+ * Neither variant does "injectable commands": the command line in the terminal is only a visual hint; the static site loads no JS for it.
+ *
+ * Three mandatory recovery paths (card requirement): Home / Search entry / Latest 3 beacons.
+ * Search entry reuses the shell header's `<pagefind-modal-trigger>` (site-wide singleton; a second instance would
+ * break swup re-mount logic). In-page hint "⌘K / Ctrl K" points to it; no duplicate component mount.
+ *
+ * locale: Astro static site emits only one dist/404.html (via noEnAlternate), no
+ * /en/404.html or /[locale]/404; here we pick copy by currentLocale, build-time fallback is zh.
+ *
+ * Data: only getAllArticles + articleUrl to read "latest 3" as recovery beacons; no new data source.
+ */
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/404.css";
+import { site, popular as popularConfig } from "~/config";
+import popularData from "~/data/popular.json";
+import { t, getLocale } from "~/utils/i18n";
+import { getAllArticles, normalizeTag } from "~/utils/article-stats";
+import { filterByLang, articleUrl } from "~/utils/article-url";
+import { sortByPubDate } from "~/utils";
+
+const loc = getLocale(Astro.currentLocale || "zh");
+
+const allArticles = await getAllArticles();
+
+const recent = sortByPubDate(filterByLang(allArticles, "zh"))
+    .slice(0, 3)
+    .map((post, index) => ({
+        title: post.data.title,
+        url: articleUrl(post),
+        date: new Date(post.data.pubDate),
+        route: String(index + 1).padStart(2, "0"),
+        tag: post.data.tags && post.data.tags.length > 0 ? normalizeTag(post.data.tags[0]) : null,
+    }));
+
+interface PopularEntry {
+    slug: string;
+    pv: number;
+    lang?: string;
+}
+
+const popularRaw: PopularEntry[] = Array.isArray((popularData as { items?: PopularEntry[] }).items)
+    ? (popularData as { items: PopularEntry[] }).items
+    : [];
+const articleById = new Map(allArticles.map((post) => [post.id, post]));
+
+// "Recent Hot Waves": reuses popular.json (same data source as home), renders only articles still in the library.
+// Deleted/draft entries are skipped; same scope as home Popular (group by lang, take top 3).
+const popularPosts =
+    popularConfig.enable && popularRaw.length > 0
+        ? popularRaw
+              .filter((item) => item.lang !== "en")
+              .map((item) => articleById.get(item.slug))
+              .filter((post): post is NonNullable<typeof post> => Boolean(post))
+              .slice(0, 3)
+              .map((post, index) => ({
+                  title: post.data.title,
+                  url: articleUrl(post),
+                  date: new Date(post.data.pubDate),
+                  desc: post.data.description,
+                  route: String(index + 1).padStart(2, "0"),
+              }))
+        : [];
+
+const fmt = (date: Date) => date.toLocaleDateString("zh-CN", { month: "2-digit", day: "2-digit" });
+
+const paths = {
+    home: "/",
+    archives: "/archives/",
+    tags: "/tags/",
+    posts: "/blog/1/",
+};
+
+const siteHost = new URL(site.url).hostname;
+
+const issueUrl = "https://github.com/smart-chou/dogeared/issues/new";
+
+const terminalLines = [
+    "# 边缘节点诊断探针 · edge → origin",
+    `$ ping -c 2 ${siteHost}`,
+    "  HTTP/2 404 · 路由未命中 (ERR_ROUTE_VACANT)",
+    "  发送 2 个包，收到 0 个 · 100% 丢包",
+    "$ traceroute --to=this-path",
+    "  [01] edge        0.4 ms   正常",
+    "  [02] static ast  —        未命中",
+    "  [03] 404 空路由",
+    '$ grep -r "迷路" ./dist',
+    "  0 条结果 · 这条路从未被构建",
+];
+---
+
+<BaseLayout
+    locale={loc}
+    title={t(loc, "common.404.title")}
+    description={`${site.title} - ${t(loc, "common.404.message")}`}
+    image={Astro.site + site.coverImage}
+    imageAlt="404"
+    keywords="404"
+    publishedTime={new Date()}
+    modifiedTime={new Date()}
+    noindex={true}
+    noEnAlternate
+>
+    <div class="not-found">
+        <header class="nf-hero">
+            <p class="nf-kicker">
+                <span class="nf-kicker__dot" aria-hidden="true"></span>
+                HTTP 404 · 信号丢失
+            </p>
+
+            <p class="nf-code" aria-hidden="true">
+                <span class="nf-code__edge">4</span><span class="nf-code__mid">0</span><span
+                    class="nf-code__edge">4</span
+                >
+            </p>
+
+            <p class="nf-coords">
+                <span>边缘节点</span>
+                <span aria-hidden="true">·</span>
+                <span>静态路由未命中</span>
+                <span aria-hidden="true">·</span>
+                <span>TTL 0 已过期</span>
+            </p>
+
+            <h1 class="nf-title">{t(loc, "common.404.title")}</h1>
+            <p class="nf-lede">{t(loc, "common.404.heading")}</p>
+            <p class="nf-lede nf-lede--note">
+                也许是静态路由被重构过，或某篇沉淀已迁去冷数据仓库。迷航，往往也是偶遇未知的开始。
+            </p>
+
+            <div class="nf-actions">
+                <a class="nf-button nf-button--primary" href={paths.home}>{"返回首页"}</a>
+                <a class="nf-button nf-button--secondary" href={paths.archives}>{"浏览归档"}</a>
+            </div>
+
+            <p class="nf-hint">
+                <span class="nf-hint__search">
+                    站内检索在页头 · <kbd>⌘K</kbd> /
+                    <kbd>Ctrl K</kbd>
+                </span>
+                <span aria-hidden="true"> · </span>
+                <a href={paths.tags}>标签图谱</a>
+                <span aria-hidden="true"> · </span>
+                <a href={paths.posts}>全部文章</a>
+            </p>
+        </header>
+
+        <div class="nf-terminal">
+            <div class="nf-terminal__bar">
+                <span class="nf-terminal__dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </span>
+                <span class="nf-terminal__name">marx-kernel — lost-beacon (zsh)</span>
+                <span class="nf-terminal__status">探测中</span>
+            </div>
+            <pre
+                class="nf-terminal__body"><code>{terminalLines.join("\n")}</code><span class="nf-terminal__cursor" aria-hidden="true" /></pre>
+            <p class="nf-terminal__foot">> 等待指令 · 静态构建，以上为构建期快照</p>
+        </div>
+
+        {
+            recent.length > 0 && (
+                <section class="nf-beacons" aria-labelledby="nf-beacons-title">
+                    <div class="nf-beacons__head">
+                        <h2 id="nf-beacons-title" class="nf-beacons__title">
+                            <span class="nf-beacons__mark" aria-hidden="true" />
+                            迷途寻路 · 最近航标
+                        </h2>
+                        <span class="nf-beacons__meta">{recent.length} 个航标</span>
+                    </div>
+                    <ul class="nf-beacons__list">
+                        {recent.map((post) => (
+                            <li class="nf-beacons__item">
+                                <a class="nf-beacons__link" href={post.url}>
+                                    <span class="nf-beacons__route" aria-hidden="true">
+                                        ROUTE {post.route}
+                                    </span>
+                                    <span class="nf-beacons__row">
+                                        <time
+                                            class="nf-beacons__date"
+                                            datetime={post.date.toISOString()}
+                                        >
+                                            {fmt(post.date)}
+                                        </time>
+                                        {post.tag && (
+                                            <span class="nf-beacons__tag">#{post.tag}</span>
+                                        )}
+                                    </span>
+                                    <span class="nf-beacons__name">{post.title}</span>
+                                    <span class="nf-beacons__cta" aria-hidden="true">
+                                        立即跃迁 →
+                                    </span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )
+        }
+
+        {
+            popularPosts.length > 0 && (
+                <section class="nf-popular" aria-labelledby="nf-popular-title">
+                    <div class="nf-beacons__head">
+                        <h2 id="nf-popular-title" class="nf-beacons__title">
+                            <span class="nf-beacons__mark" aria-hidden="true" />
+                            近期热门电波
+                        </h2>
+                        <span class="nf-beacons__meta">
+                            <a class="nf-popular__all" href={paths.posts}>
+                                全部文章 →
+                            </a>
+                        </span>
+                    </div>
+                    <ul class="nf-popular__list">
+                        {popularPosts.map((post) => (
+                            <li class="nf-popular__item">
+                                <a class="nf-popular__link" href={post.url}>
+                                    <span class="nf-popular__rank" aria-hidden="true">
+                                        {post.route}
+                                    </span>
+                                    <span class="nf-popular__body">
+                                        <span class="nf-popular__name">{post.title}</span>
+                                        <span class="nf-popular__desc">{post.desc}</span>
+                                        <time
+                                            class="nf-popular__date"
+                                            datetime={post.date.toISOString()}
+                                        >
+                                            {fmt(post.date)}
+                                        </time>
+                                    </span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )
+        }
+
+        <aside class="nf-report">
+            <div class="nf-report__body">
+                <p class="nf-report__label">断链遥测上报</p>
+                <p class="nf-report__text">
+                    如果确认这是站内死链，去 GitHub 提一个 Issue，下一个批次会修掉。
+                </p>
+            </div>
+            <a class="nf-report__link" href={issueUrl} rel="noopener">{"上报断链 ↗"}</a>
+        </aside>
+    </div>
+</BaseLayout>

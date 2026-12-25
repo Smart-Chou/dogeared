@@ -1,0 +1,35 @@
+---
+/**
+ * CultureRail — display layer  horizontal swipe rail for cultural life
+ *
+ * Desktop = "Update Rail" (a horizontal track, scrollable if overflow); ≤768 = one of four snap sections
+ * (`scroll-snap-type: x mandatory`, each card `scroll-snap-align: start`).
+ * Both forms share the same DOM, pure CSS breakpoint switching — 0 JS (R4: list page adds no script).
+ *
+ * Contract: consumes `CultureMedia[]` + section title; empty array **does not render at all** (page responsible for not mounting empty rail).
+ * Title accessibility: `SectionHead`'s h2 is anchor for `<section aria-labelledby>`.
+ * Styles in `src/styles/pages/culture.css` (`.culture-rail*`); this component carries no <style>.
+ */
+import SectionHead from "~/components/UI/atom/SectionHead.astro";
+import CultureItemCard from "~/components/Culture/CultureItemCard.astro";
+import type { CultureMedia } from "~/components/Culture/CultureItemCard.astro";
+
+interface Props {
+    /** Section id (anime / bookshelf / cinema / music); on DOM `data-culture-rail`. */
+    id: string;
+    title: string;
+    /** Right-side scope note ("Bangumi Collection · Sorted by My Rating"). */
+    meta?: string;
+    items: CultureMedia[];
+}
+
+const { id, title, meta, items } = Astro.props;
+const headingId = `culture-rail-${id}-title`;
+---
+
+<section class="culture-rail" aria-labelledby={headingId} data-culture-rail={id}>
+    <SectionHead id={headingId} title={title} meta={meta} />
+    <ul class="culture-rail__track" data-culture-rail-track={id}>
+        {items.map((item) => <CultureItemCard item={item} />)}
+    </ul>
+</section>

@@ -1,0 +1,165 @@
+{
+    "slug": "sectionhead",
+    "name": "SectionHead",
+    "cn": "Group title row",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.14",
+    "source": "src/components/UI/atom/SectionHead.astro",
+    "purpose": "In-page group title row: `title` + right `meta` description + right `action` link, bottom border separates from body.",
+    "notFor": [
+        "First-screen large heading → `PageHero`.",
+        "Card inner subheading (no bottom border needed) → card's own title field.",
+        "Need collapse/expand behavior → organism (requires JS)."
+    ],
+    "props": [
+        {
+            "name": "title",
+            "type": "string",
+            "default": "—",
+            "values": "**Required**",
+            "notes": "Title text."
+        },
+        {
+            "name": "id",
+            "type": "string",
+            "default": "—",
+            "values": "**Required**",
+            "notes": "h2/h3 id; page `<section aria-labelledby>` depends on it, missing = red."
+        },
+        {
+            "name": "meta",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Right description (e.g., \"fixed order\"), plain text, not a Tag; omit if empty."
+        },
+        {
+            "name": "level",
+            "type": "number",
+            "default": "`2`",
+            "values": "`2` / `3`",
+            "notes": "Heading level; `3` only for pages that already have an h2, must not skip levels."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "action",
+            "required": "No",
+            "notes": "Right action slot (page passes `Link` or `Button`); if omitted, only meta shown."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Heading `--color-fg-heading` + `--text-2xl` + `--tracking-tight`; meta `--color-fg-muted` + `--text-sm`; bottom border 1px `--color-border-subtle`; `padding-block-end` `--space-3`",
+            "aria": "`id` lands on the heading element; the page points to it with `aria-labelledby`"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Keyboard focus (only elements inside the `action` slot)",
+            "visual": "G4 focus ring (built into Link / Button)",
+            "aria": "None (native)"
+        }
+    ],
+    "a11y": {
+        "semantics": "Real heading element (`h2` / `h3`, rendered per `level`), not `<div>` faking a heading; `id` **required**, otherwise page `aria-labelledby` falls empty.",
+        "keyboard": "Self non-focusable; `action` inner Link/Button enter tab order.",
+        "aria": "No `role`; `meta` is `<p>`, not in heading outline; `action` area does not repeat `title` copy.",
+        "contrast": [
+            {
+                "pair": "Title `fg-heading` / `bg-canvas`",
+                "light": "16.29",
+                "dark": "15.89",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "meta `fg-muted` / `bg-canvas`",
+                "light": "4.64",
+                "dark": "5.14",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Action link `fg-link` / `bg-canvas`",
+                "light": "5.76",
+                "dark": "5.15",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Bottom border `border-subtle` / `bg-canvas`",
+                "light": "1.20",
+                "dark": "1.37",
+                "threshold": "≥ 1.0 (divider, non-text does not carry 3:1)"
+            }
+        ],
+        "focusRing": "N/A (no self interaction); `action` inner controls bring own G4 focus ring.",
+        "target": "Not applicable.",
+        "reducedMotion": "No animation, no transition.",
+        "notes": [
+            "`id` required is this component's only \"hard\" constraint: page `<section aria-labelledby>` relies entirely on it.",
+            "≤768 only layout change (wrap two lines), no font-size reduction — smaller heading erases h2 vs body level contrast."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-fg-heading",
+            "--color-fg-muted",
+            "--color-fg-link",
+            "--color-border-subtle"
+        ],
+        "metric": [
+            "--space-2",
+            "--space-3",
+            "--text-2xl",
+            "--text-sm",
+            "--text-xs",
+            "--font-sans",
+            "--font-serif",
+            "--font-weight-regular",
+            "--tracking-tight",
+            "--leading-tight"
+        ],
+        "none": "Shadow: none."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.14)",
+        "columns": ["Item", "≥768", "≤768"],
+        "rows": [
+            [
+                "Layout",
+                "One line, `space-between` + `align-items: baseline`",
+                "Wrap two lines (`column`), `gap` `--space-2`"
+            ],
+            [
+                "Title",
+                "`--text-2xl` + `--leading-tight`",
+                "Same as left (do not reduce font size; only change layout)"
+            ],
+            [
+                "meta / action",
+                "Same sidebar stacked, `gap` `--space-2`",
+                "Second row under heading"
+            ],
+            [
+                "Bottom edge",
+                "1px `--color-border-subtle` + `padding-block-end` `--space-3`",
+                "Same as left"
+            ]
+        ]
+    },
+    "forbidden": [
+        "`id` empty or duplicate values (page `aria-labelledby` will resolve to nothing; two `id` on the same page will collide).",
+        "Use `level=3` to skip h2 (heading hierarchy must not skip levels).",
+        "Turn `meta` into a Tag pill or colored count (the count is text, not a status color).",
+        "The component wraps `<section>` / `<header>` itself (container and spacing are the page's responsibility).",
+        "Decorations beyond divider (shadow, background block, large icon)."
+    ],
+    "related": ["pagehero", "link", "divider"]
+}

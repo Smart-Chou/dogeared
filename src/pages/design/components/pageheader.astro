@@ -1,0 +1,48 @@
+---
+/**
+ * /design/components/pageheader/ — PageHeader doc page
+ * Data: src/pages/design/_docs/data/components/pageheader.json
+ *
+ * Three demos: minimal usage, with buildTime, showIcon + icon slot.
+ *
+ * Doc page only imports semantic layer tokens.css, not legacy alias layer variables.css: title / subtitle /
+ * The color-title / color-text / color-muted used for build time resolve to empty here; all three
+ * Inherits body color. Production pages resolve them; exact values in data file contrast table.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import PageHeader from "~/components/UI/PageHeader.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+
+const doc = byComponentSlug("pageheader");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Minimal usage: title (rendered as h1) + subtitle; buildTime optional"
+    >
+        <PageHeader title="Archive" subtitle="All articles collapsed by year, 3 total." />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="With buildTime: legacy key color-muted not parsed on doc page → inherits body color 9.39:1; production page computes via token 6.17:1"
+    >
+        <PageHeader
+            title="Douban"
+            subtitle="Books read, movies watched, records listened to."
+            buildTime="Built on 2026-11-04"
+        />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="showIcon + icon slot: icon box is solid bg --color-accent-solid, icon from --color-fg-on-accent, visible in both themes (6.75:1 / 5.15:1)"
+    >
+        <PageHeader title="Friend Links" subtitle="For link exchange, please email." showIcon>
+            <Icon slot="icon" name="tabler:users" size="lg" aria-hidden="true" />
+        </PageHeader>
+    </DemoFrame>
+</ComponentDoc>

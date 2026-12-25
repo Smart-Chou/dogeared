@@ -1,0 +1,60 @@
+---
+import { site } from "~/config";
+import { getLocale, t } from "~/utils/i18n";
+
+interface Props {
+    subtitle: string;
+    totalArticles: number;
+    tagsCount: number;
+    /** Total word count for current language; appears only in mobile three-panel layout (desktop still two metrics) */
+    totalWords?: number;
+}
+
+const { subtitle, totalArticles, tagsCount, totalWords = 0 } = Astro.props;
+const loc = getLocale(Astro.currentLocale || "zh");
+
+/** Compact numbers matching footer stats (134.4k / 1.2m) */
+const formatCompact = (value: number): string => {
+    // 999950~999999 shown in k rounds to "1000.0k", falls back to m branch early
+    if (value >= 999_950) return `${(value / 1_000_000).toFixed(1)}m`;
+    if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
+    return String(value);
+};
+
+// Title in "X's Y" structure splits into emphasized word + 's + rest (e.g., Example's Blog → Example / Blog)
+// Title without that structure (e.g., "Dogeared") shows whole as emphasized word, no extra "'s"
+const hasPossessive = site.title.includes("'s ");
+const [titleAccent, titleRest] = hasPossessive ? site.title.split("'s ") : [site.title, null];
+---
+
+<header class="hero-masthead animate-in">
+    <h1 class="hero-title">
+        {
+            titleRest ? (
+                <>
+                    <span class="hero-title-accent">{titleAccent}</span>&#8202;'s {titleRest}
+                </>
+            ) : (
+                <span class="hero-title-accent">{titleAccent}</span>
+            )
+        }
+    </h1>
+    <p class="hero-subtitle">{subtitle}</p>
+    <div class="hero-divider">
+        <span class="hero-divider-dot"></span>
+    </div>
+    <div class="hero-stats">
+        <div class="hero-stat">
+            <span class="hero-stat-value">{totalArticles}</span>
+            {t(loc, "home.articlesLabel")}
+        </div>
+        <div class="hero-stat">
+            <span class="hero-stat-value">{tagsCount}+</span>
+            {t(loc, "home.tagsLabel")}
+        </div>
+        <div class="hero-stat hero-stat--words">
+            <span class="hero-stat-value">{formatCompact(totalWords)}</span>
+            {t(loc, "home.wordsLabel")}
+        </div>
+    </div>
+</header>

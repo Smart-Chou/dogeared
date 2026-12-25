@@ -1,0 +1,141 @@
+{
+    "slug": "skeleton",
+    "name": "Skeleton",
+    "cn": "Skeleton",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.12",
+    "source": "src/components/UI/atom/Skeleton.astro",
+    "purpose": "Reserve layout position before content arrives to prevent post-load jump (CLS); it is the shape of \"content not yet here\", not decoration.",
+    "notFor": [
+        "Load local data < 200ms → render directly (skeleton flash worse than no show).",
+        "Need retry/failure state → Skeleton + copy.",
+        "Content shape unknown → use `block` tier, don't fabricate fake cards."
+    ],
+    "props": [
+        {
+            "name": "variant",
+            "type": "enum",
+            "default": "`text`",
+            "values": "`text` / `block` / `circle`",
+            "notes": "See Appendix A size table."
+        },
+        {
+            "name": "lines",
+            "type": "number",
+            "default": "`1`",
+            "values": "1–6 (only `text`, out-of-range auto-clamped)",
+            "notes": "Text line count; last line width 60% (percentage valid)."
+        },
+        {
+            "name": "ratio",
+            "type": "string",
+            "default": "—",
+            "values": "`16/9` / `4/3` / `1/1` / `3/4` (`block` only)",
+            "notes": "Image placeholder aspect ratio; if omitted height determined by parent (component written as `aspect-ratio`, non-ratio values ignored)."
+        },
+        {
+            "name": "size",
+            "type": "enum",
+            "default": "`md`",
+            "values": "`xs` / `sm` / `md` / `lg` / `xl` (`circle` only)",
+            "notes": "Same scale as Avatar."
+        },
+        {
+            "name": "loadingLabel",
+            "type": "string",
+            "default": "—",
+            "values": "Required",
+            "notes": "Screen-reader \"loading\" announcement (i18n injected by page); visually no text."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slot: skeleton cannot contain real content."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Bottom `--color-bg-muted`; shimmer effect uses `--color-overlay-hover` (overlay, does not change base color); `animation: skeleton-shimmer` uses `--duration-slower` + `--ease-linear` + `infinite` (one of the unique exemptions for N6)",
+            "aria": "Outer `role=\"status\"` + `aria-busy=\"true\"` + `aria-live=\"polite\"`; shape `aria-hidden=\"true\"`"
+        }
+    ],
+    "a11y": {
+        "semantics": "Outer `<div role=\"status\" aria-busy=\"true\" aria-live=\"polite\">`; inner shape `aria-hidden=\"true\"`. Screen reader hears `loadingLabel` once, not spammed by 6 gray blocks.",
+        "keyboard": "Not participating (non-focusable).",
+        "aria": "`role=\"status\"` + `aria-live=\"polite\"` (content arrives, parent swaps whole block); don't use `aria-label` to replace `loadingLabel` visible copy duty.",
+        "contrast": [
+            {
+                "pair": "Shimmer overlay `overlay-hover` / `bg-muted`",
+                "light": "1.08",
+                "dark": "1.16",
+                "threshold": "Decorative, does not carry 3:1"
+            },
+            {
+                "pair": "Skeleton base `bg-muted` / Canvas",
+                "light": "1.05",
+                "dark": "1.21",
+                "threshold": "Skeleton is not a control, no threshold set (INFO)"
+            }
+        ],
+        "focusRing": "Not applicable.",
+        "target": "Not applicable.",
+        "reducedMotion": "`animation: none` (static color block); Do not use '0 duration + infinite' to cover up (some browsers still redraw).",
+        "notes": [
+            "After content arrives, it must be unloaded: Skeleton is not part of the 'loaded' state (parent responsible for replacement, component does not have a timer).",
+            "Below `prefers-reduced-motion: reduce` is a static block, not setting duration to 0 and still looping."
+        ]
+    },
+    "tokens": {
+        "color": ["--color-bg-muted", "--color-overlay-hover"],
+        "metric": [
+            "--space-2",
+            "--space-3",
+            "--space-6",
+            "--space-8",
+            "--space-10",
+            "--space-12",
+            "--space-16",
+            "--radius-sm",
+            "--radius-lg",
+            "--radius-pill",
+            "--duration-slower",
+            "--ease-linear",
+            "--font-sans"
+        ],
+        "none": "Shadow / border: none (it's not a surface, no elevation)."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.12)",
+        "columns": ["variant", "Height", "Width", "Radius"],
+        "rows": [
+            ["`text` (per line)", "`--space-3`", "100% (last line 60%)", "`--radius-sm`"],
+            ["`block`", "Determined by `ratio` or the parent container", "100%", "`--radius-lg`"],
+            [
+                "`circle`",
+                "`--space-6` / `--space-8` / `--space-10` / `--space-12` / `--space-16` (same as Avatar)",
+                "Same height",
+                "`--radius-pill`"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Using Skeleton for decorative shimmer (§1.3 / N6).",
+        "Making the Skeleton look like a real card (that's an organism concern and invites implementations to copy the card structure).",
+        "Leaving the Skeleton placeholder in place after content arrives.",
+        "Add shadow/border to Skeleton.",
+        "Using `infinite` animation for anything other than the Skeleton (N6: the only exemption is Skeleton / spinner).",
+        "`text` line count > 6 (longer should use `block`)."
+    ],
+    "related": ["avatar", "card"]
+}

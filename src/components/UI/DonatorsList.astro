@@ -1,0 +1,168 @@
+---
+/**
+ * DonatorsList — Donors list
+ *
+ * Only render the `Donator[]` normalized by the adapter (name required, amount validated, date normalized).
+ * Design trade-offs (vs. old version):
+ * - Date no longer "show only on hover": info visible only on hover is non-existent for touch/keyboard users.
+ * - Render the closed-set user-circle icon when no avatar (not initials): initials at 1 char cause axe contrast check to downgrade to incomplete, and names like "Zhang San" taking two chars duplicate the name.
+ *  axe's contrast check to downgrade to incomplete, and names like "Zhang San" taking two chars would duplicate the name.
+ * - Amount 0 means "received, not booked"; do not render ¥0.00 in that case.
+ */
+import type { Donator } from "~/data/adapters/donate";
+import Icon from "~/components/UI/atom/Icon.astro";
+import type { Locale } from "~/utils/i18n";
+
+interface Props {
+    donators: Donator[];
+    /** Currency symbol (provided by adapter, default ¥). */
+    currency?: string;
+    locale?: Locale;
+}
+
+const { donators, currency = "¥", locale = "zh" } = Astro.props;
+const isEn = locale === "en";
+
+const formatAmount = (amount: number) =>
+    Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+
+const formatDate = (date: string) => {
+    if (!date) return "";
+    const parsed = new Date(`${date}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return date;
+    return new Intl.DateTimeFormat(isEn ? "en-US" : "zh-CN", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    }).format(parsed);
+};
+---
+
+<ul class="donators" role="list">
+    {
+        donators.map((donator) => (
+            <li class="donator">
+                <span class="donator__avatar" aria-hidden="true">
+                    {donator.avatar ? (
+                        <img
+                            src={donator.avatar}
+                            alt=""
+                            width="44"
+                            height="44"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                    ) : (
+                        <Icon name="tabler:user-circle" size="sm" />
+                    )}
+                </span>
+                <div class="donator__body">
+                    <div class="donator__top">
+                        <span class="donator__name">{donator.name}</span>
+                        {donator.amount > 0 && (
+                            <span class="donator__amount">
+                                {currency}
+                                {formatAmount(donator.amount)}
+                            </span>
+                        )}
+                    </div>
+                    {donator.message && <p class="donator__message">{donator.message}</p>}
+                    {donator.date && (
+                        <time class="donator__date" datetime={donator.date}>
+                            {formatDate(donator.date)}
+                        </time>
+                    )}
+                </div>
+            </li>
+        ))
+    }
+</ul>
+
+<style>
+    .donators {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+        gap: var(--space-4);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .donator {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-3);
+        box-sizing: border-box;
+        padding: var(--space-4);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        background-color: var(--color-bg-surface);
+    }
+
+    .donator__avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        inline-size: var(--space-11);
+        block-size: var(--space-11);
+        border-radius: var(--radius-pill);
+        overflow: hidden;
+        background-color: var(--color-accent-subtle);
+        /* Placeholder icon on accent-subtle: --color-fg-link is only 3.52 in dark mode → use default foreground color */
+        color: var(--color-fg-default);
+    }
+
+    .donator__avatar img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+    }
+
+    .donator__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-inline-size: 0;
+        flex: 1;
+    }
+
+    .donator__top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-2);
+    }
+
+    .donator__name {
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-fg-heading);
+        overflow-wrap: anywhere;
+    }
+
+    .donator__amount {
+        flex: none;
+        font-family: var(--font-mono);
+        font-size: var(--text-sm);
+        font-weight: var(--font-weight-medium);
+        color: var(--color-fg-link);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .donator__message {
+        margin: 0;
+        font-size: var(--text-sm);
+        line-height: var(--leading-snug);
+        color: var(--color-fg-default);
+        overflow-wrap: anywhere;
+    }
+
+    .donator__date {
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        color: var(--color-fg-muted);
+        letter-spacing: var(--tracking-wide);
+    }
+</style>

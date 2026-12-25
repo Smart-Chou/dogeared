@@ -1,0 +1,111 @@
+---
+/**
+ * Album location filter (Gallery layer; tightened)
+ *
+ * Button group + event delegation: clicking a location hides `data-tags` in `.album-card` that does not contain it.
+ * Tag strings are calculated by the page using `albumPlaceLabel()`, sharing the same source as card `data-tags` to prevent drift.
+ * Filter group has its own `filterLabel` and no longer reuses the 'All' button text — otherwise screen readers
+ * would announce the group name and button name as one sentence, sounding repetitive.
+ *
+ * Two fixes for 该阶段 (both based on testing, not aesthetic preference):
+ * - Selected state was originally `var(--color-accent)` + `white`; axe flagged `color-contrast`
+ * serious in dark theme; changed to `--color-accent-solid` + `--color-fg-on-accent` paired with design tokens.
+ * - Added `type="button"` and `aria-pressed` to buttons: previously only the class was present, making it invisible to screen readers.
+ */
+interface Props {
+    tags: string[];
+    allLabel: string;
+    filterLabel: string;
+}
+
+const { tags, allLabel, filterLabel } = Astro.props;
+---
+
+<div class="gallery-filter" role="group" aria-label={filterLabel}>
+    <button type="button" class="filter-tag active" data-tag="all" aria-pressed="true">
+        {allLabel}
+    </button>
+    {
+        tags.map((tag) => (
+            <button type="button" class="filter-tag" data-tag={tag} aria-pressed="false">
+                {tag}
+            </button>
+        ))
+    }
+</div>
+
+<script is:inline>
+    // Inline scripts are re-executed by swup along with <main>; using direct querySelectorAll to bind elements
+    // would attach duplicate listeners to the same buttons. Switched to "bind once + event delegation" to ensure
+    // The same applies to the new DOM.
+    if (!window.__galleryFilterBound) {
+        window.__galleryFilterBound = true;
+        document.addEventListener("click", function (event) {
+            var btn = event.target && event.target.closest && event.target.closest(".filter-tag");
+            if (!btn) return;
+            var tag = btn.getAttribute("data-tag");
+            document.querySelectorAll(".filter-tag").forEach(function (b) {
+                b.classList.remove("active");
+                b.setAttribute("aria-pressed", "false");
+            });
+            btn.classList.add("active");
+            btn.setAttribute("aria-pressed", "true");
+            document.querySelectorAll(".album-card").forEach(function (card) {
+                var tags = (card.getAttribute("data-tags") || "").split(",");
+                var show = tag === "all" || tags.indexOf(tag) !== -1;
+                card.style.display = show ? "" : "none";
+            });
+        });
+    }
+</script>
+
+<style>
+    /* Filter bar : buttons must wrap on 375px instead of expanding page width.
+       min-inline-size:0 overrides flex item default min-width:auto; single long location names
+       use overflow-wrap:anywhere as fallback to prevent horizontal overflow. */
+    .gallery-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        justify-content: center;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+    }
+
+    .filter-tag {
+        flex: 0 1 auto;
+        max-inline-size: 100%;
+        overflow-wrap: anywhere;
+        padding: var(--space-1) var(--space-3);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-pill);
+        background-color: var(--color-bg-surface);
+        color: var(--color-fg-default);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-wide);
+        cursor: pointer;
+        transition:
+            background-color var(--duration-base) var(--ease-standard),
+            color var(--duration-base) var(--ease-standard),
+            border-color var(--duration-base) var(--ease-standard);
+    }
+
+    @media (hover: hover) {
+        .filter-tag:hover {
+            border-color: var(--color-accent-solid);
+        }
+    }
+
+    /* Selected state = semantic color pair (background + text), not a coincidental "white text on accent" combo */
+    .filter-tag.active {
+        background-color: var(--color-accent-solid);
+        border-color: var(--color-accent-solid);
+        color: var(--color-fg-on-accent);
+    }
+
+    .filter-tag:focus-visible {
+        outline: 2px solid var(--color-accent-solid);
+        outline-offset: 2px;
+    }
+</style>

@@ -1,0 +1,147 @@
+{
+    "slug": "heatmap",
+    "kind": "ui",
+    "name": "Heatmap",
+    "cn": "Heatmap",
+    "layer": "ui",
+    "spec": "src/components/UI/Heatmap.astro (per implementation)",
+    "source": "src/components/UI/Heatmap.astro",
+    "styleSource": "src/styles/heatmap.css",
+    "purpose": "Writing heatmap at the top of the archive page: colors the past year (half year on mobile) into 5 intensity bands by \"words per day\", letting readers see at a glance when the author was writing. The component only outputs a container + data payload; rendering happens in page-level script.",
+    "notFor": [
+        "Scenarios needing exact readings (\"how many words on Mar 12\"): cells only show tooltip on hover; keyboard and screen readers cannot access the numbers.",
+        "Arbitrary time-series charts (page views, build duration) → use a real chart component; the heatmap's semantics are \"calendar × intensity\".",
+        "Dashboards with large data needing drill-down: this is static rendering, no zoom, filter, or export.",
+        "Two heatmaps on the same page: container id hard-coded `heatmap-container`, page script only fills the first one.",
+        "Critical info in dark theme: the five bands are hard-coded green steps, do not change with theme (see \"Accessibility\")."
+    ],
+    "props": [
+        {
+            "name": "postsData",
+            "type": "`PostData[]`",
+            "default": "— (required)",
+            "values": "`{ date: string; title: string; wordCount: number }[]`",
+            "notes": "Entire dataset serialized into `data-posts` attribute passed to page-level script; the component itself does not read it for any decision. `date` only recognizes `YYYY-MM-DD` (script uses `toISOString().split(\"T\")[0]` for alignment)."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Content is script-generated; no place for slots."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "Filled by `registerHeatmap()` after page load",
+            "visual": "Month rows + weekday columns + 53 columns (~27 on mobile) grid of cells + \"Less/More\" legend; empty cells `color-empty`, cells with posts fall into bands 1–4 by word count",
+            "aria": "No `role`, no `aria-label`, no `table` semantics — the whole block is a string of empty `<div>` to screen readers"
+        },
+        {
+            "state": "hover",
+            "trigger": "`mouseenter` cells with data",
+            "visual": "Cell adds 1px outline (`heatmap-hover-outline`) and pops a tooltip above mouse position: date / word count / title",
+            "aria": "Tooltip is a `<div>` temporarily inserted into `document.body`, with no live region or `aria-describedby`"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "—",
+            "visual": "Not applicable: cells are `<div>`, not focusable, keyboard users get no data from any cell",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "`postsData` is empty array or page has no script registered",
+            "visual": "Container reserves `min-height` placeholder (Desktop 144px / ≤768px 130px) with no content—prevents collapse and layout shift.",
+            "aria": "—"
+        },
+        {
+            "state": "selected",
+            "trigger": "—",
+            "visual": "N/A: grid has no select/click behavior, click does not navigate",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "Render-time is a `<div id=\"heatmap-container\" data-posts=\"…\">`; data is passed across layers via the `data-posts` property. Semantically neither a table nor a chart—scripts generate generic `<div>` and `<span>`.",
+        "keyboard": "Completely inaccessible: cells lack `tabindex` and equivalent focusable entry points. Keyboard users only know \"there is a heatmap here\" but cannot read any daily data.",
+        "aria": "No ARIA. To make data readable, each cell needs `role=\"img\"` + `aria-label=\"2026-03-12 · 1200 字 · 标题\"`, or the whole component should use `<table>` semantics (a 53×7 semantic table). This is the component's largest a11y debt.",
+        "contrast": [
+            {
+                "pair": "Space `#d6d8db` / Canvas",
+                "light": "1.36",
+                "dark": "13.01",
+                "threshold": "≥ 3 (Graphic object boundary)"
+            },
+            {
+                "pair": "Level 1 `#9ad99b` / Canvas",
+                "light": "1.57",
+                "dark": "11.30",
+                "threshold": "≥ 3 (Intensity discernible)"
+            },
+            {
+                "pair": "Level 2 `#68be67` / Canvas",
+                "light": "2.19",
+                "dark": "8.09",
+                "threshold": "≥ 3 (Intensity discernible)"
+            },
+            {
+                "pair": "Level 3 `#3f7f46` / Canvas",
+                "light": "4.62",
+                "dark": "3.84",
+                "threshold": "≥ 3 (Intensity discernible)"
+            },
+            {
+                "pair": "Level 4 `#2f6336` / Canvas",
+                "light": "6.76",
+                "dark": "2.62",
+                "threshold": "≥ 3 (Intensity discernible)"
+            }
+        ],
+        "focusRing": "N/A (no focusable elements).",
+        "target": "Cells are 11×11 (9×9 for ≤768px)—far below the 24×24 minimum pointer target. Since it is not an interactive control (no action on click), it is exempt from WCAG 2.2 2.5.8; however, hover tooltips rely on precise pointers, making data inaccessible on touch devices.",
+        "reducedMotion": "N/A: No transition animations (hover only modifies outline).",
+        "notes": [
+            "Measured metric: All five color levels use hard-coded hex values in `heatmap.css`, calculated against the canvas background using the WCAG formula (2 decimal places). Since they do not adapt to the theme, dark mode results in \"the same green shades pressed against a dark background.\"",
+            "**Shared hard-coded green scale for light and dark themes**: `heatmap-empty` / `level-1..4` are custom properties on `:root` with no `html[data-theme=\"dark\"]` override. In light mode, levels 1–2 only reach 1.36 / 1.57 / 2.19 (below 3:1, making intensity differences nearly invisible). In dark mode, levels 3–4 drop to 3.84 / 2.62—half of the green scale falls into the indiscernible range across the two themes.",
+            "**CLS issues addressed in comments**: Previously used `content-visibility: auto` + `contain-intrinsic-size` for height, but the actual height was 0 once the element entered the render branch, causing two layout shifts (0.097 + 0.070). Now uses explicit `min-height: 144px` placeholder (130px for ≤768px). When modifying `heatmap-cell-size`, these two height values must be updated synchronously.",
+            "Tooltip background uses `color-title` and text color uses `color-bg`—neither key exists in tokens.json, making the tooltip effectively transparent (inheriting text color). It is nearly unreadable on a light canvas.",
+            "The documentation page only renders the container and data payload: drawing occurs at the page level (`registerHeatmap()` listens to `astro:page-load`), not within the component. The demo area is therefore an empty container + a handwritten static profile."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": [],
+        "none": "Colors: 0 site tokens. The heatmap includes 6 component-level custom properties (`heatmap-empty` / `level-1..4` / `hover-outline`) with hard-coded hex values; the referenced `color-text`, `color-title`, and `color-bg` keys do not exist in tokens.json. Metrics: 0 tokens—`heatmap-cell-size` / `heatmap-gap` / `heatmap-radius` are also component custom properties (11px / 2px / 3px)."
+    },
+    "sizes": {
+        "title": "Size (heatmap.css declared value)",
+        "columns": ["Part", "size", "Description", "Source"],
+        "rows": [
+            ["Cell", "11px × 11px", "Reduced to 9px for ≤768px", "`heatmap-cell-size`"],
+            ["Cell spacing", "2px", "Equal row and column values", "`heatmap-gap`"],
+            ["Cell radius", "3px", "Legacy, differs from `radius-sm` (6px)", "`heatmap-radius`"],
+            [
+                "Container height",
+                "min-height 144px",
+                "Reduced to 130px for ≤768px (to prevent CLS)",
+                "`.heatmap-container`"
+            ],
+            [
+                "tooltip",
+                "0.5rem / 0.75rem padding + 6px radius",
+                "Follows mouse, fixed position",
+                "`.heatmap-tooltip`"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Treat the heatmap as the sole evidence of writing volume: it is invisible to keyboard and screen readers, so a text version must be included in the main body.",
+        "Placing two on the same page: the container ID is hard-coded, so the script will only populate the first one.",
+        "Using `content-visibility: auto` to support height (causes height to collapse then jump; see CLS records in comments).",
+        "Modifying `heatmap-cell-size` without syncing `min-height`: the container will collapse again.",
+        "Injecting tooltip content into `innerHTML` without escaping: `<` in article titles will be parsed as tags."
+    ],
+    "related": ["archive"]
+}

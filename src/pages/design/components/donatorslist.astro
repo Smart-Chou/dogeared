@@ -1,0 +1,52 @@
+---
+/**
+ * /design/components/donatorslist/ — DonatorsList doc page
+ * Data: src/pages/design/_docs/data/components/donatorslist.json
+ *
+ * Data fed in adapter-normalized shape (`src/data/adapters/donate.ts`'s `Donator`):
+ * Date is `YYYY-MM-DD`, amount is number, message and avatar optional.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import DonatorsList from "~/components/UI/DonatorsList.astro";
+
+const doc = byComponentSlug("donatorslist");
+
+const DONATORS = [
+    {
+        name: "An anonymous reader",
+        amount: 50,
+        date: "2026-10-31",
+        message: "likes the timeline on the archive page, keep writing.",
+    },
+    { name: "K", amount: 0, date: "2026-10-20" },
+    {
+        name: "Long-name reader from the other side of the ocean",
+        amount: 128.5,
+        date: "2026-09-14",
+        message:
+            "Very long message to prove the card does not blow up the grid: the text keeps wrapping inside its own column.",
+    },
+];
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Three data items: amount not rendered when 0; message and date rendered only if present"
+    >
+        <DonatorsList donators={DONATORS} />
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="English date: locale=en uses en-US Intl format">
+        <DonatorsList donators={DONATORS.slice(0, 2)} locale="en" currency="$" />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Empty list: render empty ul (0 height), empty state copy handled by page"
+    >
+        <DonatorsList donators={[]} />
+    </DemoFrame>
+</ComponentDoc>

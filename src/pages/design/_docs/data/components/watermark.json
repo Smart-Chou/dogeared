@@ -1,0 +1,116 @@
+{
+    "slug": "watermark",
+    "kind": "ui",
+    "name": "Watermark",
+    "cn": "Watermark",
+    "layer": "ui",
+    "spec": "src/components/UI/Watermark.astro (per implementation)",
+    "source": "src/components/UI/Watermark.astro",
+    "purpose": "Site-wide light watermark layer: draw a configured text string via canvas into a tileable bitmap, tiled as a full-page `position: fixed` overlay. Purpose is content attribution and screenshot traceability, not decoration.",
+    "notFor": [
+        "Information that must be read by screen readers: watermark is drawn on canvas, no text nodes in DOM, completely invisible to screen readers.",
+        "Clickable watermark (click to return to source) → this layer is `pointer-events: none`; any interaction belongs on page elements.",
+        "Per-page differentiated watermarks (e.g., different attribution per article) → config is a single site-wide value; component has no props.",
+        "Watermarks needed for print or export → fixed-position layer has no dedicated branch in print styles; don't expect it in PDF.",
+        "Treat watermark as anti-theft: it only raises copy cost; `globalAlpha` 0.06 opacity bitmap is easily cropped out."
+    ],
+    "props": [
+        {
+            "name": "(no props)",
+            "type": "—",
+            "default": "—",
+            "values": "—",
+            "notes": "All seven parameters come from `src/config/feature.ts`'s `watermark`: `enable` / `content` / `fontSize` / `opacity` / `rotate` / `color` / `gapX` / `gapY`. Component returns `null` when `enable` is false or `content` is empty—this repo is currently at that tier (`enable: false`)."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Watermark text comes only from config. Component renders no visible HTML; only outputs a site-wide `hidden` config `<span>` for script consumption."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "`watermark.enable` is true and `content` non-empty",
+            "visual": "Script appends `#watermark-overlay` after page load: `position: fixed`, `inset: 0`, `z-index: 9999`, `pointer-events: none`; background is canvas-generated data URL tiled",
+            "aria": "No `role`, no `aria-*`, no text—non-existent to assistive tech"
+        },
+        {
+            "state": "hover",
+            "trigger": "—",
+            "visual": "N/A: overlay `pointer-events: none`; pointer events pass through to page",
+            "aria": "—"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "—",
+            "visual": "N/A: layer contains no focusable elements",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "`enable` is false or `content` empty (current repo state)",
+            "visual": "Component returns `null`; DOM lacks even the config `<span>`; nothing happens visually",
+            "aria": "—"
+        },
+        {
+            "state": "selected",
+            "trigger": "—",
+            "visual": "N/A: watermark has no selection state and should not respond to selection",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "Render phase only outputs a site-wide `hidden` `<span id=\"watermark-config\">`; actual visual is script-created `<div id=\"watermark-overlay\">`. Neither has semantic role.",
+        "keyboard": "Completely unreachable: no focusable elements, no keyboard listeners registered.",
+        "aria": "No ARIA needed—but this also means watermark text (e.g., \"No reproduction\") is absent to screen reader users. If that sentence is a rights notice, it must also appear in body copy.",
+        "contrast": [
+            {
+                "pair": "Watermark text `#000000` (`globalAlpha` 0.06) / canvas background",
+                "light": "1.14",
+                "dark": "1.01",
+                "threshold": "Decorative texture · no WCAG threshold"
+            }
+        ],
+        "focusRing": "N/A (layer has no focusable elements).",
+        "target": "N/A (`pointer-events: none`, no hit area).",
+        "reducedMotion": "N/A: no transitions or animations; watermark is drawn once.",
+        "notes": [
+            "Measured scope: watermark layer is a canvas bitmap; browser exposes no computable text nodes, so ratio can only be calculated as \"`#000000` composited at 0.06 opacity onto canvas background\", 2 decimal places. Computed once per theme.",
+            "**Layer fact**: `z-index: 9999` sits above tokens.json's `z-modal` (see §3.7), meaning watermark overlays dialogs. Because `pointer-events: none`, interaction unaffected, but visually the faint pattern crosses modal content.",
+            "**Perf fact**: every page load creates a new canvas, `measureText` once, `toDataURL()` once, then hands the full-screen tiled bitmap to the compositor—on large screens this is a full-screen layer participating in composition every frame.",
+            "Watermark text uses `system-ui, -apple-system, sans-serif`, not site `font-sans`; `fontSize` is a number (16), script concatenates into `${fontSize}px` for use."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": [],
+        "none": "Color: 0 tokens (watermark color from config literal `#000000`). Metrics: 0 tokens—font size, spacing, rotation angle are all bare numbers in config; script adds units itself. This is the only site-wide component that completely bypasses tokens.json."
+    },
+    "sizes": {
+        "title": "Size (config default → actual canvas)",
+        "columns": ["Parameter", "Default value", "Actual effect", "Location"],
+        "rows": [
+            ["fontSize", "16", "Canvas font size in pixels", "Script `ctx.font`"],
+            ["opacity", "0.06", "`ctx.globalAlpha`", "Script draw time"],
+            ["rotate", "-20", "Counter-clockwise 20°", "Script `ctx.rotate`"],
+            [
+                "gapX / gapY",
+                "200 / 150",
+                "Tile = text width + 200 × font size + 150",
+                "Canvas size"
+            ],
+            ["color", "`#000000`", "`ctx.fillStyle`", "Script draw time"]
+        ]
+    },
+    "forbidden": [
+        "Treat watermark as sole copyright notice (invisible to screen readers and search engines).",
+        "Stacking another watermark layer on the page: the two fixed `z-index: 9999` layers overlap each other, and a new canvas is created each time.",
+        "Add `pointer-events: auto` to overlay—that would swallow all page clicks.",
+        "Fake multilingual support with hard-coded Chinese config copy: component does not read locale.",
+        "Put long sentence in `content`: each tile adds `gapX` per text width; too long makes tile so wide only one stripe remains."
+    ],
+    "related": []
+}

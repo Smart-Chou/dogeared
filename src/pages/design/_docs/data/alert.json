@@ -1,0 +1,208 @@
+{
+    "slug": "alert",
+    "name": "Alert",
+    "cn": "Callout",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.11",
+    "source": "src/components/UI/atom/Alert.astro",
+    "purpose": "Inserts a content-related notice (version change, disclaimer, expiration warning) into the main flow.",
+    "notFor": [
+        "Global banner (cross-page, closable, persists in localStorage) → organism (the `Notice` type).",
+        "Form field-level error → Input's `error`.",
+        "Temporary feedback (success) → toast (organism, requires JS)."
+    ],
+    "props": [
+        {
+            "name": "tone",
+            "type": "enum",
+            "default": "`info`",
+            "values": "`neutral` / `success` / `warning` / `danger` / `info`",
+            "notes": "Semantic tone; tone is a variant, not a state."
+        },
+        {
+            "name": "live",
+            "type": "enum",
+            "default": "`none`",
+            "values": "`none` / `polite` / `assertive`",
+            "notes": "Default `none`: notices present on page load should not be live regions. `polite` → `role=\"status\"`, `assertive` → `role=\"alert\"`."
+        },
+        {
+            "name": "title",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Optional title (short sentence); body uses default slot. Use `--font-weight-semibold` instead of `<h*>`."
+        },
+        {
+            "name": "dismissible",
+            "type": "boolean",
+            "default": "`false`",
+            "values": "—",
+            "notes": "Only renders the close button and does not remove itself (state belongs to parent, §4.3)."
+        },
+        {
+            "name": "closeLabel",
+            "type": "string",
+            "default": "—",
+            "values": "Required when `dismissible`",
+            "notes": "Close button `aria-label` (i18n)."
+        },
+        {
+            "name": "icon",
+            "type": "boolean",
+            "default": "`true`",
+            "values": "—",
+            "notes": "Whether to show tone icon; `false` only when body is already clear enough."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "default",
+            "required": "Yes",
+            "notes": "Toast body (rich text allowed: links, `<code>`)."
+        },
+        {
+            "name": "actions",
+            "required": "No",
+            "notes": "Action area (Button / Link, horizontal)."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Background, border, text, and icon all use the same `--color-status-{success|warning|danger|info}-{bg|border|fg}` level; `neutral` uses `--color-bg-muted` + `--color-border-default` + `--color-fg-default`",
+            "aria": "`role` determined by `live`: none → no role; polite → `status`; assertive → `alert`"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Keyboard focus (only close button / elements within actions)",
+            "visual": "G4 focus ring",
+            "aria": "None (native)"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<div>` + icon + body; `live=\"polite\"` → `role=\"status\"`; `live=\"assertive\"` → `role=\"alert\"`; `live=\"none\"` → no role (plain block).",
+        "keyboard": "Alert itself not focused; close button and elements inside `actions` enter tab order.",
+        "aria": "Icon `aria-hidden=\"true\"` (handled by Icon); title uses font weight not heading element (Alert must not enter heading outline); close button `aria-label={closeLabel}`, must not be only ✕ icon without label (N4).",
+        "contrast": [
+            {
+                "pair": "info body `status-info-fg` / `-bg`",
+                "light": "8.49",
+                "dark": "8.73",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "success body `status-success-fg` / `-bg`",
+                "light": "4.60",
+                "dark": "5.62",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "warning body `status-warning-fg` / `-bg`",
+                "light": "4.58",
+                "dark": "4.97",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "danger body `status-danger-fg` / `-bg`",
+                "light": "6.21",
+                "dark": "5.63",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "neutral border `border-default` / `bg-canvas`",
+                "light": "3.04",
+                "dark": "3.32",
+                "threshold": "≥ 3.0"
+            },
+            {
+                "pair": "success / warning / danger border against canvas",
+                "light": "1.88 / 1.58 / 1.82",
+                "dark": "2.12 / 1.99 / 1.88",
+                "threshold": "No threshold (tone conveyed by icon + copy)"
+            },
+            {
+                "pair": "Body links: `fg-link` → `fg-default` locally scoped (dark against tone bg)",
+                "light": "— (not measured separately)",
+                "dark": "4.33 → 8.90",
+                "threshold": "≥ 4.5（以既有决策为准）"
+            }
+        ],
+        "focusRing": "G4; close button and actions elements each have ring.",
+        "target": "Close button ≥ `--space-6` (24), actually satisfied by Button `sm` 32 height; must not shrink hit area onto body.",
+        "reducedMotion": "Transition to 0; no close animation (instant removal).",
+        "notes": [
+            "Only valid use of `role=\"alert\"`: content inserted at runtime by user action. Toasts present on page load using `assertive` would interrupt screen readers — the most common mistake with this component — so default is `none`.",
+            "`--color-fg-link` inside Alert subtree locally scoped to `--color-fg-default`（以既有决策为准）: dark `fg-link` against tone bg only 4.33, below 4.5; geometry, underline, border unchanged, second channel remains underline and border.",
+            "Tone not expressed by color alone: icon + copy are primary channel (N5); border does not carry 3:1."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-status-success-bg",
+            "--color-status-success-fg",
+            "--color-status-success-border",
+            "--color-status-warning-bg",
+            "--color-status-warning-fg",
+            "--color-status-warning-border",
+            "--color-status-danger-bg",
+            "--color-status-danger-fg",
+            "--color-status-danger-border",
+            "--color-status-info-bg",
+            "--color-status-info-fg",
+            "--color-status-info-border",
+            "--color-bg-muted",
+            "--color-border-default",
+            "--color-fg-default",
+            "--color-fg-link",
+            "--color-ring-focus"
+        ],
+        "metric": [
+            "--space-1",
+            "--space-3",
+            "--space-4",
+            "--space-5",
+            "--space-6",
+            "--radius-md",
+            "--text-sm",
+            "--text-base",
+            "--font-sans",
+            "--font-weight-semibold",
+            "--leading-snug",
+            "--leading-relaxed"
+        ],
+        "none": "Shadow: none."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.11)",
+        "columns": ["Item", "Value"],
+        "rows": [
+            ["Padding", "`--space-4`"],
+            ["Spacing between icon and body", "`--space-3`"],
+            ["Spacing between title and body", "`--space-1`"],
+            ["Spacing between body and actions", "`--space-3`"],
+            ["Radius", "`--radius-md`"],
+            ["Icon size", "`--space-5` (Icon `size=\"sm\"`)"],
+            ["Title", "`--text-base` + `--font-weight-semibold` + `--leading-snug`"],
+            ["Body text", "`--text-sm` + `--leading-relaxed`"]
+        ]
+    },
+    "forbidden": [
+        "Use `live=\"assertive\"` / `role=\"alert\"` for notices existing on page load.",
+        "Use `border-left` colored bar to express tone (N10).",
+        "Distinguishing tone by color alone (must include icon + text, N5).",
+        "Move `Notice` `localStorage` / `sessionStorage` logic into Alert.",
+        "Close button manages its own `remove()` (parent controls state, G8).",
+        "Alert inside Alert / Card inside Alert inside Card.",
+        "Use Alert as marketing banner."
+    ],
+    "related": ["icon", "button", "link"]
+}

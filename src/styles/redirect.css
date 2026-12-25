@@ -1,0 +1,739 @@
+/* ============================================================
+   Navigation guard (Stitch v2 · redirect_guard_modal + redirect_guard)
+   ------------------------------------------------------------
+   One DOM, two breakpoints (selection.md §4.25):
+     ≥641 redirect_guard_modal: toolbar + shield title row + target parse card + declaration list + action row + route footer
+     ≤640 redirect_guard: same structure narrowed — title centered, facts single column, buttons full-width vertical
+
+   Constraints:
+   - Consume tokens only (tokens package is the semantic layer); this file has 0 hex / rgb() literals (color-mix uses tokens).
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - All rules scoped to `.rg` (legacy had global `a {}` / `main {}`, removed to avoid polluting same-page shell Header / Footer).
+     avoiding pollution of the shell Header / Footer on the same page).
+   - No backdrop, no bitmap, no internal scrolling: the guard is a "page-level dialog"; the page itself scrolls.
+   ============================================================ */
+
+/* `.main` already has a 1140 outer frame + 24 padding (base.css); the guard card caps its own width,
+   Do not narrow content a second time, otherwise the card gets squeezed on both sides on narrow screens. */
+.main:has(> .content > .rg) {
+    width: 100%;
+}
+
+.main > .content:has(> .rg) {
+    max-width: none;
+}
+
+.rg {
+    display: flex;
+    justify-content: center;
+    padding-block: var(--space-8) var(--space-16);
+}
+
+.rg [hidden] {
+    display: none !important;
+}
+
+/* ── Shell ─────────────────────────────────────────────────── */
+
+.rg__shell {
+    inline-size: 100%;
+    max-inline-size: 720px;
+    overflow: hidden;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xl);
+    background-color: var(--color-bg-surface);
+    box-shadow: var(--shadow-5);
+    text-align: start;
+}
+
+/* Top toolbar: small monospace text + breathing dot + Esc keycap + close key */
+.rg__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    block-size: var(--space-12);
+    padding-inline: var(--space-6);
+    border-block-end: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-sunken);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+}
+
+.rg__bar-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rg__slash {
+    color: var(--color-fg-muted);
+}
+
+/* Status dot: static solid fill.
+   Earlier it was an infinite-loop breathing animation, but 该阶段's overlays.spec will, inside the `[data-overlay]` subtree,
+   All animations call Animation.finish() — infinite-iteration animations throw InvalidStateError on finish()
+   Just make that gate red. The guard page's "alive" signal isn't worth this cost; make it static instead. */
+.rg__dot {
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-status-danger-solid);
+    flex: none;
+}
+
+.rg__bar-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: none;
+}
+
+.rg__kbd {
+    padding: 1px var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-bg-surface);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-fg-default);
+}
+
+.rg__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-7);
+    block-size: var(--space-7);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    font-family: var(--font-sans);
+    font-size: var(--text-lg);
+    line-height: 1;
+    color: var(--color-fg-default);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .rg__close:hover {
+        border-color: var(--color-border-subtle);
+        background-color: var(--color-bg-hover);
+        color: var(--color-fg-heading);
+    }
+}
+
+.rg__close:focus-visible,
+.rg__copy:focus-visible,
+.rg__cta:focus-visible,
+.rg__stay:focus-visible,
+.rg__kbd:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* ── Body ─────────────────────────────────────────────────── */
+
+.rg__body {
+    display: grid;
+    gap: var(--space-6);
+    padding: var(--space-7) var(--space-8);
+}
+
+.rg__head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+}
+
+.rg__glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-12);
+    block-size: var(--space-12);
+    flex: none;
+    border: 1px solid var(--color-status-danger-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-status-danger-bg);
+    color: var(--color-status-danger-fg);
+}
+
+.rg__head-text {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+.rg__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.rg__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.rg__badge {
+    padding: 2px var(--space-2);
+    border: 1px solid var(--color-status-danger-border);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-status-danger-bg);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-status-danger-fg);
+    white-space: nowrap;
+}
+
+.rg__lede {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-fg-default);
+}
+
+/* ── Target Resolution Card ───────────────────────────────────────────── */
+
+.rg__inspect {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-sunken);
+}
+
+.rg__inspect-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+}
+
+.rg__label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+.rg__label-en {
+    /* 12px small monospace text: --color-fg-muted is only 4.4:1 in light, 4.24:1 in dark (axe serious),
+       Use fg-default here at full contrast, distinguished from the main label only by parentheses and letter spacing. */
+    color: var(--color-fg-default);
+}
+
+.rg__pill {
+    padding: 2px var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-surface);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-default);
+    white-space: nowrap;
+}
+
+.rg__url-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-surface);
+}
+
+.rg__url {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-default);
+    overflow-wrap: anywhere;
+}
+
+.rg__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex: none;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    color: var(--color-fg-default);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .rg__copy:hover {
+        background-color: var(--color-bg-hover);
+        color: var(--color-fg-heading);
+    }
+}
+
+.rg__copy[data-copied="true"] {
+    border-color: var(--color-status-success-border);
+    background-color: var(--color-status-success-bg);
+    color: var(--color-status-success-fg);
+}
+
+/* Three facts: protocol / domain / rel — all from actual parse results; no fabricated certificate conclusions */
+.rg__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rg__fact {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-surface);
+    min-inline-size: 0;
+}
+
+.rg__fact-key {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+}
+
+.rg__fact-val {
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-fg-heading);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rg__fact-val[data-proto="https"] {
+    color: var(--color-status-success-fg);
+}
+
+.rg__fact-val[data-proto="plain"] {
+    color: var(--color-status-warning-fg);
+}
+
+/* ── Declaration list ──────────────────────────────────────────────── */
+
+.rg__notes {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.rg__notes-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.rg__notes-mark {
+    inline-size: var(--space-1);
+    block-size: var(--text-sm);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+    flex: none;
+}
+
+.rg__notes-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-fg-default);
+}
+
+.rg__notes-list li {
+    display: grid;
+    grid-template-columns: var(--space-4) minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: start;
+}
+
+.rg__notes-list li::before {
+    content: "✓";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: 1;
+    color: var(--color-fg-default);
+}
+
+/* ── Status line (aria-live) ──────────────────────────────────── */
+
+.rg__status {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-inline-start: 2px solid var(--color-status-warning-solid);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-status-warning-bg);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-status-warning-fg);
+}
+
+.rg[data-state="safe"] .rg__status {
+    border-inline-start-color: var(--color-status-success-solid);
+    background-color: var(--color-status-success-bg);
+    color: var(--color-status-success-fg);
+}
+
+.rg[data-state="danger"] .rg__status,
+.rg[data-state="error"] .rg__status {
+    border-inline-start-color: var(--color-status-danger-solid);
+    background-color: var(--color-status-danger-bg);
+    color: var(--color-status-danger-fg);
+}
+
+.rg[data-state="dismissed"] .rg__status {
+    border-inline-start-color: var(--color-status-success-solid);
+    background-color: var(--color-status-success-bg);
+    color: var(--color-status-success-fg);
+}
+
+/* ── Action line ───────────────────────────────────────────────── */
+
+.rg__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.rg__stay {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--space-12);
+    padding-inline: var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+    color: var(--color-fg-default);
+}
+
+.rg__stay-arrow {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+}
+
+@media (hover: hover) {
+    .rg__stay:hover {
+        border-color: var(--color-border-subtle);
+        background-color: var(--color-bg-hover);
+        color: var(--color-fg-heading);
+    }
+}
+
+.rg__stay--solid {
+    border-color: var(--color-border-default);
+    background-color: var(--color-bg-surface);
+    color: var(--color-fg-heading);
+}
+
+/* Primary CTA: solid terracotta + countdown chip (reuses #jump-button id from legacy implementation and overlays.css contract) */
+.rg__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--space-12);
+    margin-inline-start: auto;
+    padding-inline: var(--space-6);
+    border: 0;
+    border-radius: var(--radius-md);
+    background-color: var(--color-accent-solid);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-fg-on-accent);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .rg__cta:not([disabled]):hover {
+        background-color: var(--color-accent-solid-hover);
+    }
+}
+
+.rg__count {
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid-hover);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-fg-on-accent);
+}
+
+/* Blocklist: button disabled — structure matches v1, only surface changed */
+.rg__cta[disabled] {
+    background-color: var(--color-bg-muted);
+    color: var(--color-fg-default);
+    cursor: not-allowed;
+}
+
+/* ── Fallback panel (parse failure / user cancel)────────────────────────── */
+
+.rg__fallback {
+    display: none;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-sunken);
+}
+
+.rg[data-state="error"] .rg__fallback--error,
+.rg[data-state="dismissed"] .rg__fallback--dismissed {
+    display: grid;
+}
+
+/* Cancel state focus lands on its own "Back to Home" (error state has a separate link with different id) */
+.rg[data-state="dismissed"] .rg__fallback--error,
+.rg[data-state="error"] .rg__fallback--dismissed {
+    display: none;
+}
+
+/* After exiting open state, toolbar Esc / close key has no closable target — no dead controls left */
+.rg[data-state="error"] .rg__bar-keys,
+.rg[data-state="dismissed"] .rg__bar-keys {
+    display: none;
+}
+
+/* When falling back to fallback state, parse card / declaration / status row / action row no longer meaningful */
+.rg[data-state="error"] .rg__inspect,
+.rg[data-state="error"] .rg__notes,
+.rg[data-state="error"] .rg__status,
+.rg[data-state="error"] .rg__actions,
+.rg[data-state="dismissed"] .rg__inspect,
+.rg[data-state="dismissed"] .rg__notes,
+.rg[data-state="dismissed"] .rg__actions {
+    display: none;
+}
+
+.rg[data-state="dismissed"] .rg__glyph {
+    border-color: var(--color-border-subtle);
+    background-color: var(--color-bg-sunken);
+    color: var(--color-fg-default);
+}
+
+.rg[data-state="dismissed"] .rg__badge {
+    border-color: var(--color-status-success-border);
+    background-color: var(--color-status-success-bg);
+    color: var(--color-status-success-fg);
+}
+
+.rg__fallback-text {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-fg-default);
+}
+
+.rg__fallback-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    color: var(--color-fg-default);
+}
+
+.rg__fallback-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* ── Route footer ─────────────────────────────────────────────── */
+
+.rg__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-6);
+    border-block-start: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-sunken);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-default);
+}
+
+.rg__foot-path {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rg__foot-meta {
+    white-space: nowrap;
+}
+
+/* ── No-JS notice ───────────────────────────────────────────── */
+
+.rg__noscript {
+    max-inline-size: 44rem;
+    margin: var(--space-8) auto 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-sunken);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-fg-default);
+}
+
+/* ── Breakpoints ─────────────────────────────────────────────────── */
+
+/* ≤1024: cards fill 1140 content area without overflow; still three columns in practice */
+@media (width <= 1024px) {
+    .rg {
+        padding-block: var(--space-6) var(--space-12);
+    }
+
+    .rg__body {
+        padding: var(--space-6);
+    }
+}
+
+/* ≤640: redirect_guard mobile form — title centered, single-column facts, buttons full-width vertical */
+@media (width <= 640px) {
+    .rg {
+        padding-block: var(--space-4) var(--space-10);
+    }
+
+    .rg__shell {
+        border-radius: var(--radius-lg);
+    }
+
+    .rg__bar {
+        padding-inline: var(--space-4);
+    }
+
+    .rg__body {
+        gap: var(--space-5);
+        padding: var(--space-5) var(--space-4);
+    }
+
+    .rg__head {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .rg__title-row {
+        justify-content: center;
+    }
+
+    .rg__title {
+        font-size: var(--text-xl);
+    }
+
+    .rg__lede {
+        font-size: var(--text-sm);
+    }
+
+    .rg__label-en {
+        display: none;
+    }
+
+    .rg__facts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rg__actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .rg__cta,
+    .rg__stay {
+        inline-size: 100%;
+        margin-inline-start: 0;
+    }
+
+    .rg__fallback-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .rg__foot {
+        padding-inline: var(--space-4);
+    }
+
+    .rg__foot-meta {
+        white-space: normal;
+    }
+}
+
+/* ── Motion toggle (guard itself has no animation, only breathing dots)───────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    .rg,
+    .rg * {
+        animation: none !important;
+        transition: none !important;
+    }
+}

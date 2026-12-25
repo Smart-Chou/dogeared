@@ -1,0 +1,181 @@
+{
+    "slug": "link",
+    "name": "Link",
+    "cn": "Link",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.2",
+    "source": "src/components/UI/atom/Link.astro",
+    "purpose": "Navigate to another URL or current page anchor. It is navigation, does not carry actions.",
+    "notFor": [
+        "Trigger actions (submit, open dialog, toggle state) → Button.",
+        "Current page unreachable items (disabled state) → render plain text; Link does not provide `disabled`.",
+        "Whole card clickable → Card + single title link (no stretched link)."
+    ],
+    "props": [
+        {
+            "name": "href",
+            "type": "string",
+            "default": "—",
+            "values": "Required",
+            "notes": "Empty `href`, `href=\"#\"`, `javascript:` all violations."
+        },
+        {
+            "name": "variant",
+            "type": "enum",
+            "default": "`inline`",
+            "values": "`inline` / `nav` / `standalone`",
+            "notes": "See Section 4 States and Appendix A size table."
+        },
+        {
+            "name": "external",
+            "type": "boolean",
+            "default": "Inferred from `href`",
+            "values": "—",
+            "notes": "Cross-origin add `target=\"_blank\"` + `rel=\"noopener noreferrer\"`; explicit input can override inference."
+        },
+        {
+            "name": "current",
+            "type": "boolean",
+            "default": "`false`",
+            "values": "—",
+            "notes": "Current page / current language → `aria-current=\"page\"`."
+        },
+        {
+            "name": "label",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only used for icon-only or insufficient visible text."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "default",
+            "required": "Yes",
+            "notes": "Link text."
+        },
+        {
+            "name": "icon-end",
+            "required": "No",
+            "notes": "Trailing icon (external link arrow, `standalone` \"→\"); wrapped by `<span class=\"link__icon\">`, whole shifts on hover."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`inline`: text `--color-fg-link` + persistent underline; `nav`: text `--color-fg-default`, no underline; `standalone`: text `--color-fg-link` + `icon-end`",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "`@media (hover: hover)`",
+            "visual": "Text `--color-fg-link-hover`; `nav` adds background `--color-overlay-hover`; `standalone` icon offset (`transform`, disabled under reduced-motion)",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "keyboard focus",
+            "visual": "G4 focus ring `outline: 2px solid var(--color-ring-focus); outline-offset: 2px`",
+            "aria": "None (native)"
+        },
+        {
+            "state": "selected",
+            "trigger": "`current=true` (§5.3 recorded in \"Other\" column, not a state word)",
+            "visual": "`nav`: bottom `--color-bg-selected` + text `--color-fg-default`; `inline` / `standalone`: only change text to `--color-fg-default` (no bottom added to body links)",
+            "aria": "`aria-current=\"page\"`"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<a href>`; no `disabled` attribute. External links expressed by `target`/`rel`, no English SR-only copy added (would produce untranslated strings under 10 locales).",
+        "keyboard": "Tab / Enter native; focus order follows DOM, no positive `tabindex`.",
+        "aria": "`aria-current=\"page\"` (current item); `aria-label` only when visible text insufficient; decorative icon `aria-hidden=\"true\"` (handled by Icon).",
+        "contrast": [
+            {
+                "pair": "`inline` text `fg-link` / `bg-canvas`",
+                "light": "5.76",
+                "dark": "5.15",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "`nav` text `fg-default` / `bg-canvas`",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "hover text `fg-link-hover` / canvas (same `fg-code-accent` color pair)",
+                "light": "6.83",
+                "dark": "5.37",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "`nav` current bg `bg-selected` / text `fg-default`",
+                "light": "8.09",
+                "dark": "9.39",
+                "threshold": "≥ 4.5"
+            }
+        ],
+        "focusRing": "G4; `outline-offset: 2px` keeps ring from overlapping adjacent text.",
+        "target": "`nav` item full row ≥ `--space-11` (44); `inline` link by line-height, no extra expansion (expansion causes line-wrapping).",
+        "reducedMotion": "icon offset removed, color transition set to 0.",
+        "notes": [
+            "Inline links must have persistent underline (1.4.1 link-in-text-block): color-only distinction = N5 violation.",
+            "`:visited` no styling (leaks reading history, and state closed set lacks this item)."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-fg-link",
+            "--color-fg-link-hover",
+            "--color-fg-default",
+            "--color-bg-selected",
+            "--color-overlay-hover",
+            "--color-ring-focus"
+        ],
+        "metric": [
+            "--space-1",
+            "--space-2",
+            "--space-3",
+            "--space-10",
+            "--space-11",
+            "--radius-sm",
+            "--text-sm",
+            "--font-sans",
+            "--duration-fast",
+            "--ease-standard"
+        ],
+        "none": "Shadow: none."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.2)",
+        "columns": ["variant", "Height", "Padding x", "Font size", "Radius"],
+        "rows": [
+            [
+                "`inline`",
+                "Line height determined (no fixed height)",
+                "0",
+                "Inherit (no font-size set)",
+                "0"
+            ],
+            ["`nav`", "`--space-11`", "`--space-3`", "`--text-sm`", "`--radius-sm`"],
+            ["`standalone`", "`--space-10`", "0", "`--text-sm`", "0"]
+        ]
+    },
+    "forbidden": [
+        "Use Link to trigger actions (submit, open modal, toggle state).",
+        "Give Link fixed font-size/weight (inline links must follow h2/p typographic role).",
+        "Color `:visited`.",
+        "`<a>` lacks `href`, `href=\"#\"`, `href=\"javascript:…\"`.",
+        "External links without `external` marker get `target=\"_blank\"`.",
+        "Use `text-decoration: none` to remove underlines from body links."
+    ],
+    "related": ["button", "breadcrumb", "pagination"]
+}

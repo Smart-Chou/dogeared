@@ -1,0 +1,21 @@
+---
+/**
+ * archive ([locale] template route, 该阶段)
+ *
+ * Only two things: language param + routing. Layout, stats scope, heatmap, timeline all reuse
+ * `ArchivesContent` (same component as zh/en, avoids three markups drifting apart).
+ * New language has no articles yet → component-internal `contentLocaleOf()` falls back to zh articles.
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/archives.css";
+import ArchivesContent from "~/components/Pages/ArchivesContent.astro";
+import { templateLocales } from "~/utils/i18n";
+
+export function getStaticPaths() {
+    return templateLocales().map((locale) => ({ params: { locale } }));
+}
+
+const { locale } = Astro.params;
+---
+
+<ArchivesContent locale={locale} />

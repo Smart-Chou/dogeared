@@ -1,0 +1,131 @@
+{
+    "slug": "cardgrid",
+    "kind": "ui",
+    "name": "CardGrid",
+    "cn": "Cover card grid",
+    "layer": "ui",
+    "spec": "src/components/UI/CardGrid.astro (per implementation)",
+    "source": "src/components/UI/CardGrid.astro",
+    "purpose": "Container for a row of \"poster cards\": spreads `MediaItem[]` into an adaptive grid, each card uses `ui-card`, with rating badge overlaid top-left and title overlaid bottom. Used for anime / Douban / playlist lists.",
+    "notFor": [
+        "Main text list (title + summary) → use row-based layout other than `ui-card`.",
+        "Fewer than 3 items → use a single `ui-card` directly: grid minimum column width shrinks a single card to 160px.",
+        "Collections needing pagination → grid handles layout only; pagination supplied by page (`Pagination`).",
+        "Sorting/filtering interactions needed → that's page script's job; component only renders."
+    ],
+    "props": [
+        {
+            "name": "items",
+            "type": "`MediaItem[]`",
+            "default": "—",
+            "values": "Required: `{ url, rating, ratingNum?, title, link? }[]`",
+            "notes": "`rating / 10` keeps one decimal for badge; `ratingNum` displays as-is when present (for pre-normalized data like \"9.2\")."
+        },
+        {
+            "name": "imageBaseUrl",
+            "type": "`string`",
+            "default": "`\"\"`",
+            "values": "Path prefix",
+            "notes": "Prepended to `item.url` then passed to `getLocalImage()` for local map lookup; if not found, the concatenated string is used as `<img src>`."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slot: each card's `badges` / `overlay` filled internally by component (rating, title)."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`grid-template-columns: repeat(auto-fill, minmax(160px, 1fr))`, gap 1.25rem; card visuals handled by `ui-card`. Rating badge absolutely positioned at cover top-left, not in grid flow.",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "Pointer hovers a card",
+            "visual": "Handled by `ui-card` hover (whole card lifts 4px, cover scales 5%)",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Keyboard focuses a card",
+            "visual": "Handled by `ui-card`: no custom focus ring → browser default",
+            "aria": "None (native)"
+        },
+        {
+            "state": "active",
+            "trigger": "—",
+            "visual": "N/A",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: container has no disabled state",
+            "aria": "—"
+        },
+        {
+            "state": "loading",
+            "trigger": "Cover image lazy-loaded",
+            "visual": "Image `loading=\"lazy\"`; no skeleton placeholder",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<div>` grid, each item a `ui-card` (whole card is `<a>`). **Not `<ul>/<li>`**: card group lacks list semantics; screen readers read links in order only.",
+        "keyboard": "Tab cycles through each card (one link per card), Enter opens.",
+        "aria": "No ARIA injected. Each card's accessible name = cover `alt` (i.e. `item.title`) + same-title in overlay → **same sentence spoken twice**, a known noise in current implementation.",
+        "contrast": [
+            {
+                "pair": "Rating badge `#ffd700` / opaque background `#000`",
+                "light": "14.97",
+                "dark": "14.97",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Title white text / 0.8 black overlay on white cover",
+                "light": "12.63",
+                "dark": "20.28",
+                "threshold": "≥ 4.5 (calculated against worst-case background)"
+            }
+        ],
+        "focusRing": "**Not integrated with G4** (inherits `ui-card` gaps).",
+        "target": "Each card ≥ 160px wide × 2/3 aspect ratio height, well above 24px.",
+        "reducedMotion": "**Unhandled**: card hover transform handled by `ui-card`, likewise no reduced-motion branch.",
+        "notes": [
+            "Rating badge background is opaque `#000`, text color `#ffd700`: ratio independent of cover image, 14.97 in both light/dark.",
+            "Title appears in two places (`alt` + overlay), screen reader reads \"Frieren: Beyond Journey's End\" twice; fix by marking overlay as `aria-hidden` (unified to 该阶段).",
+            "Links in grid are fixed `target=\"_blank\"` + `rel=\"noreferrer\"`: external site entries open in new tabs, no longer user-selectable."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": ["--space-2"],
+        "none": "Colors remain literals: badge bg `#000`, text color `#ffd700`. Metrics only include one token for badge offset from cover left/top `--space-2`; grid `160px` / `1.25rem`, badge padding `2px 8px` + radius `4px` + `0.8rem`, and title `0.85rem` and `line-height: 1.3` are all literals."
+    },
+    "sizes": {
+        "title": "Dimensions (measured implementation, all literals)",
+        "columns": ["Element", "Value", "Notes"],
+        "rows": [
+            ["Grid minimum column width", "160px", "`auto-fill` adaptive"],
+            ["Grid gap", "1.25rem", "Not tokenized"],
+            [
+                "Rating badge",
+                "`2px 8px` padding · `4px` radius · `0.8rem`",
+                "Absolutely positioned top-left of cover, offset from cover left/top by `--space-2`"
+            ],
+            ["Title", "`0.85rem` · `line-height: 1.3` · Max 2 lines", "`-webkit-line-clamp: 2`"]
+        ]
+    },
+    "forbidden": [
+        "Pass `items` as an empty array (renders an empty grid, no placeholder).",
+        "Override column width/gap on the page via `class` (§6.1 N3).",
+        "Expect it to paginate or sort on its own.",
+        "Pass entries without `title` (`alt` becomes empty string, whole card turns into unnamed link).",
+        "Stuff a second link inside the card (`ui-card` has only one `<a>`)."
+    ],
+    "related": ["ui-card", "card"]
+}

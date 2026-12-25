@@ -1,0 +1,107 @@
+{
+    "slug": "icon",
+    "name": "Icon",
+    "cn": "Icon",
+    "layer": "atom",
+    "spec": "DESIGN.md §5.6.6",
+    "source": "src/components/UI/atom/Icon.astro",
+    "purpose": "Draw SVG graphic whose meaning is already expressed by nearby copy; pass `label` when it independently conveys a meaning.",
+    "notFor": [
+        "Icon is sole interactive target → wrap in Button / Link (Icon itself not clickable).",
+        "Multi-color or gradient icons → not supported.",
+        "Brand logo → use image (has `alt`)."
+    ],
+    "props": [
+        {
+            "name": "name",
+            "type": "string",
+            "default": "—",
+            "values": "Required, closed set of `Icons/`",
+            "notes": "Icon name; non-existent = build-time no glyph (no runtime fallback)."
+        },
+        {
+            "name": "size",
+            "type": "enum",
+            "default": "`md`",
+            "values": "`xs` / `sm` / `md` / `lg`",
+            "notes": "See Appendix A size table."
+        },
+        {
+            "name": "label",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "If passed becomes semantic (outer `role=\"img\"` + `aria-label`); if omitted always decorative."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slot: icon is pure SVG, accepts no children."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`fill` / `stroke` = `currentColor`, color determined by parent (Icon consumes no `--color-*`); size driven by outer `font-size`",
+            "aria": "No `label`: outer `<span>` with `aria-hidden=\"true\"`; has `label`: `role=\"img\"` + `aria-label`"
+        }
+    ],
+    "a11y": {
+        "semantics": "Inline `<svg>` wrapped in `<span class=\"icon\">`; no icon fonts, no `<i class=\"icon-…\">` (§3.5.1 fourth-clan prohibition).",
+        "keyboard": "Not participating (not a focusable element).",
+        "aria": "Default `aria-hidden=\"true\"`; when `label` present outer `role=\"img\"` + `aria-label`. Mutually exclusive, cannot have both `aria-hidden` and `label`. `focusable=\"false\"` covered by modern browser default behavior (DynamicIcon does not forward), verified by e2e keyboard tests not entering Tab sequence.",
+        "contrast": [
+            {
+                "pair": "Icon color (inherits from parent)",
+                "light": "N/A",
+                "dark": "N/A",
+                "threshold": "Parent component owns color contrast"
+            },
+            {
+                "pair": "If icon is sole status indicator (not recommended)",
+                "light": "≥ 3.0",
+                "dark": "≥ 3.0",
+                "threshold": "Must be recorded in §6.2 exceptions"
+            }
+        ],
+        "focusRing": "N/A (not focusable).",
+        "target": "Not applicable — Icon is not the target; parent (Button / Link) is responsible for ≥ 24 / ≥ 44 (G6).",
+        "reducedMotion": "Not applicable (static SVG).",
+        "notes": [
+            "Decision rule: visible text next to icon expresses same meaning → decorative; icon independently conveys state → decorative + copy must also clarify (N5)."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": ["--space-4", "--space-5", "--space-6", "--space-8"],
+        "none": "Color: none. `fill` / `stroke` only allow `currentColor` (only component in this section that does not consume `--color-*`, because color must be determined by context)."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.6)",
+        "columns": ["size", "Side length", "Typical usage"],
+        "rows": [
+            ["`xs`", "`--space-4`", "Inline small icons, inside Tag"],
+            ["`sm`", "`--space-5`", "In buttons, Alert icons"],
+            ["`md`", "`--space-6`", "Default, navigation items"],
+            ["`lg`", "`--space-8`", "Empty state, card placeholder"]
+        ]
+    },
+    "forbidden": [
+        "Icon font or `<i>` + `background-image`.",
+        "`fill` / `stroke` write hex, rgb, or `--color-*` (only legal value is `currentColor`).",
+        "New components reuse inline `<path>` again (no sprite reuse).",
+        "No `label`, yet carries the only semantic meaning (screen readers cannot hear it).",
+        "Treat Icon as the click target (`<svg onclick>`)."
+    ],
+    "related": ["button", "link", "alert"]
+}

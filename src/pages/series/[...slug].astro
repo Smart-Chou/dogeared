@@ -1,0 +1,92 @@
+---
+/**
+ * series (Chinese) · `/series/` + `/series/<slug>/` — 既有决策
+ *
+ * **Why `[...slug].astro` not `index.astro` + `[slug].astro`**:
+ * Static `index.astro` emits an HTML page regardless of series, so it gives "sites without series"
+ * an empty-shell route (demo/theme baseline 118 pages also +1). Rest param route can
+ * return `[]` inside `getStaticPaths` — zero series = zero routes, this is acceptance 1's implementation.
+ *
+ * Routing and data layer separation: aggregate/sort in `~/utils/series`, render in `~/components/Series/*`,
+ * this file only does "get collection → generate routes → hand to BaseLayout".
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/series.css";
+import { getCollection } from "astro:content";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import SeriesHub from "~/components/Series/SeriesHub.astro";
+import SeriesPosts from "~/components/Series/SeriesPosts.astro";
+import { site } from "~/config";
+import { getLocale, t } from "~/utils/i18n";
+import { collectSeriesByLang, type SeriesGroup } from "~/utils/series";
+import { seriesDateRange } from "~/utils/series-dates";
+
+interface IndexProps {
+    kind: "index";
+    groups: SeriesGroup[];
+    hasEn: boolean;
+}
+
+interface SeriesProps {
+    kind: "series";
+    group: SeriesGroup;
+    hasEn: boolean;
+}
+
+export async function getStaticPaths() {
+    const articles = await getCollection("article", ({ data }) => !data.draft);
+    const groups = collectSeriesByLang(articles, "zh");
+
+    // Zero series: emit no /series/ routes (not even index page)
+    if (groups.length === 0) return [];
+
+    // English series collection only decides hreflang: series present in zh but not en do not output /en/series/<slug> alternate
+    const enSlugs = new Set(collectSeriesByLang(articles, "en").map((group) => group.slug));
+
+    return [
+        {
+            params: { slug: undefined },
+            props: { kind: "index", groups, hasEn: enSlugs.size > 0 } satisfies IndexProps,
+        },
+        ...groups.map((group) => ({
+            params: { slug: group.slug },
+            props: { kind: "series", group, hasEn: enSlugs.has(group.slug) } satisfies SeriesProps,
+        })),
+    ];
+}
+
+const props = Astro.props as IndexProps | SeriesProps;
+const locale = getLocale(Astro.currentLocale || "zh");
+
+const isIndex = props.kind === "index";
+const groups = isIndex ? props.groups : [props.group];
+const title = isIndex
+    ? `${t(locale, "series.title")} - ${site.title}`
+    : `${props.group.name} - ${t(locale, "series.title")} - ${site.title}`;
+const description = isIndex
+    ? t(locale, "series.description")
+    : props.group.posts[0].data.description;
+
+const posts = groups.flatMap((group) => group.posts);
+const { published, modified } = seriesDateRange(posts);
+---
+
+<BaseLayout
+    locale={locale}
+    title={title}
+    description={description}
+    image={`${Astro.site + site.coverImage}`}
+    imageAlt={isIndex ? t(locale, "series.title") : props.group.name}
+    keywords={isIndex ? ["Series"] : [props.group.name]}
+    publishedTime={published ?? undefined}
+    modifiedTime={modified ?? undefined}
+    noEnAlternate={!props.hasEn}
+>
+    {
+        isIndex ? (
+            <SeriesHub groups={props.groups} locale={locale} />
+        ) : (
+            <SeriesPosts group={props.group} locale={locale} />
+        )
+    }
+</BaseLayout>

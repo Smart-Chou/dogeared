@@ -1,0 +1,123 @@
+{
+    "slug": "search",
+    "kind": "ui",
+    "name": "Search",
+    "cn": "Site search",
+    "layer": "ui",
+    "spec": "src/components/UI/Search.astro (per implementation)",
+    "source": "src/components/UI/Search.astro",
+    "styleSource": ["src/styles/pagefind-props.css", "src/styles/search-global.css"],
+    "purpose": "Site search entry and modal: persistent button; Pagefind component loaded on demand. Initial render emits only a static placeholder button (reusing pagefind's own class names); it downloads the 38.3KB gz component UI and index query code only on hover / ⌘K / click.",
+    "notFor": [
+        "Server-side search (cross-site, tag aggregation, spelling correction): Pagefind is a static index and can only search pages included in the built index.",
+        "In-page list filtering (multiple records on the same page) → use `input` for front-end filtering; do not open the full search modal.",
+        "Search requiring login (private content): the index is a build-time artifact; content built into it is visible to everyone.",
+        "Treating the search box as navigation: it is a modal entry point and does not handle \"jump to a fixed page\".",
+        "Custom sorting / weight tuning needed: the component exposes no Pagefind options; everything except `max-sub-results` is hard-coded."
+    ],
+    "props": [
+        {
+            "name": "locale",
+            "type": "`string`",
+            "default": "`\"zh\"`",
+            "values": "`zh` / `en`",
+            "notes": "Used only for placeholder copy (`common.searchPlaceholder`) and footer hint (`common.search`). Pagefind determines the search language at query time from the page language, independent of this prop."
+        }
+    ],
+    "slots": [
+        {
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "The placeholder button inside the trigger is static markup authored by the component itself (reusing pagefind class names); external replacement is not accepted."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "Initial render (pagefind component JS not loaded)",
+            "visual": "`<pagefind-modal-trigger>` is an empty element (0×0); the placeholder button inside with `tabindex=\"-1\"` + `aria-hidden=\"true\"` provides the visible affordance; styles come from pagefind CSS (loaded on demand; until loaded, browser default button styling applies)",
+            "aria": "The placeholder button explicitly sets `aria-hidden=\"true\"` and `tabindex=\"-1\"` — before the upgrade, keyboard and screen-reader users could not access this entry point"
+        },
+        {
+            "state": "hover",
+            "trigger": "Pointer enters the trigger (`pointerenter`, excluding touch devices)",
+            "visual": "No visual change; side effect: starts downloading the pagefind component UI and CSS (warm-up)",
+            "aria": "No change"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "Tab to the real button (after the pagefind upgrade)",
+            "visual": "Focus ring uses `pf-outline-focus` → `color-accent` (tokens.json lacks this key → the variable is invalid; falls back to browser default outline)",
+            "aria": "After the upgrade, pagefind's own button provides the accessible name and keyboard shortcut hint"
+        },
+        {
+            "state": "selected",
+            "trigger": "Click / `mod+k` / touch `pointerdown`",
+            "visual": "Open `<pagefind-modal>`; the modal contains `input` + result list + footer hint (↑↓ / Tab · Enter · Esc)",
+            "aria": "`<pagefind-modal>` uses native `<dialog>` + `showModal()` internally (focus trap and prefix `aria-modal` are provided by pagefind)"
+        },
+        {
+            "state": "disabled",
+            "trigger": "`search.enable` is false (true in this repo; this branch is not present in the current build)",
+            "visual": "—",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "Two custom elements: `<pagefind-modal-trigger>` (trigger) and `<pagefind-modal>` (modal). Before upgrade, they are unknown elements (generic containers equivalent to `inline`); after upgrade, Pagefind generates a button and `<dialog>` inside.",
+        "keyboard": "After upgrade: Tab to the button, Enter to open, Esc to close, ↑↓ to move between results. Before upgrade, that placeholder button was **not focusable** (`tabindex=\"-1\"` + `aria-hidden=\"true\"`); the only entry point then was the `mod+k` global shortcut—keyboard-only readers, and readers before the script finished loading, could not find search.",
+        "aria": "Placeholder button explicitly declares `aria-hidden=\"true\"` (to avoid screen readers reading it twice); the modal's accessible name, `role=\"dialog\"`, and focus trap are all provided by Pagefind. The component itself does not declare `aria-label`.",
+        "contrast": [
+            {
+                "pair": "Search box text / Search box background (search-global.css's `search-text` and `search-modal-bg`)",
+                "light": "16.32",
+                "dark": "12.89",
+                "threshold": "≥ 4.5 (input text)"
+            },
+            {
+                "pair": "Secondary text (result summary / count) / search box background",
+                "light": "4.76",
+                "dark": "6.46",
+                "threshold": "≥ 4.5 (body)"
+            }
+        ],
+        "focusRing": "Component defines no focus ring: uses pagefind's `pf-outline-focus`, which maps to `color-accent` absent from tokens.json—variable chain breaks here and effectively falls back to the browser default outline.",
+        "target": "Placeholder button hit area is set by `pf-input-height` in pagefind CSS (38px), barely above WCAG 2.2's 24px; after upgrade, the actual button matches that size. On touch, `pointerdown` takes over early to avoid requiring two taps.",
+        "reducedMotion": "Component has no animation; modal entry/exit is controlled by pagefind's CSS; this repo does not override it.",
+        "notes": [
+            "Measurement basis: colors come from declared values in `search-global.css` (two variable sets: light / dark), calculated with the WCAG formula, 2 decimal places. Docs pages do not load pagefind CSS; the button seen in the browser is a fallback button, not sourced from the declared values here.",
+            "**Theme chain broken**: `pagefind-props.css` maps `pf-*` to `color-text` / `color-text-muted` / `color-border` / `color-accent` / `color-selection` / `color-surface-secondary` / `font-body` / `shadow-*`; none of these keys exist in tokens.json (current keys are `color-fg-default`, `color-fg-muted`, `color-border-default`, `color-accent-solid`, etc.). Variables fail at the computed-value stage, so pagefind component visuals fall back to their respective CSS fallback values instead of following the site theme.",
+            "The script in `is:inline` overrides `Intl.Segmenter` (only applies to `granularity: \"word\"` calls whose language is in zh/ja/ko/th) to reconcile Chinese tokenization differences between Pagefind build-time (Rust) and query-time (browser). It is a global side effect: other code on the same page that depends on `Intl.Segmenter` gets the same patched implementation.",
+            "The code in `astro:after-swap` that rebuilds the modal depends on `(oldModal as any).instance?.componentsByType` — pagefind's internal structure; a minor version upgrade can break it (failure mode: the search box disappears after a page change).",
+            "`placeholder` only feeds the trigger attribute; the actual input is inside the modal and rendered by pagefind using the copy in `common.searchPlaceholder`. The two copy sources differ; update both when changing an entry."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": [],
+        "none": "Colors / metrics: 0 tokens in this component's own styles (it delegates the theme to pagefind's `pf-*` variables; mapping table in `pagefind-props.css`). None of the 11 `color-*` / `font-body` / `shadow-*` keys referenced by that mapping table exist in tokens.json, so this chain is actually broken — see Accessibility · Supplement."
+    },
+    "sizes": {
+        "title": "Sizing (pagefind variable mapping)",
+        "columns": ["Part", "size", "Description", "Source"],
+        "rows": [
+            ["Search input height", "38px", "`pf-input-height`", "pagefind-props.css"],
+            ["Search box max width", "480px", "`pf-searchbox-max-width`", "pagefind-props.css"],
+            ["Modal", "max-width 40rem", "`pf-modal-max-width`, top `10dvh`", "pagefind-props.css"],
+            [
+                "Result thumbnails",
+                "64px × 48px",
+                "`pf-image-width` / `pf-image-height`",
+                "pagefind-props.css"
+            ]
+        ]
+    },
+    "forbidden": [
+        "Load `pagefind-component-ui.js` unconditionally above the fold: 38.3KB gz is larger than the site's entire first-screen JS, effectively making every visitor pay for a search they never clicked.",
+        "Removing the placeholder button: pagefind loads on demand; without a placeholder, the initial viewport shows \"search box missing\".",
+        "Putting two `<pagefind-modal>` on the same page: `document.querySelector` selects the first; the second is never opened.",
+        "Adding `tabindex=\"0\"` to the placeholder button: it `aria-hidden`; focusing it is equivalent to focusing a control hidden from screen readers.",
+        "Treating the `Intl.Segmenter` patch as a long-term fix: once Pagefind aligns tokenization, this block must be removed; otherwise it adds an extra global side effect."
+    ],
+    "related": ["notice"]
+}

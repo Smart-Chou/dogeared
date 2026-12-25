@@ -1,0 +1,139 @@
+{
+    "slug": "badge",
+    "kind": "ui",
+    "name": "Badge",
+    "cn": "badge",
+    "layer": "ui",
+    "spec": "packages/ui/src/Badge.astro (implementation-led · 该阶段, migrated to packages/ui)",
+    "source": "packages/ui/src/Badge.astro",
+    "purpose": "Inline status/category badge: follows headings, list items, or cards, using a short, readable word to explain \"what this is\". Visually a pill; should not compete with the main body font weight.",
+    "notFor": [
+        "Clickable navigation or filter → `Tag` (atom) or Button: logo has no `href` and is not in the Tab sequence.",
+        "Removable tag → closable variant of `Tag`.",
+        "Carrying unique information (e.g., \"Offline\" written only in the badge): badge is a visual duplicate; the main text must convey the same information.",
+        "Counters (comment count / view count) → use monospaced numbers in main text, do not pack into a pill.",
+        "Status column in tables → this is data expression outside of `Skeleton` / `Alert`; confirm column width and alignment first."
+    ],
+    "props": [
+        {
+            "name": "variant",
+            "type": "`\"default\" | \"note\" | \"tip\" | \"danger\" | \"success\" | \"warning\"`",
+            "default": "`\"default\"`",
+            "values": "6 semantic tones",
+            "notes": "Color semantics correspond to §5.5 tone dictionary (`default` is neutral). `tip` uses a hard-coded blue set, not controlled by theme tokens."
+        },
+        {
+            "name": "size",
+            "type": "`\"sm\" | \"md\" | \"lg\"`",
+            "default": "`\"md\"`",
+            "values": "sm / md / lg",
+            "notes": "Only modify font size and padding; do not use `class` to override dimensions in pages (§6.1 N3)."
+        }
+    ],
+    "slots": [
+        {
+            "name": "default (single slot)",
+            "required": "Yes",
+            "notes": "Plain text, or \"one icon + text\". Inserting `<a>` turns the badge into a link container—that belongs to `Tag`."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "`variant` determines bg/fg color; radius relies on old key `radius-full` (tokens.json lacks this key → tested as square corners)",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "—",
+            "visual": "N/A: logo has no pointer interaction",
+            "aria": "—"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "—",
+            "visual": "N/A: not focusable",
+            "aria": "—"
+        },
+        {
+            "state": "disabled",
+            "trigger": "—",
+            "visual": "N/A: badge has no disabled state—do not use low-opacity \"vacation mode\" disabled style",
+            "aria": "—"
+        },
+        {
+            "state": "selected",
+            "trigger": "—",
+            "visual": "N/A: use `variant` for semantics, do not use \"selected\" for categorization",
+            "aria": "—"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<span>` inline element. Visually a pill, semantically part of the main text—screen readers read \"Article Title Updated\" in order.",
+        "keyboard": "Not focusable, no keyboard interaction; no hover state.",
+        "aria": "No ARIA added: badge is not a `role=\"status\"` (it does not change with requests) and does not need `aria-label`. If the badge is the sole source of status, write a sentence in the main text.",
+        "contrast": [
+            {
+                "pair": "tip variant: text hsl(210,50%,75%) / bg hsla(210,50%,30%,.2) layered on paper bg",
+                "light": "1.36",
+                "dark": "8.71",
+                "threshold": "Debt · below 4.5"
+            },
+            {
+                "pair": "danger variant: text color uses default hue 0 (S 50% / L 70%), bg is same hue L 30% + alpha.2",
+                "light": "1.81",
+                "dark": "6.65",
+                "threshold": "Debt · below 4.5"
+            },
+            {
+                "pair": "success variant: text hsl(140,40%,65%) / bg hsla(140,50%,30%,.2)",
+                "light": "1.46",
+                "dark": "8.10",
+                "threshold": "Debt · below 4.5"
+            },
+            {
+                "pair": "warning variant: text hsl(40,60%,70%) / bg hsla(40,60%,30%,.2)",
+                "light": "1.28",
+                "dark": "9.20",
+                "threshold": "Debt · below 4.5"
+            },
+            {
+                "pair": "default / note: all old keys missing → actually inherits body color / canvas bg",
+                "light": "8.95",
+                "dark": "10.57",
+                "threshold": "≥ 4.5 (inherited reading)"
+            }
+        ],
+        "focusRing": "N/A (not focusable).",
+        "target": "N/A (not an interactive control).",
+        "reducedMotion": "N/A: component has no transitions or animations.",
+        "notes": [
+            "Measured metric: translucent bg is composited with page bg before calculating ratio (light bg uses `--color-bg-canvas` paper bg, dark uses same key's dark value), color value derived from `tokens.json` palette and component hsla literals, 2 decimal places.",
+            "All four color variants in light theme are below 4.5 (axe measured 1.28–1.81 in browser), while dark theme passes—this is the consequence of \"hard-coded colors, no theme connection\". Convergence direction: §3.4.5's `--color-status-*` trio (bg / fg / border), unified to 该阶段.",
+            "The reason `default` / `note` variants \"pass\" is that their old keys (`bg-elevated` / `text-muted` / `accent`) do not exist in tokens.json, causing color declarations to fail and fallback to inherited body color—it's not design compliance, it's a failure to apply."
+        ]
+    },
+    "tokens": {
+        "color": [],
+        "metric": ["--font-weight-medium", "--text-xs", "--text-sm"],
+        "none": "Color: 0 tokens. The three old keys `bg-elevated` / `text-muted` / `accent` used in the component do not exist in tokens.json; the four color variants are hsla literals (already recorded as debt per §6.2, to be converged to 该阶段). Metrics `text-body-sm` and `radius-full` are also missing."
+    },
+    "sizes": {
+        "title": "Dimensions (measured implementation, all literals)",
+        "columns": ["size", "Font size", "Padding", "Radius"],
+        "rows": [
+            ["sm", "`--text-xs` (12)", "2px 7px", "Old key `radius-full` missing → square corners"],
+            ["md", "`--text-sm` (14)", "3px 10px", "Same as above"],
+            ["lg", "Old key `text-body-sm` missing → inherits 16", "5px 14px", "Same as above"]
+        ]
+    },
+    "forbidden": [
+        "Using `class` to override dimensions or colors in pages (§6.1 N3).",
+        "Using badges to replace status descriptions in main text—color is not a secondary channel.",
+        "Adding `href` / `onclick` to badges: that belongs to `Tag` or Button.",
+        "Add a 7th `variant`: the color tone closed set is determined by §5.5 tone dictionary.",
+        "Make the badge the sole accessible name (e.g., leave only Badge in an icon button)."
+    ],
+    "related": ["tag", "skeleton"]
+}

@@ -1,0 +1,19 @@
+---
+/**
+ * home ([locale] template route, 该阶段)
+ *
+ * Single implementation in src/pages/index.astro; this file only handles template language routing and getStaticPaths.
+ *
+ * Two boundaries:
+ * 1. Only take over languages **without hand-written routes**: zh has no prefix, en has src/pages/en/**, neither is generated here.
+ * 2. Only 5 template routes exist; article fallback and noindex handled uniformly by root home per locale.
+ */
+import HomePage from "~/pages/index.astro";
+import { templateLocales } from "~/utils/i18n";
+
+export function getStaticPaths() {
+    return templateLocales().map((locale) => ({ params: { locale } }));
+}
+---
+
+<HomePage />

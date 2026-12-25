@@ -1,0 +1,41 @@
+---
+/**
+ * /design/components/ui-button/ — Button doc page
+ * Data: src/pages/design/_docs/data/components/ui-button.json
+ * Example links point to real internal routes (/donate/ and /blog/), ensuring they are clickable paths rather than dead links.
+ * Contract: implementation is source of truth (`packages/ui/src/Button.astro`, migrated to packages/ui).
+ * Site-side src/components/UI/Button.astro is git symlink (same file as in package),
+ * import below uses that path because verify-component-docs D3 still validates site path.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Button from "~/components/UI/Button.astro";
+
+const doc = byComponentSlug("ui-button");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="row"
+        caption="primary: white text + `btn-primary-bg` (legacy key missing → bg transparent, nearly invisible in light theme)"
+    >
+        <Button href="/donate/" variant="primary">Please get me a coffee.</Button>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="row"
+        caption="secondary: outline + accent text (both legacy keys missing → outline invisible)"
+    >
+        <Button href="/blog/" variant="secondary">View all articles.</Button>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="row"
+        caption="External link usage: target + rel provided by caller, component does not guess"
+    >
+        <Button href="/friends/" variant="secondary" target="_blank" rel="noopener noreferrer">
+            Friend Links
+        </Button>
+    </DemoFrame>
+</ComponentDoc>

@@ -1,0 +1,37 @@
+---
+/**
+ * SitePlayerGate — player gate script (spec §6.3: ≤0.5KB gz)
+ *
+ * Separate component for one reason only: to keep `<script>` at the **file top level**.
+ * It must be **conditionally** rendered by the parent component (`SitePlayer.astro`) — no radio means no output at all,
+ * the player chunk is never requested. If `<script>` were wrapped in the parent file's `{cond && (...)}` expression,
+ * Prettier's astro parser would fail to parse (`SyntaxError: Unexpected token`), and
+ * `pnpm lint` is the CI gate; moving it to a separate file satisfies both.
+ *
+ * The condition is written here rather than in the player module so that visitors who have never pressed play download
+ * zero player code: only if localStorage has an armed flag, or the site is configured always, is the chunk fetched.
+ */
+---
+
+<script>
+    import { radioPersistMode, radioArmedKey } from "~/config/radio-flags";
+
+    const armIfNeeded = () => {
+        if (radioPersistMode === "always") return true;
+        try {
+            if (localStorage.getItem(radioArmedKey) === "1") return true;
+        } catch {
+            /* Privacy mode: only the explicit button on the /radio/ page can summon the player */
+        }
+        // The `/radio/` page has its own summon button: this page must mount, otherwise the button does nothing
+        return Boolean(document.querySelector("[data-radio-open]"));
+    };
+
+    if (armIfNeeded()) {
+        void import("~/scripts/site-player");
+    }
+
+    document.addEventListener("astro:page-load", () => {
+        if (armIfNeeded()) void import("~/scripts/site-player");
+    });
+</script>

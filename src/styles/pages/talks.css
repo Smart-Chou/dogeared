@@ -1,0 +1,287 @@
+/* ============================================================
+   Essays (v1; visual redo talks_blinko_1 / _2)
+   ------------------------------------------------------------
+   Layout: PageHero (kicker + h1 + lede + stats row)
+        Two-column (left sticky filter / right timeline: date column + rail + cards)
+        Empty/error states handled by DataState.
+   Constraints:
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px.
+   Breakpoints allowed: 450 / 768 / 1024 only (DESIGN.md §5.6; mobile-first, two-column upgrade at 1024).
+   - All rules are scoped to `.talks` (plus two:has() rules to cap page width).
+   Zero client JS: sticky and top horizontal scroll are pure CSS.
+   ============================================================ */
+
+/* Default.content is article body width; essays page needs 1200 outer frame + narrower reading rail.
+   `.main` uses margin-inline:auto (auto margins consume stretch), causing width to revert to fit-content,
+   page cards must explicitly fill the width, otherwise they only reach 849px at 1440px. */
+.main:has(> .content > .talks) {
+    width: 100%;
+}
+
+.main > .content:has(> .talks) {
+    max-width: var(--layout-content);
+}
+
+.talks {
+    /* Date column width 8rem not in token set (D7): register as page-scoped var via --space-* combo,
+       rail and grid read same value to avoid two magic numbers. */
+    --talks-date-col: calc(var(--space-16) * 2);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    padding-block: var(--space-6) var(--space-16);
+}
+
+/* Column flex children default min-width:auto, long body/URL can stretch full page width */
+.talks > * {
+    min-inline-size: 0;
+}
+
+/* ── Header (PageHero provides layout; this only supplements page-level elements) ─────────── */
+
+.talks-source {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--space-8);
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-fg-link);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .talks-source:hover {
+        color: var(--color-fg-link-hover);
+        text-decoration: underline;
+        text-underline-offset: var(--space-1);
+    }
+}
+
+.talks-source:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* ── Two-column layout ─────────────────────────────────────────────── */
+
+.talks-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: start;
+    min-inline-size: 0;
+}
+
+.talks-filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.talks-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+}
+
+/* Two-column upgrade at 1024: 3.5 grid: 8.5 grid (12-grid approx).
+   768–1023 no upgrade → filter stays above content as horizontal scroll, does not squeeze timeline . */
+@media (min-width: 1024px) {
+    .talks-layout--two-col {
+        grid-template-columns: minmax(0, 3.5fr) minmax(0, 8.5fr);
+        gap: var(--space-10);
+    }
+
+    .talks-filters {
+        position: sticky;
+        inset-block-start: calc(var(--layout-header-height) + var(--space-6));
+    }
+}
+
+/* ── Tag atom (neutral / sm) ─────────────────────── */
+
+.talks-topics {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    margin: 0;
+    /* <1024: single-row horizontal scroll (pure CSS, no JS; no conflict with page vertical scroll) */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding: 0 0 var(--space-2);
+    list-style: none;
+}
+
+.talks-topic {
+    display: inline-flex;
+    flex: none;
+}
+
+/* Scroll container is focusable via Tab (Chrome+): add unified focus ring.
+   Must come after global:focus-visible rule — wins here via 0,2,0 class+pseudo specificity. */
+.talks-topics:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/* ≥1024: topic cloud wraps, no scroll container (axe scrollable-region-focusable
+   and invisible scroll region both disappear). Must follow overflow-x:auto above, otherwise overridden. */
+@media (min-width: 1024px) {
+    .talks-topics {
+        flex-wrap: wrap;
+        overflow-x: visible;
+        padding-block-end: 0;
+    }
+}
+
+.talks-topic__count {
+    margin-inline-start: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    /* The tag's background color is --color-bg-muted: For small text using fg-muted, the contrast is only 4.17 < 4.5, so use the default foreground color. */
+    color: var(--color-fg-default);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Timeline ───────────────────────────────────────────────── */
+
+.talks-track {
+    position: relative;
+    margin-inline: 0;
+    inline-size: 100%;
+    min-inline-size: 0;
+}
+
+.talks-timeline {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Date track: a 1px vertical line falls on the right edge of the date column (in the column inter-groove, not pressing any text).
+   Use real elements instead of pseudo-elements: axe encounters absolutely positioned pseudo-elements and determines that 'background color cannot be determined'.
+   The contrast check for the entire timeline will be downgraded to incomplete. */
+.talks-rail {
+    position: absolute;
+    inset-block: var(--space-2);
+    inset-inline-start: var(--talks-date-col);
+    inline-size: 1px;
+    background-color: var(--color-border-subtle);
+}
+
+.talks-entry {
+    display: grid;
+    grid-template-columns: var(--talks-date-col) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+    min-inline-size: 0;
+}
+
+.talks-entry__day {
+    margin: 0;
+    padding-block-start: var(--space-5);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+/* EssayItem unified to Card atom paper/hover language (card component unchanged:
+   /design/components/essayitem/ doc pages still use old spec). Three selectors override Astro
+   scoped attribute selectors (.essay-card[data-astro-cid-*] = 0,2,0). */
+.talks .talks-entry .essay-card {
+    min-inline-size: 0;
+    border-color: var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+    box-shadow: var(--shadow-1);
+    transition:
+        border-color var(--duration-fast) var(--ease-standard),
+        box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+/* External link hit area: desktop 32, mobile ≥44 (acceptance "external link hit area ≥44" only for 375/390) */
+.talks .talks-entry .essay-card .essay-card__source {
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+}
+
+@media (hover: hover) {
+    .talks .talks-entry .essay-card:hover {
+        border-color: var(--color-border-default);
+        box-shadow: var(--shadow-3);
+    }
+}
+
+/* ── DataState: empty / error states (only page-level layout here) ── */
+
+.talks-state {
+    min-inline-size: 0;
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+    .talks-layout {
+        gap: var(--space-6);
+    }
+
+    .talks-timeline {
+        gap: var(--space-5);
+    }
+
+    .talks-rail {
+        display: none;
+    }
+
+    .talks-entry {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+    }
+
+    .talks-entry__day {
+        padding-block-start: 0;
+        text-align: start;
+    }
+
+    /* Mobile: external link hit area ≥44×44 (P3 mobile item) */
+    .talks-source,
+    .talks .talks-entry .essay-card .essay-card__source {
+        min-block-size: var(--space-11);
+    }
+
+    .talks .talks-entry .essay-card .essay-card__source {
+        inline-size: var(--space-11);
+        block-size: var(--space-11);
+    }
+}
+
+@media (max-width: 450px) {
+    .talks {
+        gap: var(--space-8);
+    }
+}
+
+/* G-18: all site transitions zeroed (component-built-in zeroing not repeated). */
+@media (prefers-reduced-motion: reduce) {
+    .talks-source,
+    .talks .talks-entry .essay-card {
+        transition: none;
+    }
+}

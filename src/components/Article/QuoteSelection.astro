@@ -1,0 +1,347 @@
+---
+/**
+ * Article text selection → quote card overlay
+ *
+ * Shell and styles live here; behavior is in `~/scripts/quote-selection.ts` and **only appears in the body copy
+ * Only immediately after a non-empty selection `import()`** — users who have never selected text don't download this script,
+ * Quote-card renderer (`~/scripts/quote-card.ts`) loads only when "Make Quote Card" is clicked.
+ *
+ * Modal reuses overlays.css base (`.ovl` + `[data-overlay="quote"]`):
+ * Closed state: no `data-overlay`, no element `hidden`, 0 requests; open state handled by `overlay.ts`.
+ * Focus return / Tab trap / overlay scroll lock / Esc — not reimplemented here.
+ */
+import { getLocale } from "~/utils/i18n";
+
+interface Props {
+    title: string;
+    author?: string;
+    locale?: string;
+}
+
+const { title, author = "", locale: rawLocale = "zh" } = Astro.props;
+const locale = getLocale(rawLocale);
+const isEn = locale === "en";
+
+const copy = {
+    toolbar: isEn ? "Make a quote card" : "做成金句卡",
+    dialogTitle: isEn ? "Quote card" : "金句卡",
+    close: isEn ? "Close" : "关闭",
+    download: isEn ? "Download PNG" : "下载 PNG",
+    pending: isEn ? "Rendering…" : "正在渲染…",
+    canvasLabel: isEn ? `Quote card preview, 1080 × 1440.` : `金句卡预览，1080 × 1440。`,
+    size: "3:4 · 1080 × 1440",
+};
+---
+
+<div
+    class="quote-selection"
+    data-quote-selection
+    data-quote-title={title}
+    data-quote-author={author}
+    data-quote-download-name="quote-card-1080x1440.png"
+    data-quote-pending={copy.pending}
+>
+    <div class="quote-toolbar" data-quote-toolbar hidden>
+        <button
+            type="button"
+            class="quote-toolbar__btn"
+            data-quote-action="create"
+            aria-haspopup="dialog"
+        >
+            <span class="quote-toolbar__dot" aria-hidden="true"></span>
+            {copy.toolbar}
+        </button>
+    </div>
+
+    <div
+        class="ovl quote-dialog"
+        data-quote-dialog
+        data-quote-state="idle"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quote-dialog-title"
+        aria-hidden="true"
+        hidden
+    >
+        <div class="ovl__panel quote-dialog__panel">
+            <h2 class="ovl__title quote-dialog__title" id="quote-dialog-title">
+                {copy.dialogTitle}
+            </h2>
+            <button
+                class="ovl__close quote-dialog__close"
+                type="button"
+                data-quote-action="close"
+                data-ovl-close
+                aria-label={copy.close}
+            >
+                <span aria-hidden="true">×</span>
+            </button>
+            <div class="quote-dialog__body">
+                <div class="quote-dialog__stage">
+                    <canvas
+                        class="quote-dialog__canvas"
+                        data-quote-canvas
+                        width="1080"
+                        height="1440"
+                        role="img"
+                        aria-label={copy.canvasLabel}></canvas>
+                </div>
+                <div class="quote-dialog__side">
+                    <p class="quote-dialog__eyebrow">
+                        <span class="quote-dialog__dot" aria-hidden="true"></span>
+                        {copy.size}
+                    </p>
+                    <p class="quote-dialog__status" data-quote-status role="status">
+                        {copy.pending}
+                    </p>
+                    <div class="quote-dialog__actions">
+                        <a class="quote-dialog__action" data-quote-download download>
+                            {copy.download}
+                        </a>
+                        <button
+                            class="quote-dialog__action quote-dialog__action--ghost"
+                            type="button"
+                            data-quote-action="close"
+                            data-ovl-close
+                        >
+                            {copy.close}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    /**
+     * Inline bootstrap (bundled with page, ~0.4 KB gz): only does "arming" —
+     * Loads `import()` behavior module on first non-empty selection in article body.
+     * Page JS budget 40 KB; renderer and interaction modules are not on this static chain.
+     */
+    const boot = window as unknown as { __quoteSelectionArmed?: boolean };
+    if (!boot.__quoteSelectionArmed) {
+        boot.__quoteSelectionArmed = true;
+        let armed = false;
+        const arm = () => {
+            if (armed) return;
+            const selection = document.getSelection();
+            if (!selection || selection.isCollapsed || !selection.toString().trim()) return;
+            if (!selection.anchorNode?.parentElement?.closest("#post-content .article-content"))
+                return;
+            armed = true;
+            void import("~/scripts/quote-selection").then((mod) => mod.initQuoteSelection());
+        };
+        document.addEventListener("selectionchange", arm, { passive: true });
+    }
+</script>
+
+<style>
+    /* ── Floating Toolbar ─────────────────────────────────────────── */
+
+    .quote-toolbar {
+        position: fixed;
+        z-index: 1050;
+        display: flex;
+        padding: var(--space-2xs);
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-pill);
+        box-shadow: var(--shadow-3, var(--shadow-md));
+        animation: quote-toolbar-in var(--duration-fast) var(--ease-standard) both;
+    }
+
+    /* `[hidden]` UA display:none is overridden by the display:flex above — explicitly forced off */
+    .quote-selection .quote-toolbar[hidden] {
+        display: none;
+    }
+
+    .quote-toolbar__btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-block-size: 2.75rem;
+        padding: var(--space-2) var(--space-4);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-wide);
+        color: var(--color-fg-heading);
+        background: transparent;
+        border: 0;
+        border-radius: var(--radius-pill);
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .quote-toolbar__dot {
+        inline-size: 6px;
+        block-size: 6px;
+        flex: none;
+        border-radius: var(--radius-pill);
+        background: var(--color-accent-solid);
+    }
+
+    @media (hover: hover) {
+        .quote-toolbar__btn:hover {
+            background: var(--color-bg-hover, var(--color-bg-sunken));
+        }
+    }
+
+    .quote-toolbar__btn:focus-visible {
+        outline: 2px solid var(--color-ring-focus);
+        outline-offset: 2px;
+    }
+
+    @keyframes quote-toolbar-in {
+        from {
+            opacity: 0;
+            translate: 0 4px;
+        }
+        to {
+            opacity: 1;
+            translate: 0 0;
+        }
+    }
+
+    /* ── Overlay ───────────────────────────────────────────────── */
+
+    /* `[data-overlay].ovl` display:flex overrides [hidden] display:none — kill it */
+    .quote-selection .quote-dialog[hidden] {
+        display: none;
+    }
+
+    .quote-selection .quote-dialog__panel {
+        display: grid;
+        gap: var(--space-4);
+        inline-size: min(58rem, 100%);
+        max-block-size: min(88dvh, 56rem);
+        padding: var(--space-5);
+    }
+
+    .quote-dialog__close {
+        font-size: var(--text-lg);
+        line-height: 1;
+    }
+
+    .quote-dialog__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+        align-items: start;
+        gap: var(--space-5);
+    }
+
+    .quote-dialog__stage {
+        display: flex;
+        justify-content: center;
+        min-inline-size: 0;
+    }
+
+    /* Canvas scales proportionally from intrinsic 1080×1440: no hard-coded width, avoids max-height distortion */
+    .quote-dialog__canvas {
+        display: block;
+        inline-size: auto;
+        block-size: auto;
+        max-inline-size: 100%;
+        max-block-size: min(64dvh, 32rem);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-sm);
+        background: var(--color-bg-surface);
+    }
+
+    .quote-dialog__side {
+        display: grid;
+        gap: var(--space-3);
+        min-inline-size: 0;
+    }
+
+    .quote-dialog__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-wide);
+        color: var(--color-fg-muted);
+    }
+
+    .quote-dialog__dot {
+        inline-size: 5px;
+        block-size: 5px;
+        flex: none;
+        border-radius: var(--radius-pill);
+        background: var(--color-accent-solid);
+    }
+
+    .quote-dialog__status {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        line-height: 1.6;
+        color: var(--color-fg-muted);
+    }
+
+    .quote-dialog__status[data-tone="error"] {
+        color: var(--color-danger-text, var(--color-accent-solid));
+    }
+
+    .quote-dialog__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    .quote-dialog__action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-block-size: 2.75rem;
+        padding: var(--space-2) var(--space-4);
+        font-size: var(--text-sm);
+        font-weight: var(--font-weight-medium);
+        color: var(--color-bg-surface);
+        background: var(--color-fg-heading);
+        border: 1px solid var(--color-fg-heading);
+        border-radius: var(--radius-md);
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    /* Not ready: visually weakened and non-clickable, but no aria-disabled (<a> without href is generic role) */
+    .quote-dialog__action[data-quote-download]:not([href]) {
+        opacity: 0.55;
+        pointer-events: none;
+    }
+
+    .quote-dialog__action--ghost {
+        color: var(--color-fg-heading);
+        background: transparent;
+        border-color: var(--color-border-default, var(--color-border-subtle));
+    }
+
+    .quote-dialog__action:focus-visible {
+        outline: 2px solid var(--color-ring-focus);
+        outline-offset: 2px;
+    }
+
+    @media screen and (max-width: 640px) {
+        .quote-selection .quote-dialog__panel {
+            inline-size: 100%;
+            max-block-size: 92dvh;
+            padding: var(--space-4);
+        }
+
+        .quote-dialog__body {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-3);
+        }
+
+        .quote-dialog__canvas {
+            max-block-size: 52dvh;
+        }
+
+        .quote-dialog__side {
+            justify-items: stretch;
+        }
+    }
+</style>

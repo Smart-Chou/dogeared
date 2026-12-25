@@ -1,0 +1,62 @@
+---
+/**
+ * /design/atoms/alert/ — Alert doc page
+ * Data: src/pages/design/_docs/data/alert.json · Contract: DESIGN.md §5.6.11
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import Alert from "~/components/UI/atom/Alert.astro";
+import Button from "~/components/UI/atom/Button.astro";
+import Link from "~/components/UI/atom/Link.astro";
+
+const doc = bySlug("alert");
+const tones = ["neutral", "success", "warning", "danger", "info"] as const;
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame layout="stack" caption="tone × 5: tone expressed via icon + copy, not just color">
+        {
+            tones.map((tone) => (
+                <Alert tone={tone} title={`${tone} Prompt`}>
+                    Tone is conveyed by icon and copy; the border does not carry the 3:1 contrast
+                    requirement.
+                </Alert>
+            ))
+        }
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="dismissible: only render close button; remove owned by parent"
+    >
+        <Alert tone="info" dismissible closeLabel="Close info toast">
+            Dismissible prompt: component does not hold state; parent binds event or re-renders.
+        </Alert>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="live: polite → role=status; assertive → role=alert (only used for runtime insertion)"
+    >
+        <Alert tone="warning" live="polite" title="polite live region">
+            role=status: announces after current speech finishes.
+        </Alert>
+        <Alert tone="danger" live="assertive" title="assertive live region">
+            role=alert: use only when content is inserted at runtime by user action.
+        </Alert>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="icon=false + actions: omit icon when body text is clear enough"
+    >
+        <Alert tone="success" icon={false} title="No icon">
+            Icon can be turned off, but copy must convey state on its own.
+            <div slot="actions">
+                <Button variant="secondary" size="sm">Action</Button>
+                <Link href="/design/atoms/alert/" variant="inline">Details</Link>
+            </div>
+        </Alert>
+    </DemoFrame>
+</AtomDoc>

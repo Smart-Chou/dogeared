@@ -1,0 +1,747 @@
+/* ============================================================
+   Culture Aggregation 
+   ------------------------------------------------------------
+   Layout: index banner. Three per page, not three isolated cards: each is a full row
+   'Index | Source·Title·One-liner | Stats | Category Composition', on wide screens resembles a catalog page,
+   on narrow screens collapses to a single column. This prevents 'three cards floating in a 1200-wide grid' at 1440.
+
+   Why not auto-fill grid: item count fixed at 3 (may become 2 or 1 due to missing data),
+   auto-fill column count is viewport-derived, changing card count leaves gaps; here we simply fix it
+   'One item per row', column count not part of contract (opposite of albums criteria, where items number in dozens).
+
+   Constraints (same criteria as entities.css / entities-b.css):
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - Entire card is title link's::after hit area (stretched link): one card only one
+     Tab stop; screen reader announces title only once.
+   ============================================================ */
+
+.culture-grid {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.culture-grid__item {
+    display: flex;
+    min-inline-size: 0;
+}
+
+/* ── Banner ─────────────────────────────────────────────────── */
+
+.culture-card {
+    position: relative;
+    display: grid;
+    grid-template-areas:
+        "index"
+        "main"
+        "stats"
+        "foot";
+    gap: var(--space-4);
+    inline-size: 100%;
+    padding: var(--space-6);
+    border: 1px solid var(--color-border-subtle);
+    border-block-start: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+    transition:
+        border-color var(--duration-base) var(--ease-standard),
+        box-shadow var(--duration-base) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .culture-card:hover {
+        border-color: var(--color-border-default);
+        border-block-start-color: var(--color-accent-solid);
+        box-shadow: var(--shadow-3);
+    }
+
+    .culture-card:hover .culture-card__title-link {
+        color: var(--color-fg-link);
+    }
+
+    .culture-card:hover .culture-card__arrow {
+        transform: translateX(var(--space-1));
+    }
+}
+
+.culture-card__index {
+    grid-area: index;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.culture-card__main {
+    grid-area: main;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+.culture-card__kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.culture-card__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+}
+
+.culture-card__title-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    color: var(--color-fg-heading);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+/* Entire card is hot zone: one link per card, one tab stop. */
+.culture-card__title-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+}
+
+.culture-card__title-link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-xs);
+}
+
+.culture-card__arrow {
+    /* Baseline alignment makes 24px arrow sit higher than CJK glyphs (CJK ink center ~0.38em above baseline).
+       Change to center within its own line: lands on title's visual midline at both font sizes. */
+    align-self: center;
+    color: var(--color-fg-muted);
+    transition:
+        transform var(--duration-fast) var(--ease-standard),
+        color var(--duration-fast) var(--ease-standard);
+}
+
+/* Arrow matches title font-size tier: 24px for narrow panel (title 24px), 32px for wide (title 32px).
+   Icon size tokens are for adjacent body copy; here explicitly tied to title size so arrow doesn't become a footnote.
+   Selector goes four levels deep: Icon's own `.icon--md` carries Astro scope attribute; under equal specificity component styles
+   injected later win, so chain deliberately lengthened here. */
+.culture-card .culture-card__title-link .culture-card__arrow .icon {
+    font-size: var(--text-2xl);
+}
+
+.culture-card__note {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-default);
+}
+
+/* ── Stats ─────────────────────────────────────────────────── */
+
+.culture-card__stats {
+    grid-area: stats;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-6);
+    margin: 0;
+    padding: var(--space-4) 0 0;
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.culture-card__stat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.culture-card__stat-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.culture-card__stat-value {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-fg-heading);
+}
+
+/* ── Category composition ─────────────────────────────────────────────── */
+
+.culture-card__breakdown {
+    grid-area: foot;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-fg-muted);
+}
+
+.culture-card__breakdown-item + .culture-card__breakdown-item::before {
+    content: "·";
+    margin-inline-end: var(--space-2);
+    color: var(--color-border-strong);
+}
+
+/* ── Footnotes ─────────────────────────────────────────────────── */
+
+.culture-note {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+/* ── Wide screen: directory banner (index | main column | stats right column) ─────────────── */
+
+@media (min-width: 1024px) {
+    .culture-card {
+        grid-template-columns: var(--space-8) minmax(0, 1fr) auto;
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "index main stats"
+            "index foot stats";
+        column-gap: var(--space-8);
+        padding: var(--space-8);
+    }
+
+    .culture-card__title {
+        font-size: var(--text-3xl);
+    }
+
+    .culture-card .culture-card__title-link .culture-card__arrow .icon {
+        font-size: var(--text-3xl);
+    }
+
+    .culture-card__stats {
+        flex-direction: column;
+        align-items: flex-end;
+        text-align: end;
+        padding: 0 0 0 var(--space-6);
+        border-block-start: 0;
+        border-inline-start: 1px solid var(--color-border-subtle);
+    }
+
+    .culture-card__breakdown {
+        align-self: end;
+    }
+}
+
+/* ── Reduce motion ─────────────────────────────────────────────── */
+
+/* ── Cultural life four-track  ─────────────────────────────── */
+
+.culture-rails {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-block-start: var(--space-16);
+}
+
+.culture-rails__kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.culture-rails__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.culture-rails__meta {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-fg-muted);
+}
+
+.culture-rails__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    margin-block-start: var(--space-5);
+}
+
+.culture-rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+/* Track: desktop = update track (horizontal swipe), ≤768 = one of four snap segments. Same DOM, pure CSS. */
+.culture-rail__track {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0 0 var(--space-2);
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--space-1);
+    overscroll-behavior-x: contain;
+    box-sizing: border-box;
+}
+
+.culture-media__cell {
+    display: flex;
+    flex: 0 0 clamp(16rem, 24vw, 20rem);
+    min-inline-size: 0;
+    scroll-snap-align: start;
+}
+
+.culture-media {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    inline-size: 100%;
+    box-sizing: border-box;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-surface);
+    transition:
+        border-color var(--duration-base) var(--ease-standard),
+        box-shadow var(--duration-base) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .culture-media:hover {
+        border-color: var(--color-border-default);
+        box-shadow: var(--shadow-3);
+    }
+}
+
+/* Cover layer: placeholder layer always at bottom; image covers it when available, reveals placeholder on load failure (0 JS) */
+.culture-media__cover {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-sunken);
+}
+
+/* The placeholder layer is drawn in CSS (no HTML bytes): shown while the image is loading or fails */
+.culture-media__cover::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: var(--space-6);
+    block-size: var(--space-5);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-xs);
+    background-image: radial-gradient(
+        circle at 72% 28%,
+        currentColor 0 var(--space-1),
+        transparent var(--space-1)
+    );
+    transform: translate(-50%, -50%);
+    color: var(--color-fg-subtle);
+}
+
+.culture-media__cover-img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}
+
+.culture-media__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+/* Poster track (anime / movie): full poster on top, text below, narrower card */
+@media (min-width: 769px) {
+    .culture-rail[data-culture-rail="anime"] .culture-media__cell,
+    .culture-rail[data-culture-rail="cinema"] .culture-media__cell {
+        flex-basis: clamp(10rem, 14vw, 12.5rem);
+    }
+}
+
+.culture-rail[data-culture-rail="anime"] .culture-media__cover,
+.culture-rail[data-culture-rail="cinema"] .culture-media__cover {
+    aspect-ratio: 2 / 3;
+}
+
+/* Thumbnail track (bookshelf / music): small cover on left, text on right, more items per screen */
+.culture-rail[data-culture-rail="bookshelf"] .culture-media,
+.culture-rail[data-culture-rail="music"] .culture-media {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.culture-rail[data-culture-rail="bookshelf"] .culture-media__cover {
+    flex: none;
+    inline-size: var(--space-14);
+    aspect-ratio: 2 / 3;
+}
+
+.culture-rail[data-culture-rail="music"] .culture-media__cover {
+    flex: none;
+    inline-size: var(--space-14);
+    aspect-ratio: 1;
+}
+
+.culture-media__source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.culture-media__tag {
+    padding-inline: var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    text-transform: none;
+    color: var(--color-fg-default);
+}
+
+.culture-media__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+}
+
+/* Touch target ≥44×44 (G-22): text links padded to meet size, not relying on hover */
+.culture-media__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--space-11);
+    color: var(--color-fg-heading);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.culture-media__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-md);
+}
+
+.culture-media__link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-xs);
+}
+
+/* Arrows drawn with CSS: one sprite icon per card, 35 cards consume ~8KB HTML budget */
+.culture-media__arrow {
+    display: inline-block;
+    flex: none;
+    align-self: center;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-block-start: 1px solid currentColor;
+    border-inline-end: 1px solid currentColor;
+    transform: rotate(45deg);
+    color: var(--color-fg-muted);
+}
+
+.culture-media__meta,
+.culture-media__rating {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-muted);
+}
+
+.culture-media__rating {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-fg-default);
+}
+
+/* ── Douban entry heatmap  ─────────────────────────────── */
+
+.culture-heatmap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-block-start: var(--space-16);
+    padding: var(--space-6);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+    box-sizing: border-box;
+}
+
+.culture-heatmap__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+}
+
+.culture-heatmap__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-heading);
+}
+
+.culture-heatmap__legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+.culture-heatmap__legend-scale {
+    display: inline-flex;
+    gap: var(--space-1);
+}
+
+.culture-heatmap__swatch {
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-bg-muted);
+}
+
+/* Own horizontal scroll container: 53 columns at 375px inevitably overflow, scrolls itself, not page (G-19 exception) */
+.culture-heatmap__frame {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+}
+
+.culture-heatmap__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-block-end: var(--space-1);
+    box-sizing: border-box;
+}
+
+/* 53 columns at 375px inevitably scroll horizontally: scrolls itself, must be keyboard-focusable and scrollable
+   (axe `scrollable-region-focusable` is serious; role="img" gives it a name) */
+.culture-heatmap__body:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-xs);
+}
+
+.culture-heatmap__months {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--space-3);
+    gap: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+    white-space: nowrap;
+}
+
+/* Month row is purely decorative (already aria-hidden, semantic summary handled by role="img" aria-label).
+   Text uses `data-month` +::before: grid only 12px wide, 53 columns at 375px inevitably scroll
+   Container clips, real text nodes cause axe color-contrast to be incomplete (clipping prevents background adoption), but visual and screen reader unaffected.
+   background can't be sampled), while both visual and screen-reader results are unaffected. */
+.culture-heatmap__month::before {
+    content: attr(data-month);
+}
+
+.culture-heatmap__plot {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.culture-heatmap__weekdays {
+    display: grid;
+    grid-template-rows: repeat(7, var(--space-4));
+    gap: 0;
+    flex: 0 0 var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--space-4);
+    color: var(--color-fg-default);
+    white-space: nowrap;
+}
+
+.culture-heatmap__grid {
+    display: grid;
+    grid-template-rows: repeat(7, var(--space-3));
+    grid-auto-flow: column;
+    grid-auto-columns: var(--space-3);
+    gap: var(--space-1);
+}
+
+.culture-heatmap__cell {
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-bg-muted);
+}
+
+.culture-heatmap__cell--outside {
+    background-color: transparent;
+}
+
+/* All color steps derive from accent tokens (0 hex): opacity mixing defines the levels */
+.culture-heatmap__cell--1,
+.culture-heatmap__swatch--1 {
+    background-color: color-mix(in oklab, var(--color-accent-solid) 22%, var(--color-bg-surface));
+}
+
+.culture-heatmap__cell--2,
+.culture-heatmap__swatch--2 {
+    background-color: color-mix(in oklab, var(--color-accent-solid) 44%, var(--color-bg-surface));
+}
+
+.culture-heatmap__cell--3,
+.culture-heatmap__swatch--3 {
+    background-color: color-mix(in oklab, var(--color-accent-solid) 68%, var(--color-bg-surface));
+}
+
+.culture-heatmap__cell--4,
+.culture-heatmap__swatch--4 {
+    background-color: var(--color-accent-solid);
+}
+
+.culture-heatmap__summary {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-default);
+}
+
+.culture-heatmap__footnote {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-muted);
+}
+
+/* ── Breakpoint: ≤768 single column + four-stop snap (whole-card alignment between stops) ──────────── */
+
+@media (max-width: 768px) {
+    .culture-rails {
+        margin-block-start: var(--space-12);
+    }
+
+    .culture-rails__list {
+        gap: var(--space-8);
+    }
+
+    /* Card width 78% + 4px gap: scrolling to the end won't leave a half card ("No Half Cards") */
+    .culture-media__cell {
+        flex-basis: 78%;
+    }
+
+    /* Poster track uses a different width from text cards: 2:3 posters filling 78% would make one card fill the screen; change to ~2–3 cards visible */
+    .culture-rail[data-culture-rail="anime"] .culture-media__cell,
+    .culture-rail[data-culture-rail="cinema"] .culture-media__cell {
+        flex-basis: clamp(9.5rem, 34vw, 11rem);
+    }
+
+    .culture-heatmap {
+        padding: var(--space-4);
+    }
+}
+
+@media (max-width: 450px) {
+    .culture-media__cell {
+        flex-basis: 86%;
+    }
+
+    .culture-rails__title {
+        font-size: var(--text-xl);
+    }
+
+    .culture-heatmap {
+        margin-block-start: var(--space-12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .culture-card,
+    .culture-card__title-link,
+    .culture-card__arrow {
+        transition: none;
+    }
+
+    .culture-card:hover .culture-card__arrow {
+        transform: none;
+    }
+
+    .culture-media,
+    .culture-media__link {
+        transition: none;
+    }
+
+    .culture-rail__track,
+    .culture-heatmap__body {
+        scroll-behavior: auto;
+    }
+}

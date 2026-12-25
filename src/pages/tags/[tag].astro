@@ -1,0 +1,19 @@
+---
+/**
+ * tag detail (Chinese)
+ * styles in src/styles/pages/tags.css. Pagination URL rule unchanged (G2 contract).
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/tags.css";
+import { getLocale } from "~/utils/i18n";
+import TagPostsContent from "~/components/Pages/TagPostsContent.astro";
+import { makeTagPostsGetStaticPaths } from "~/utils/tag-paths";
+
+// Chinese tag page (English tags go /en/tags/)
+export const getStaticPaths = makeTagPostsGetStaticPaths("zh");
+
+const { articles } = Astro.props;
+const locale = getLocale(Astro.currentLocale || "zh");
+---
+
+<TagPostsContent articles={articles} locale={locale} />

@@ -1,0 +1,56 @@
+---
+/**
+ * /design/atoms/divider/ — Divider doc page
+ * Data: src/pages/design/_docs/data/divider.json · Contract: DESIGN.md §5.6.8
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import Divider from "~/components/UI/atom/Divider.astro";
+
+const doc = bySlug("divider");
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame layout="stack" caption="horizontal · spacing none (<hr>: structured separator)">
+        <p>Previous group</p>
+        <Divider orientation="horizontal" spacing="none" />
+        <p>Next group</p>
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="horizontal · spacing sm">
+        <p>Previous group</p>
+        <Divider orientation="horizontal" spacing="sm" />
+        <p>Next group</p>
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="horizontal · spacing md (default)">
+        <p>Previous group</p>
+        <Divider orientation="horizontal" spacing="md" />
+        <p>Next group</p>
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="horizontal · spacing lg">
+        <p>Previous group</p>
+        <Divider orientation="horizontal" spacing="lg" />
+        <p>Next group</p>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="runway"
+        caption="vertical: container must be flex (align-self: stretch fills 40 height)"
+    >
+        <span>Left</span>
+        <Divider orientation="vertical" spacing="md" />
+        <span>Right</span>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="decorative=true: pure visual whitespace, aria-hidden (screen readers won't hear 'separator')"
+    >
+        <p>Previous group</p>
+        <Divider orientation="horizontal" spacing="sm" decorative />
+        <p>Next group</p>
+    </DemoFrame>
+</AtomDoc>

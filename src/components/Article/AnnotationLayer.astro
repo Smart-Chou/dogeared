@@ -1,0 +1,237 @@
+---
+/**
+ * Article body selection highlight layer + annotation toolbar
+ *
+ * Component only provides the "shell": a hidden toolbar + a `role="status"` live region. Highlight is not pre-rendered
+ * (data lives in browser localStorage), so there is no body content here — all `<mark>`
+ * are wrapped by `~/scripts/annotation-layer.ts` at runtime.
+ *
+ * Three cost tiers, loaded progressively:
+ *  1. **Closed state** (no annotations, no selection): only this component's inline bootstrap (~0.5 KB gz)
+ *  attached to the page static chain, `import()` never fires → 0 extra requests;
+ *  2. **Has historical annotations**: `localStorage` loads behavior module only when docId appears in `import()`,
+ *  highlights repainted on refresh;
+ *  3. **First text selection in body**: same, `import()` fires once, then stays resident.
+ *
+ * Highlight appearance reuses `src/styles/pages/annotations.css`'s `mark.annotation-mark`
+ * (finalized render state: only changes background color and an inner shadow, zero layout shift). This component does not rewrite it,
+ * nor touch `article.css` / `overlays.css`.
+ */
+import "~/styles/pages/annotations.css";
+import { getLocale } from "~/utils/i18n";
+import AnnotationHud from "~/components/Article/AnnotationHud.astro";
+
+interface Props {
+    /** Article slug: annotation `docId` is derived from it (`article:<slug>`), so same-title EN/CN articles don't collide. */
+    slug: string;
+    locale?: string;
+}
+
+const { slug, locale: rawLocale = "zh" } = Astro.props;
+const locale = getLocale(rawLocale);
+const isEn = locale === "en";
+const docId = `article:${slug}`;
+
+const copy = {
+    group: isEn ? "Annotations" : "批注",
+    add: isEn ? "Highlight" : "高亮",
+    remove: isEn ? "Remove highlight" : "取消高亮",
+    added: isEn ? "Highlighted." : "已高亮。",
+    removed: isEn ? "Highlight removed." : "已取消高亮。",
+    duplicate: isEn ? "Already highlighted." : "这段已经高亮过了。",
+    rejected: isEn
+        ? "Cannot highlight this selection."
+        : "这段高亮不了（与已有高亮重叠或超出范围）。",
+    idle: isEn ? "Nothing to remove." : "没有可取消的高亮。",
+};
+---
+
+<div
+    class="annotation-layer"
+    data-annotation-layer
+    data-annotation-doc={docId}
+    data-annotation-count="0"
+    data-annotation-painted="0"
+    data-annotation-label-add={copy.add}
+    data-annotation-label-remove={copy.remove}
+    data-annotation-msg-added={copy.added}
+    data-annotation-msg-removed={copy.removed}
+    data-annotation-msg-duplicate={copy.duplicate}
+    data-annotation-msg-rejected={copy.rejected}
+    data-annotation-msg-idle={copy.idle}
+>
+    <div
+        class="annotation-toolbar"
+        data-annotation-toolbar
+        role="group"
+        aria-label={copy.group}
+        hidden
+    >
+        <button
+            type="button"
+            class="annotation-toolbar__btn"
+            data-annotation-action="toggle"
+            data-annotation-mode="add"
+        >
+            <span class="annotation-toolbar__dot" aria-hidden="true"></span>
+            <span data-annotation-label>{copy.add}</span>
+        </button>
+    </div>
+    <p class="sr-only" role="status" aria-live="polite" data-annotation-status></p>
+    {/* 该阶段: annotation list HUD (entry hidden when no annotations, 0 requests) */}
+    <AnnotationHud slug={slug} locale={rawLocale} />
+</div>
+
+<script>
+    /**
+     * Inline bootstrap (bundled with page static chain, ~0.5 KB gz):
+     *  · Doc has annotations → immediately `import()` behavior module to paint `<mark>` back;
+     *  · Otherwise just "armed" — first non-empty selection in body triggers `import()`.
+     * In both cases closed state emits zero extra requests.
+     */
+    const STORAGE_KEY = "dogeared:annotations:v1"; // = ANNOTATIONS_STORAGE_KEY (avoid static import of data layer, saves 4 KB)
+    const LAYER = "[data-annotation-layer]";
+    const BODY = "#post-content .article-content";
+
+    const global = window as unknown as {
+        __annotationLayerBoot?: { loaded: boolean; bound: boolean };
+    };
+    const state = (global.__annotationLayerBoot ??= { loaded: false, bound: false });
+
+    function load(): Promise<unknown> {
+        state.loaded = true;
+        return import("~/scripts/annotation-layer").then((mod) => mod.initAnnotationLayer());
+    }
+
+    /** Only does string containment check, no JSON parse: bootstrap must stay small, and false positive only causes one extra module load. */
+    function stored(docId: string | undefined): boolean {
+        try {
+            const raw: string | null = localStorage.getItem(STORAGE_KEY);
+            if (raw === null || raw === "") return false;
+            return !docId || raw.includes(docId);
+        } catch {
+            return false;
+        }
+    }
+
+    function hydrate(): void {
+        const root = document.querySelector<HTMLElement>(LAYER);
+        if (!root) return;
+        // Module already loaded (swup page transition) → unconditionally re-run to re-apply marks for new article.
+        if (state.loaded || stored(root.dataset.annotationDoc)) void load();
+    }
+
+    if (!state.bound) {
+        state.bound = true;
+        document.addEventListener(
+            "selectionchange",
+            () => {
+                const selection = document.getSelection();
+                if (!selection || selection.isCollapsed || !selection.toString().trim()) return;
+                const anchor = selection.anchorNode;
+                if (!anchor || !anchor.parentElement?.closest(BODY)) return;
+                // After module loads, selection changes handled by annotation-layer itself; loading here again would
+                // render() → unwrap the <mark> containing current selection, moving the selection nodes out of the document.
+                if (state.loaded) return;
+                void load();
+            },
+            { passive: true },
+        );
+        document.addEventListener("astro:page-load", hydrate);
+    }
+
+    hydrate();
+</script>
+
+<style>
+    /* ── Floating Toolbar ───────────────────────────────────────────
+       Shares the same visual vocabulary as the quote card toolbar (QuoteSelection.astro), but defaults to **above** the selection,
+       left-aligned — both toolbars can appear for one selection, offset to avoid stacking. */
+
+    .annotation-layer {
+        /* Component itself takes no layout space: toolbar is fixed, status region is sr-only */
+        position: static;
+    }
+
+    .annotation-toolbar {
+        position: fixed;
+        z-index: 1050;
+        display: flex;
+        padding: var(--space-2xs);
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-pill);
+        box-shadow: var(--shadow-3, var(--shadow-md));
+        animation: annotation-toolbar-in var(--duration-fast) var(--ease-standard) both;
+    }
+
+    /* `[hidden]` UA display:none is overridden by the display:flex above — explicitly forced off */
+    .annotation-layer .annotation-toolbar[hidden] {
+        display: none;
+    }
+
+    .annotation-toolbar__btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-block-size: 2.75rem;
+        padding: var(--space-2) var(--space-4);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-wide);
+        color: var(--color-fg-heading);
+        background: transparent;
+        border: 0;
+        border-radius: var(--radius-pill);
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .annotation-toolbar__dot {
+        inline-size: 6px;
+        block-size: 6px;
+        flex: none;
+        border-radius: var(--radius-pill);
+        background: var(--color-accent-solid);
+    }
+
+    /* Cancel state: clicking a selected area that has already been highlighted reduces button tone slightly (not a dangerous operation, not red) */
+    .annotation-toolbar__btn[data-annotation-mode="remove"] .annotation-toolbar__dot {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px var(--color-fg-muted);
+    }
+
+    @media (hover: hover) {
+        .annotation-toolbar__btn:hover {
+            background: var(--color-bg-hover, var(--color-bg-sunken));
+        }
+    }
+
+    .annotation-toolbar__btn:focus-visible {
+        outline: 2px solid var(--color-ring-focus);
+        outline-offset: 2px;
+    }
+
+    @keyframes annotation-toolbar-in {
+        from {
+            opacity: 0;
+            translate: 0 -4px;
+        }
+        to {
+            opacity: 1;
+            translate: 0 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .annotation-toolbar {
+            animation: none;
+        }
+    }
+
+    @media print {
+        .annotation-layer {
+            display: none;
+        }
+    }
+</style>

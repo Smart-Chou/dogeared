@@ -1,0 +1,199 @@
+---
+/**
+ * FriendPill — site card for the friend links page (part of the design system from onward)
+ *
+ * Semantics: the whole card is an external link (`<a>`), with the name as link text and description/host as the secondary line;
+ * Avatar is decorative only (`alt=""` + initial fallback), so screen readers do not announce the site name twice.
+ *
+ * Constraints: 0 color literals, all sizing uses tokens (consistent with verify-surface-tokens C1);
+ * JS 0 bytes — avatar load failure handled by CSS background fallback, no onerror.
+ * Data shape comes from `src/data/adapters/friends.ts`; this component does not do its own empty/duplicate checks.
+ */
+import Icon from "~/components/UI/atom/Icon.astro";
+import { getLocalImage } from "~/utils/image-map";
+
+interface Props {
+    name: string;
+    url: string;
+    avatar?: string;
+    /** One-line description; fallback shows site host on sub-line. */
+    description?: string;
+}
+
+const { name, url, avatar, description } = Astro.props;
+
+/**
+ * Avatars allowed only from "local site / data: URI" — external avatars (avatars.githubusercontent.com
+ * etc.) no longer rendered directly, avoiding third-party requests on friend page open; fallback to initial when no local image.
+ */
+const localAvatar = avatar ? getLocalImage(avatar)?.src : undefined;
+const inlineAvatar = avatar && /^data:image\//i.test(avatar) ? avatar : undefined;
+const avatarSrc = localAvatar ?? inlineAvatar;
+
+const initial = name.replace(/^@/, "").trim().charAt(0).toUpperCase() || "?";
+
+let host = url;
+try {
+    host = new URL(url).hostname.replace(/^www\./, "");
+} catch {
+    host = url;
+}
+
+const caption = description ?? host;
+---
+
+<li class="friend-item">
+    <a class="friend-card" href={url} target="_blank" rel="noopener noreferrer nofollow">
+        <span class="friend-card__avatar">
+            {
+                avatarSrc ? (
+                    <img
+                        class="friend-card__img"
+                        src={avatarSrc}
+                        alt=""
+                        width="48"
+                        height="48"
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy="no-referrer"
+                    />
+                ) : (
+                    <span class="friend-card__initial" aria-hidden="true">
+                        {initial}
+                    </span>
+                )
+            }
+        </span>
+        <span class="friend-card__body">
+            <span class="friend-card__name">
+                {name}
+                <Icon name="tabler:arrow-up-right" size="xs" class="friend-card__arrow" />
+            </span>
+            <span class="friend-card__caption">{caption}</span>
+        </span>
+    </a>
+</li>
+
+<style>
+    .friend-item {
+        min-inline-size: 0;
+        list-style: none;
+    }
+
+    .friend-card {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        block-size: 100%;
+        padding: var(--space-4);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        background-color: var(--color-bg-raised);
+        color: inherit;
+        text-decoration: none;
+        transition:
+            border-color var(--duration-fast) var(--ease-standard),
+            box-shadow var(--duration-fast) var(--ease-standard),
+            background-color var(--duration-fast) var(--ease-standard);
+    }
+
+    @media (hover: hover) {
+        .friend-card:hover {
+            border-color: var(--color-border-strong);
+            background-color: var(--color-bg-surface);
+            box-shadow: var(--shadow-2);
+        }
+
+        .friend-card:hover .friend-card__arrow {
+            color: var(--color-fg-link);
+            transform: translate(var(--space-1), calc(var(--space-1) * -1));
+        }
+    }
+
+    .friend-card:focus-visible {
+        outline: 2px solid var(--color-ring-focus);
+        outline-offset: 2px;
+    }
+
+    .friend-card__avatar {
+        position: relative;
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--space-12);
+        block-size: var(--space-12);
+        overflow: hidden;
+        border-radius: var(--radius-pill);
+        background-color: var(--color-bg-muted);
+        box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+    }
+
+    .friend-card__img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        border-radius: inherit;
+    }
+
+    .friend-card__initial {
+        font-family: var(--font-serif);
+        font-size: var(--text-lg);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--leading-none);
+        /* Initial is visible text, must meet 4.5:1 — --color-fg-muted on bg-muted only
+           ~3.4 (light) / 3.3 (dark), switched to heading foreground (≈13:1 / 11:1). */
+        color: var(--color-fg-heading);
+    }
+
+    .friend-card__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-inline-size: 0;
+    }
+
+    .friend-card__name {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        min-inline-size: 0;
+        font-size: var(--text-sm);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--leading-snug);
+        color: var(--color-fg-heading);
+        overflow-wrap: anywhere;
+    }
+
+    .friend-card__arrow {
+        flex: none;
+        color: var(--color-fg-subtle);
+        transition:
+            color var(--duration-fast) var(--ease-standard),
+            transform var(--duration-fast) var(--ease-standard);
+    }
+
+    .friend-card__caption {
+        min-inline-size: 0;
+        overflow: hidden;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        line-height: var(--leading-snug);
+        /* Dark mode --color-fg-muted at card bottom (bg-raised) only 4.01:1 → small text uses default foreground */
+        color: var(--color-fg-default);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* System reduced-motion: card does no transform, only color change. */
+    @media (prefers-reduced-motion: reduce) {
+        .friend-card,
+        .friend-card__arrow {
+            transition: none;
+        }
+
+        .friend-card:hover .friend-card__arrow {
+            transform: none;
+        }
+    }
+</style>

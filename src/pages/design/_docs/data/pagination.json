@@ -1,0 +1,214 @@
+{
+    "slug": "pagination",
+    "name": "Pagination",
+    "cn": "Pagination",
+    "layer": "molecule",
+    "spec": "DESIGN.md §5.6.10",
+    "source": "src/components/UI/molecule/Pagination.astro",
+    "purpose": "Navigate between paginated indexable paths (`/blog/page/2/` style), no query strings; window algorithm computed at build time.",
+    "notFor": [
+        "Infinite scroll / \"load more\" → organism (requires JS and requests).",
+        "Only two pages → prev/next two Links.",
+        "Filtered results pagination → URL-first strategy (该阶段 does not do)."
+    ],
+    "props": [
+        {
+            "name": "current",
+            "type": "number",
+            "default": "—",
+            "values": "Required, 1-based",
+            "notes": "Current page; out-of-bounds clamped to `1..max(total,1)`."
+        },
+        {
+            "name": "total",
+            "type": "number",
+            "default": "—",
+            "values": "Required, ≥ 1",
+            "notes": "Total pages; component renders empty when `total ≤ 1` (no placeholder)."
+        },
+        {
+            "name": "baseHref",
+            "type": "string",
+            "default": "—",
+            "values": "Required",
+            "notes": "Page 1 URL (used when `current=1`, no `{page}` concatenation)."
+        },
+        {
+            "name": "hrefTemplate",
+            "type": "string",
+            "default": "—",
+            "values": "Required, contains `{page}`",
+            "notes": "e.g. `/blog/page/{page}/`; after replacement must be real crawlable path."
+        },
+        {
+            "name": "siblings",
+            "type": "number",
+            "default": "`1`",
+            "values": "0–2 (out-of-bounds auto-clamped)",
+            "notes": "Pages shown left/right of current; total items decided by window algorithm."
+        },
+        {
+            "name": "navLabel",
+            "type": "string",
+            "default": "—",
+            "values": "Required",
+            "notes": "`<nav aria-label>` (i18n). "
+        },
+        {
+            "name": "prevLabel",
+            "type": "string",
+            "default": "—",
+            "values": "Required",
+            "notes": "Accessible name for previous page."
+        },
+        {
+            "name": "nextLabel",
+            "type": "string",
+            "default": "—",
+            "values": "Required",
+            "notes": "Accessible name for next page."
+        },
+        {
+            "name": "pageLabel",
+            "type": "string",
+            "default": "—",
+            "values": "Required, contains `{page}`",
+            "notes": "Accessible name template for page links, e.g. \"Page {page}\" (numbers alone insufficient for screen readers)."
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": "—",
+            "values": "—",
+            "notes": "Only layout classes allowed."
+        }
+    ],
+    "slots": [
+        {
+            "name": "—",
+            "required": "—",
+            "notes": "No slot: page numbers algorithm-generated, not inserted by page."
+        }
+    ],
+    "states": [
+        {
+            "state": "default",
+            "trigger": "—",
+            "visual": "Page-number text `--color-fg-muted`; border 1px `--color-border-subtle`; transparent background",
+            "aria": "—"
+        },
+        {
+            "state": "hover",
+            "trigger": "`@media (hover: hover)`",
+            "visual": "Text `--color-fg-link` + background `--color-overlay-hover` + border `--color-border-default`",
+            "aria": "none"
+        },
+        {
+            "state": "active",
+            "trigger": "pressed",
+            "visual": "Background `--color-bg-selected` (instant) + `translateY(1px)`",
+            "aria": "none"
+        },
+        {
+            "state": "focus-visible",
+            "trigger": "keyboard focus",
+            "visual": "G4 focus ring",
+            "aria": "None (native)"
+        },
+        {
+            "state": "disabled",
+            "trigger": "Prev/next reaching a boundary",
+            "visual": "Text `--color-fg-disabled`, stroke `--color-border-subtle`, `cursor: not-allowed`; no hover response",
+            "aria": "Rendered as `<span aria-disabled=\"true\">`, not `<a>`"
+        },
+        {
+            "state": "selected",
+            "trigger": "The `current` item",
+            "visual": "Background `--color-bg-selected` + text `--color-fg-default` + `--font-weight-medium` + border `--color-border-accent` (second channel: border + font weight)",
+            "aria": "Rendered as `<span aria-current=\"page\">`, not `<a>`"
+        }
+    ],
+    "a11y": {
+        "semantics": "`<nav aria-label={navLabel}>` + `<ol>` + `<li>`; prev/next are `<a aria-label={prevLabel|nextLabel}>` (icon buttons).",
+        "keyboard": "Only real links enter Tab sequence; current page and ellipsis are not links — \"press Tab N times to skip page numbers\" will not happen.",
+        "aria": "`aria-current=\"page\"` (current), `aria-disabled=\"true\"` (boundary), `aria-label` (page numbers use `pageLabel` template, arrows use prev/nextLabel); ellipsis `aria-hidden=\"true\"`. Do not use `title` in place of `aria-label`.",
+        "contrast": [
+            {
+                "pair": "Page numbers `fg-muted` / `bg-canvas`",
+                "light": "4.64",
+                "dark": "5.14",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "Current page `fg-default` / `bg-selected`",
+                "light": "8.09",
+                "dark": "9.39",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "// Hover text `fg-link` / `bg-canvas`",
+                "light": "5.76",
+                "dark": "5.15",
+                "threshold": "≥ 4.5"
+            },
+            {
+                "pair": "disabled text `fg-disabled` / `bg-canvas`",
+                "light": "2.33",
+                "dark": "2.29",
+                "threshold": "1.4.3 exemption"
+            }
+        ],
+        "focusRing": "G4; both page number tiles and arrow buttons use `outline-offset: 2px`.",
+        "target": "Page number blocks `--space-10` (40 ≥ 24); prev/next `--space-11` (44).",
+        "reducedMotion": "`translateY(1px)` cancel, transition to 0.",
+        "notes": [
+            "Window algorithm (implementation contract): always show page 1 and page `total`; current page ± `siblings` pages; render ellipsis placeholder (non-focusable) when gap between window and either end ≥ 1 page; `total ≤ 2×siblings+5` show all, no ellipsis.",
+            "URL must be an indexable path (`/blog/page/2/`), not `?page=2` — query strings are unfriendly to both SEO and Cloudflare cache rules."
+        ]
+    },
+    "tokens": {
+        "color": [
+            "--color-fg-muted",
+            "--color-fg-default",
+            "--color-fg-link",
+            "--color-fg-disabled",
+            "--color-bg-selected",
+            "--color-overlay-hover",
+            "--color-border-subtle",
+            "--color-border-default",
+            "--color-border-accent",
+            "--color-ring-focus"
+        ],
+        "metric": [
+            "--space-1",
+            "--space-3",
+            "--space-10",
+            "--space-11",
+            "--radius-md",
+            "--text-sm",
+            "--font-sans",
+            "--font-weight-medium",
+            "--leading-none",
+            "--duration-fast",
+            "--ease-standard"
+        ],
+        "none": "Shadow: none."
+    },
+    "sizes": {
+        "title": "Size (DESIGN.md §5.6.10)",
+        "columns": ["Element", "Side length", "Padding x", "Font size", "Radius"],
+        "rows": [
+            ["Page number", "`--space-10`", "0 (square)", "`--text-sm`", "`--radius-md`"],
+            ["Prev / next", "`--space-11`", "`--space-3`", "`--text-sm`", "`--radius-md`"]
+        ]
+    },
+    "forbidden": [
+        "Generate a `?page=` query string (a static site must use indexable paths).",
+        "Making the current page a link or boundaries `href=\"#\"` (dead links + screen reader noise).",
+        "Making the ellipsis a link or focusable element.",
+        "Importing i18n / site config inside the component for copy (forbidden by D4; all copy goes through props, G1).",
+        "Inline `<style>` write px width/height.",
+        "Full render `total` (1000 pages = 1000 links)."
+    ],
+    "related": ["link", "breadcrumb"]
+}

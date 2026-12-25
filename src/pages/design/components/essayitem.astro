@@ -1,0 +1,59 @@
+---
+/**
+ * /design/components/essayitem/ — EssayItem doc page
+ * Data: src/pages/design/_docs/data/components/essayitem.json
+ *
+ * Input is adapter-normalized `TalkEntry`: time parsed, tags stripped, images filtered.
+ * Example passes empty array for `images` — `astro:assets`'s `<Image>` only accepts local resources resolvable at build,
+ * doc page doesn't import content repo images (would couple doc page to article assets).
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import EssayItem from "~/components/UI/EssayItem.astro";
+import type { TalkEntry } from "~/data/adapters/talks";
+
+const doc = byComponentSlug("essayitem");
+
+const entry: TalkEntry = {
+    id: "demo-essay-1",
+    time: "2026-10-31T09:12:00+08:00",
+    ts: Date.parse("2026-10-31T09:12:00+08:00"),
+    text: 'When finishing the seventh chapter of the docs site, realized the hardest part isn\'t writing, but keeping "implementation facts" and "contract" from clashing on the same page.\n\nStop here for today.',
+    tags: ["Wander around / Shenzhen", "Design System"],
+    images: [],
+    url: "https://memos.example.com/",
+};
+
+const withoutSource: TalkEntry = {
+    id: "demo-essay-2",
+    time: "2026-09-18",
+    ts: null,
+    text: "Entry with no source link and unparsable time: original link block not rendered, time shown literally (no format guessing).",
+    tags: [],
+    images: [],
+};
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Full form: avatar + author + time + two topic tags + body (preserve line breaks) + top-right original link"
+    >
+        <EssayItem item={entry} author="Demo Author" avatar="/logo.webp" />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Missing data form: no url (no original link rendered), ts=null (time output as-is), no tags (tag list entirely omitted)"
+    >
+        <EssayItem item={withoutSource} author="Demo Author" avatar="/logo.webp" />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="English form: when locale=en, time uses en-US month abbreviation, original link and image alt also switch to English"
+    >
+        <EssayItem item={entry} author="Demo Author" avatar="/logo.webp" locale="en" />
+    </DemoFrame>
+</ComponentDoc>

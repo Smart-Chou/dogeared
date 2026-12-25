@@ -1,0 +1,158 @@
+---
+/**
+ * DeviceCard — presentation layer  single device
+ *
+ * Contract: consumes only `Device` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Structure: index / name · category·timespan / status → specs (short tags or key-value) → one-liner → external link.
+ * v2 wiring : `featured` adds layout and text markers; `specPairs` takes precedence over `specs` to render as
+ * key-value spec table; `rating` renders as "tick + number", tick is decorative, number is semantic.
+ * Styles in `src/styles/pages/entities-b.css` (`.device-card*`); this component carries no <style>.
+ * Same criterion as ProjectCard — presentation cards must align in a grid on a page; scattering styles into components breaks grid rhythm.
+ *
+ * a11y: index (.device-card__index) and status dot are decorative (aria-hidden); status has text label,
+ * not conveyed by color alone; external links always target=_blank + rel="noopener noreferrer" (e2e asserts).
+ */
+import Icon from "~/components/UI/atom/Icon.astro";
+import {
+    deviceCategoryLabel,
+    deviceStatusLabel,
+    formatSpan,
+    pick,
+    type Device,
+    type EntityLocale,
+} from "~/types/entities";
+
+interface Props {
+    device: Device;
+    /** List index (1-based), visual numbering only. */
+    index: number;
+    locale: EntityLocale;
+    /** "Primary" marker copy (provided by page, component does not consult dictionary). */
+    featuredLabel?: string;
+    /** Rating prefix (e.g. "Rating"), rendered only when rating exists. */
+    ratingLabel?: string;
+}
+
+const { device, index, locale, featuredLabel, ratingLabel } = Astro.props;
+
+const span = formatSpan(device.since, device.until, locale);
+const category = deviceCategoryLabel(device.category, locale);
+const statusLabel = deviceStatusLabel(device.status, locale);
+const note = pick(device.note, locale);
+const links = device.links ?? [];
+const pairs = device.specPairs ?? [];
+const specsLabel = locale === "en" ? "Specs" : "规格";
+const linksLabel = locale === "en" ? "Links" : "链接";
+const ordinal = String(index).padStart(2, "0");
+const ratingValue =
+    device.rating === undefined
+        ? ""
+        : Number.isInteger(device.rating)
+          ? String(device.rating)
+          : device.rating.toFixed(1);
+const ratingPercent = device.rating === undefined ? 0 : (device.rating / 5) * 100;
+---
+
+<article
+    class:list={["device-card", device.featured && "device-card--featured"]}
+    data-device-id={device.id}
+    data-device-status={device.status}
+    data-device-category={device.category}
+    data-device-featured={String(Boolean(device.featured))}
+>
+    <header class="device-card__head">
+        <span class="device-card__index" aria-hidden="true">{ordinal}</span>
+        <div class="device-card__id">
+            {device.featured && featuredLabel && <p class="device-card__badge">{featuredLabel}</p>}
+            <h3 class="device-card__name">{device.name}</h3>
+            {device.model && <p class="device-card__model">{device.model}</p>}
+            <p class="device-card__meta">
+                <span class="device-card__category">{category}</span>
+                {
+                    span && (
+                        <>
+                            <span class="device-card__sep" aria-hidden="true">
+                                ·
+                            </span>
+                            <span class="device-card__span">{span}</span>
+                        </>
+                    )
+                }
+            </p>
+        </div>
+        <p class="device-card__status" data-status={device.status}>
+            <span class="device-card__status-dot" aria-hidden="true"></span>
+            {statusLabel}
+        </p>
+    </header>
+
+    {
+        pairs.length > 0 ? (
+            <dl class="device-card__pairs" data-spec-pairs aria-label={specsLabel}>
+                {pairs.map((pair) => (
+                    <div class="device-card__pair">
+                        <dt class="device-card__pair-label">{pair.label}</dt>
+                        <dd class="device-card__pair-value">{pair.value}</dd>
+                    </div>
+                ))}
+            </dl>
+        ) : (
+            <ul class="device-card__specs" aria-label={specsLabel}>
+                {device.specs.map((spec) => (
+                    <li class="device-card__spec">{spec}</li>
+                ))}
+            </ul>
+        )
+    }
+
+    {
+        device.rating !== undefined && ratingLabel && (
+            <p class="device-card__rating" data-rating={ratingValue}>
+                <span class="device-card__rating-label">{ratingLabel}</span>
+                <span class="device-card__rating-meter" aria-hidden="true">
+                    <span
+                        class="device-card__rating-fill"
+                        style={`inline-size: ${ratingPercent}%`}
+                    />
+                </span>
+                <span class="device-card__rating-value">{ratingValue} / 5</span>
+            </p>
+        )
+    }
+
+    <p class="device-card__note">{note}</p>
+
+    {
+        device.affiliateLink && device.affiliateDisclosure && (
+            <p class="device-card__affiliate">
+                <a
+                    class="device-card__link"
+                    href={device.affiliateLink}
+                    target="_blank"
+                    rel="sponsored noopener noreferrer"
+                >
+                    {pick(device.affiliateDisclosure, locale)}
+                    <Icon name="tabler:arrow-up-right" size="xs" />
+                </a>
+            </p>
+        )
+    }
+
+    {
+        links.length > 0 && (
+            <footer class="device-card__links" aria-label={linksLabel}>
+                {links.map((link) => (
+                    <a
+                        class="device-card__link"
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {link.label}
+                        <Icon name="tabler:arrow-up-right" size="xs" />
+                    </a>
+                ))}
+            </footer>
+        )
+    }
+</article>

@@ -1,0 +1,239 @@
+---
+/**
+ * Talk — Homepage "Latest Notes" ticker
+ *
+ * wrap section-header (title injected by page), card styles in pages/home.css
+ * reduced-motion: render only first item, no rotation start (§3.0-6)
+ */
+import { t, defaultLocale, getLocale, type Locale } from "~/utils/i18n";
+import { loadSiteTalks } from "~/data/adapters/talks";
+import { talksPage } from "~/config/ui";
+import Icon from "~/components/UI/atom/Icon.astro";
+
+interface Props {
+    title: string;
+    locale: Locale;
+}
+
+const { title, locale } = Astro.props;
+const isEn = getLocale(locale) === "en";
+const feed = loadSiteTalks(talksPage.dataFile);
+const formatDay = (iso: string) => {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat(isEn ? "en-US" : "zh-CN", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    }).format(date);
+};
+const talksUrl = locale === defaultLocale ? "/talks/" : "/en/talks/";
+const items = feed.items.map((item) => ({
+    datetime: item.time,
+    display: formatDay(item.time) || item.time,
+    url: item.url ?? talksUrl,
+    content: item.text || item.time,
+}));
+const itemsJson = JSON.stringify(items);
+/** First entry rendered during build — card no longer depends on ticker script for content
+ * (Empty card when no JS/script is present); rotation is still managed and replaced by the module script below. */
+const firstTalk = items[0];
+---
+
+{
+    items.length > 0 && (
+        <section class="talk-section" aria-labelledby="home-talk-title">
+            <div class="section-header">
+                <h2 class="section-label" id="home-talk-title">
+                    {title}
+                </h2>
+                <a class="section-link" href={talksUrl}>
+                    {t(locale, "common.viewAll")}
+                    <Icon name="tabler:chevron-right" size="xs" />
+                </a>
+                <button
+                    id="talk-pause"
+                    type="button"
+                    class="talk-pause"
+                    data-label-pause={t(locale, "home.talkPause")}
+                    data-label-resume={t(locale, "home.talkResume")}
+                    aria-label={t(locale, "home.talkPause")}
+                >
+                    <span class="talk-pause__glyph" aria-hidden="true" />
+                </button>
+            </div>
+            <div class="talk-card">
+                <div class="talk-wrap">
+                    <ul class="talk-list" data-items={itemsJson}>
+                        {firstTalk && (
+                            <li class="item">
+                                <span class="datetime" title={firstTalk.datetime}>
+                                    {firstTalk.display}
+                                </span>
+                                <a href={firstTalk.url}>{firstTalk.content}</a>
+                            </li>
+                        )}
+                    </ul>
+                </div>
+            </div>
+        </section>
+    )
+}
+
+<script>
+    const DURATION = 6000;
+
+    type TalkItem = { datetime: string; display: string; url: string; content: string };
+    type TalkState = {
+        list: HTMLElement | null;
+        items: TalkItem[];
+        index: number;
+        intervalId: ReturnType<typeof setInterval> | null;
+        timeoutId: ReturnType<typeof setTimeout> | null;
+        paused: boolean;
+        bound: boolean;
+    };
+    const w = window as unknown as { __talk?: TalkState };
+    const state: TalkState = (w.__talk ??= {
+        list: null,
+        items: [],
+        index: 0,
+        intervalId: null,
+        timeoutId: null,
+        paused: false,
+        bound: false,
+    });
+
+    /**
+     * Pause only stops the interval; **do not** clear the pending timeoutId.
+     * tick sets opacity:0 on the list, then renders + restores after 250ms; if the
+     * timeout is cleared within this 250ms, the list remains stuck in an invisible empty state (Reviewer found, fixed in v2).
+     */
+    function stopRotation() {
+        if (state.intervalId != null) {
+            clearInterval(state.intervalId);
+            state.intervalId = null;
+        }
+    }
+
+    /** Pending fade-out: content swap + opacity/transform restoration, shared with timeout callback. */
+    function settleFade() {
+        const list = state.list;
+        render();
+        if (list) {
+            list.style.opacity = "1";
+            list.style.transform = "translateY(0)";
+        }
+    }
+
+    /** Complete clear before page change / rebuild: allow pending fade-out to finish before clearing, otherwise the list stays invisible. */
+    function clearTimers() {
+        stopRotation();
+        if (state.timeoutId != null) {
+            clearTimeout(state.timeoutId);
+            state.timeoutId = null;
+            settleFade();
+        }
+    }
+
+    function render() {
+        const list = state.list;
+        const item = state.items[state.index];
+        if (!list || !item) return;
+        const li = document.createElement("li");
+        li.className = "item";
+        const span = document.createElement("span");
+        span.className = "datetime";
+        span.title = item.datetime;
+        span.textContent = item.display;
+        const a = document.createElement("a");
+        a.href = item.url;
+        a.textContent = item.content;
+        li.appendChild(span);
+        li.appendChild(a);
+        list.replaceChildren(li);
+    }
+
+    function start() {
+        if (state.paused || state.intervalId != null || state.items.length === 0) return;
+        state.intervalId = setInterval(() => {
+            const list = state.list;
+            if (!list) return;
+            state.index = (state.index + 1) % state.items.length;
+            list.style.opacity = "0";
+            list.style.transform = "translateY(-8px)";
+            state.timeoutId = setTimeout(() => {
+                state.timeoutId = null;
+                settleFade();
+            }, 250);
+        }, DURATION);
+    }
+
+    function initTalk() {
+        const list = document.querySelector(".talk-list") as HTMLElement | null;
+        clearTimers();
+        state.list = list;
+        state.index = 0;
+        if (!list) return;
+
+        try {
+            state.items = JSON.parse(list.dataset.items || "[]");
+        } catch {
+            state.items = [];
+        }
+        if (state.items.length === 0) return;
+
+        render();
+
+        // Reduced motion: show only the latest entry, disable rotation (button still renders but does nothing).
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        start();
+
+        const btn = document.querySelector<HTMLButtonElement>("#talk-pause");
+        if (!btn) return;
+
+        const sync = () => {
+            btn.setAttribute(
+                "aria-label",
+                state.paused ? btn.dataset.labelResume! : btn.dataset.labelPause!,
+            );
+            btn.classList.toggle("is-paused", state.paused);
+        };
+        sync();
+
+        // Button node is rebuilt with <main> on every page change → bind once per initTalk;
+        // dataset flag only prevents the extreme case of duplicate init on the same node.
+        if (btn.dataset.bound !== "1") {
+            btn.dataset.bound = "1";
+            btn.addEventListener("click", () => {
+                state.paused = !state.paused;
+                // Pause only stops interval; let pending fade-out finish (see stopRotation comment).
+                if (state.paused) stopRotation();
+                else start();
+                sync();
+            });
+            // hover / focus soft pause: stops the tick but does not change paused state; resumes on mouseleave.
+            const softPause = () => {
+                if (!state.paused) stopRotation();
+            };
+            const softResume = () => {
+                if (!state.paused) start();
+            };
+            const wrap = list.closest(".talk-card") ?? list;
+            wrap.addEventListener("mouseenter", softPause);
+            wrap.addEventListener("mouseleave", softResume);
+            wrap.addEventListener("focusin", softPause);
+            wrap.addEventListener("focusout", softResume);
+        }
+    }
+
+    // Document listen only once; since all state is in window.__talk, which module instance's
+    // initTalk are the same (all read/write the same state), no old closure misalignment.
+    if (!state.bound) {
+        state.bound = true;
+        document.addEventListener("astro:before-swap", clearTimers);
+        document.addEventListener("astro:page-load", initTalk);
+    }
+    initTalk();
+</script>

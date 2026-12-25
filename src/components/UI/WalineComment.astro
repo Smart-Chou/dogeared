@@ -1,0 +1,283 @@
+---
+import "~/styles/comments.css";
+import { waline } from "~/config";
+
+interface Props {
+    locale?: string;
+}
+
+const { locale = "zh" } = Astro.props;
+const isEn = locale === "en";
+---
+
+<!-- Style baseline in src/styles/article.css ; mobile drawer shell in src/styles/comments.css -->{
+    waline.enable && (
+        <div id="comment-wrapper" data-waline-locale={locale}>
+            <button id="waline-toggle" type="button" aria-expanded="false" aria-controls="waline">
+                {isEn ? "Show Comments" : "展开评论"}
+            </button>
+            {/* 该阶段: mobile (≤640) bottom drawer, desktop (≥641) entire shell
+                `display: contents`, comments remain inline block in content flow — one DOM, two forms. */}
+            <div id="waline-drawer" class="comment-drawer" data-state="closed">
+                <div class="comment-drawer__scrim" data-drawer-dismiss aria-hidden="true" />
+                <div class="comment-drawer__sheet">
+                    <div class="comment-drawer__bar">
+                        <span class="comment-drawer__grip" aria-hidden="true" />
+                        <div class="comment-drawer__head">
+                            <div class="comment-drawer__heading">
+                                <h2 class="comment-drawer__title" id="waline-drawer-title">
+                                    {isEn ? "Comments" : "评论"}
+                                </h2>
+                                <p class="comment-drawer__meta">
+                                    <span class="comment-drawer__dot" aria-hidden="true" />
+                                    Waline · {isEn ? "loaded on demand" : "按需加载"}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                class="comment-drawer__close"
+                                data-drawer-dismiss
+                                aria-label={isEn ? "Close comments" : "关闭评论"}
+                            >
+                                <svg
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M4 4l8 8M12 4l-8 8" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="comment-drawer__body" id="waline-drawer-body">
+                        <div id="waline" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+<script>
+    import { onPageReady } from "~/utils/page-lifecycle";
+    import walineCssUrl from "@waline/client/waline.css?url";
+    import walineMetaCssUrl from "@waline/client/waline-meta.css?url";
+
+    // Comment instance lazy-loaded (2026-10-03): only uses destroy(), minimal structured interface
+    let walineInstance: { destroy: () => void } | null = null;
+    let walineInitializing = false;
+    let commentDrawer: { toggle: () => void; reset: () => void } | null = null;
+
+    // Waline styles injected on click-to-expand (Astro statically attaches CSS imported in scripts to page,
+    // use?url to get asset URL, inject <link> at runtime, avoid 36KB comment styles dead-load on article pages)
+    const injectedStyles = new Set<string>();
+    function ensureStylesheet(href: string): Promise<void> {
+        if (!href || injectedStyles.has(href)) return Promise.resolve();
+        injectedStyles.add(href);
+        return new Promise((resolve) => {
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = href;
+            link.onload = () => resolve();
+            link.onerror = () => resolve();
+            document.head.appendChild(link);
+        });
+    }
+
+    const toggleLabels: Record<string, { show: string; hide: string }> = {
+        zh: { show: "展开评论", hide: "收起评论" },
+        en: { show: "Show Comments", hide: "Hide Comments" },
+    };
+
+    function getWalineLocale(): string {
+        const wrapper = document.getElementById("comment-wrapper");
+        return wrapper?.dataset.walineLocale || "zh";
+    }
+
+    async function doInitWaline() {
+        if (walineInitializing || walineInstance) return;
+        // Config fetched here : `~/config` static import would drag entire site config
+        // (including feature table, 4.1KB gz) into first screen of every page with comments, but it's only needed in
+        // Read once during actual comment initialization. Dynamic import does not change any value semantics.
+        const { waline } = await import("~/config");
+        const walineElement = document.getElementById("waline");
+        if (!waline.enable || !walineElement) {
+            console.error("Required elements or configuration are missing.");
+            return;
+        }
+
+        walineInitializing = true;
+        try {
+            // Copy table is a separate chunk: initial script only contains show/hide button labels, saving ~1 KB gzip.
+            const { walineLocales } = await import("~/scripts/waline-i18n");
+            // Lazy loading: client-side JS and styles are only loaded when comments are first expanded.
+            const [{ init }] = await Promise.all([
+                import("@waline/client"),
+                ensureStylesheet(walineCssUrl),
+                ensureStylesheet(walineMetaCssUrl),
+            ]);
+            const loc = getWalineLocale();
+            const locale = walineLocales[loc] || walineLocales.zh;
+
+            const origin = waline.serverUrl;
+            const walineConfig = {
+                el: "#waline",
+                serverURL: origin,
+                comment: true,
+                locale,
+                path: walineElement.dataset.walinePath!,
+                lang: waline.lang,
+                pageSize: waline.pageSize,
+                // View counts are reported separately via ~/utils/waline-pageview (prevents missing or double counts due to lazy initialization).
+                meta: ["nick", "mail", "link"],
+                requiredMeta: ["nick", "mail"],
+                login: "disable",
+                search: waline.search,
+                dark: 'html[data-theme="dark"]',
+                emoji: [
+                    "https://cdn.jsdelivr.net/npm/@waline/emojis@1.4.0/qq",
+                    "https://cdn.jsdelivr.net/npm/@waline/emojis@1.4.0/bilibili",
+                    "https://cdn.jsdelivr.net/npm/@waline/emojis@1.4.0/tieba",
+                    "https://cdn.jsdelivr.net/npm/@waline/emojis@1.4.0/weibo",
+                ],
+                wordLimit: [0, 1000],
+                reaction: true as boolean | string[],
+                codeSyntaxHighlight: true,
+                imageUploader: () => {
+                    console.warn("Waline 图片上传功能暂未开放");
+                    return Promise.reject(new Error("图片上传功能暂未开放"));
+                },
+            };
+
+            if (waline.whiteList.includes(location.pathname)) {
+                walineConfig.reaction =
+                    typeof waline.reaction === "boolean" && waline.reaction === true
+                        ? []
+                        : (waline.reaction as string[]);
+            }
+
+            // Note: Entry guards (the walineInitializing || walineInstance check above) ensure the instance is null here,
+            // making the old "destroy old instance" defensive branch dead code (also flagged as never by TS); removed during 2026-10 audit.
+            walineInstance = init(walineConfig);
+        } finally {
+            walineInitializing = false;
+        }
+    }
+
+    function destroyWaline() {
+        if (walineInstance) {
+            try {
+                walineInstance.destroy();
+            } catch {
+                // Ignore AbortError
+            }
+            walineInstance = null;
+        }
+    }
+
+    // ── 该阶段: Mobile comment drawer (≤640). Desktop uses original inline expansion; behavior remains unchanged ──
+    const MOBILE_QUERY = "(max-width: 640px)";
+
+    function isMobileDrawer() {
+        return window.matchMedia(MOBILE_QUERY).matches;
+    }
+
+    // Button labels / active / aria-expanded / #waline.visible are all synchronized here,
+    // to avoid partial states like "drawer closed but button still says collapse comments".
+    function syncCommentUi(visible: boolean) {
+        const toggle = document.getElementById("waline-toggle");
+        const walineEl = document.getElementById("waline");
+        if (!toggle || !walineEl) return;
+        const labels = toggleLabels[getWalineLocale()] || toggleLabels.zh;
+        walineEl.classList.toggle("visible", visible);
+        toggle.classList.toggle("active", visible);
+        toggle.textContent = visible ? labels.hide : labels.show;
+        toggle.setAttribute("aria-expanded", String(visible));
+    }
+
+    async function getCommentDrawer() {
+        if (commentDrawer) return commentDrawer;
+        const { initCommentDrawer } = await import("~/scripts/comment-drawer");
+        commentDrawer = initCommentDrawer({
+            onShow: () => {
+                syncCommentUi(true);
+                if (!walineInstance) {
+                    requestAnimationFrame(() => {
+                        doInitWaline();
+                    });
+                }
+            },
+            onHide: () => syncCommentUi(false),
+        });
+        return commentDrawer;
+    }
+
+    function setupWalineToggle() {
+        const toggle = document.getElementById("waline-toggle");
+        const walineEl = document.getElementById("waline");
+        if (!toggle || !walineEl) return;
+
+        if (toggle.dataset.walineReady) return;
+        toggle.dataset.walineReady = "true";
+
+        toggle.addEventListener("click", () => {
+            // Mobile: Button = open drawer; Desktop: Button = inline expansion (original behavior)
+            if (isMobileDrawer()) {
+                void getCommentDrawer().then((drawer) => drawer?.toggle());
+                return;
+            }
+
+            if (walineInstance) {
+                syncCommentUi(!walineEl.classList.contains("visible"));
+            } else {
+                syncCommentUi(true);
+                requestAnimationFrame(() => {
+                    doInitWaline();
+                });
+            }
+        });
+    }
+
+    // SPA navigation: Reset comment UI (comment section only initializes after clicking "Expand Comments")
+    onPageReady(() => {
+        const toggle = document.getElementById("waline-toggle");
+        const walineEl = document.getElementById("waline");
+        if (!toggle || !walineEl) return;
+
+        // Reset UI state (both drawer and inline forms must reset; scroll restoration should not persist across pages)
+        commentDrawer?.reset();
+        commentDrawer = null;
+        const drawer = document.getElementById("waline-drawer");
+        if (drawer) {
+            drawer.dataset.state = "closed";
+            drawer.removeAttribute("role");
+            drawer.removeAttribute("aria-modal");
+            drawer.removeAttribute("aria-labelledby");
+        }
+        document.documentElement.classList.remove("comment-drawer-open");
+        syncCommentUi(false);
+        toggle.style.display = "";
+
+        setupWalineToggle();
+    });
+
+    // Clean up before View Transitions to avoid AbortError
+    document.addEventListener("astro:before-swap", () => {
+        commentDrawer?.reset();
+        commentDrawer = null;
+        destroyWaline();
+    });
+
+    // Clean up on page unmount
+    window.addEventListener("beforeunload", () => {
+        destroyWaline();
+    });
+
+    // First load: Mount button only; comment instance is lazy-loaded on first "Expand Comments" click
+    setupWalineToggle();
+</script>

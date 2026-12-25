@@ -1,0 +1,59 @@
+---
+/**
+ * /design/atoms/input/ — Input doc page
+ * Data: src/pages/design/_docs/data/input.json · Contract: DESIGN.md §5.6.4
+ */
+import AtomDoc from "../_docs/AtomDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { bySlug } from "../_docs/index";
+import Input from "~/components/UI/atom/Input.astro";
+import Icon from "~/components/UI/atom/Icon.astro";
+
+const doc = bySlug("input");
+---
+
+<AtomDoc doc={doc}>
+    <DemoFrame layout="grid" caption="default / hint / required / size">
+        <Input
+            name="doc-search"
+            label="Search"
+            type="search"
+            size="md"
+            placeholder="Search archive"
+            hint="hint associated via aria-describedby"
+        >
+            <Icon slot="prefix" name="tabler:focus-centered" size="sm" />
+        </Input>
+        <Input
+            name="doc-email"
+            label="Email"
+            type="email"
+            size="sm"
+            required
+            requiredLabel="(required)"
+            autocomplete="email"
+            placeholder="you@example.com"
+        />
+        <Input
+            name="doc-url"
+            label="URL"
+            type="url"
+            size="lg"
+            value="https://example.com/"
+            hint="value rendered by parent"
+        />
+    </DemoFrame>
+
+    <DemoFrame layout="grid" caption="disabled / readonly / invalid">
+        <Input name="doc-disabled" label="Disabled" size="md" value="non-editable" disabled />
+        <Input name="doc-readonly" label="Readonly" size="md" value="Read-only value" readonly />
+        <Input
+            name="doc-error"
+            label="Email"
+            type="email"
+            size="md"
+            value="not-an-email"
+            error="Please enter a valid email address."
+        />
+    </DemoFrame>
+</AtomDoc>

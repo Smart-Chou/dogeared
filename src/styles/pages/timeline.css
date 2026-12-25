@@ -1,0 +1,310 @@
+/* ============================================================
+   Timeline 
+   ------------------------------------------------------------
+   Layout: editorial page header (reuse entities.css) → year groups (left year, right entries)
+        Each entry: left rail date + dot → title · category badge → one fact sentence → tags/external links.
+   Constraints:
+   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   Rules scoped inside `.timeline*`, **no copy** of entities.css header/section/three-state shell.
+   Years decided only by `groupTimeline()` (descending); this file does not sort, only aligns.
+   Dot and vertical line are decorative (aria-hidden); date in <time datetime>, "only to month" has extra screen-reader text.
+   ============================================================ */
+
+.timeline {
+    /* Left rail fixed width: date column right edge must align on same vertical line,
+       otherwise "11.04" (5 chars) and "09" (2 chars) each push own width, line jumps per entry. */
+    --timeline-rail: 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    min-inline-size: 0;
+}
+
+/* ── Year Grouping ───────────────────────────────────────────────── */
+
+.timeline-year {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.timeline-year__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.timeline-year__label {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-none);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    font-variant-numeric: tabular-nums;
+}
+
+.timeline-year__count {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.timeline-year__items {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-inline-size: 0;
+}
+
+/* ── Entries ─────────────────────────────────────────────────── */
+
+.timeline-item {
+    display: grid;
+    grid-template-columns: var(--timeline-rail) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    min-inline-size: 0;
+}
+
+/* Left rail: date on top, dot pinned on vertical line.
+   Vertical line uses **border** not::before/::after: axe color-contrast on container pseudo-elements
+   cannot get background, marks whole date segment incomplete (observed on time[datetime="2026-09"] etc. 3 items).
+   Each entry owns border, line adapts to entry height, no positioning on list needed. */
+.timeline-item__rail {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding-block-start: var(--space-1);
+    padding-inline-end: var(--space-4);
+    border-inline-end: 1px solid var(--color-border-subtle);
+}
+
+.timeline-item__date {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-wide);
+    /* 12px small text is entry time anchor, uses default foreground, not pressed to 4.3 fg-muted */
+    color: var(--color-fg-default);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.timeline-item__dot {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: 0;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+    transform: translateX(50%);
+}
+
+.timeline-item[data-timeline-kind="infra"] .timeline-item__dot {
+    background-color: var(--color-status-info-solid);
+}
+
+.timeline-item[data-timeline-kind="site"] .timeline-item__dot {
+    background-color: var(--color-status-success-solid);
+}
+
+.timeline-item[data-timeline-kind="life"] .timeline-item__dot {
+    background-color: var(--color-status-warning-solid);
+}
+
+.timeline-item__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding-block-end: var(--space-6);
+}
+
+.timeline-item:last-child .timeline-item__body {
+    padding-block-end: 0;
+}
+
+.timeline-item__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    min-inline-size: 0;
+}
+
+.timeline-item__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    min-inline-size: 0;
+}
+
+.timeline-item__kind {
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    /* bg-muted background: 12px small text uses default foreground (fg-muted on muted only 4.17) */
+    color: var(--color-fg-default);
+    white-space: nowrap;
+}
+
+.timeline-item__detail {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-default);
+}
+
+.timeline-item__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+}
+
+.timeline-item__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.timeline-item__tag {
+    display: inline-flex;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+    white-space: nowrap;
+}
+
+.timeline-item__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.timeline-item__link-item {
+    display: inline-flex;
+}
+
+.timeline-item__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-fg-link);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .timeline-item__link:hover {
+        color: var(--color-fg-link-hover);
+        text-decoration: underline;
+        text-underline-offset: var(--space-1);
+    }
+}
+
+.timeline-item__link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* Precision note: placed below list, explains "to month" entries are not missing dates */
+.timeline-note {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+/* ── Desktop: year in its own column (aligned with timeline left rail) ─────────────────── */
+
+@media (min-width: 1024px) {
+    .timeline-year {
+        grid-template-columns: 7rem minmax(0, 1fr);
+        column-gap: var(--space-8);
+        align-items: start;
+    }
+
+    .timeline-year__head {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: var(--space-1);
+        padding-block-end: 0;
+        border-block-end: 0;
+        /* Long year group scrolls with year in view: right entries grow without losing "which year" */
+        position: sticky;
+        inset-block-start: calc(var(--layout-header-height) + var(--space-4));
+    }
+
+    .timeline-year__label {
+        font-size: var(--text-3xl);
+    }
+
+    .timeline-item__body {
+        padding-block-end: var(--space-8);
+    }
+}
+
+/* ── Narrow screen: left track narrows, date and title each occupy one line ─────────────────── */
+
+@media (max-width: 450px) {
+    .timeline {
+        --timeline-rail: 3rem;
+        gap: var(--space-8);
+    }
+
+    .timeline-item {
+        column-gap: var(--space-3);
+    }
+
+    .timeline-item__rail {
+        padding-inline-end: var(--space-3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timeline-item__link {
+        transition: none;
+    }
+}

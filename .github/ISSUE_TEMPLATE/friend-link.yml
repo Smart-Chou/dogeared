@@ -1,0 +1,53 @@
+name: Friend link application
+description: Apply to add a friend link (automatically merged and site rebuilt after admin approval).
+title: "[Friend Link Application] "
+labels: ["friend-link"]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thank you for your application! Please confirm before submitting:
+
+              - Site supports HTTPS, is accessible, primarily features original content, and has ongoing updates.
+              - You have already added our site's link to your friend links page (principle of exchange).
+              - Content contains no illegal or non-compliant information.
+
+    - type: input
+      id: site-name
+      attributes:
+          label: Site name
+          description: Name displayed on the friend links page (no @ prefix needed).
+          placeholder: "Example: Someone's little blog"
+      validations:
+          required: true
+
+    - type: input
+      id: site-url
+      attributes:
+          label: Site URL
+          description: Must start with https:// or http://
+          placeholder: https://example.com
+      validations:
+          required: true
+
+    - type: input
+      id: site-description
+      attributes:
+          label: Site description
+          description: One-sentence introduction (optional).
+          placeholder: "Example: Documenting tinkering and life"
+
+    - type: input
+      id: site-avatar
+      attributes:
+          label: Avatar URL
+          description: Image address for avatar or logo (optional; if left blank, the first character of the site name will be used as a placeholder).
+          placeholder: https://example.com/avatar.png
+
+    - type: checkboxes
+      id: confirm-exchange
+      attributes:
+          label: Confirm
+          options:
+              - label: I have added my site to my friend links page.
+                required: true

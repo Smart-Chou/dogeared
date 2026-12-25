@@ -1,0 +1,16 @@
+---
+import { imageService } from "~/config";
+---
+
+<!-- Preconnect to external resources (emit only when an image host is configured, to avoid an empty href) -->{
+    imageService.baseUrl && (
+        <>
+            <link rel="preconnect" href={imageService.baseUrl} crossorigin />
+            <link rel="dns-prefetch" href={imageService.baseUrl} />
+        </>
+    )
+}
+<link rel="dns-prefetch" href="https://cdn.bootcdn.net" />
+<link rel="preconnect" href="https://cdn.bootcdn.net" crossorigin />
+
+<!-- Self-hosted fonts (2026-10-03): original Google Fonts external links localized, @font-face see 既有决策 -->

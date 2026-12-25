@@ -1,0 +1,408 @@
+/* ============================================================
+   Music 
+   ------------------------------------------------------------
+   Layout: editorial header (reuse entities.css) → work list (ordinal / cover / body / action)
+        → player mount area (closed state only one line of copy, panel grows only after "Preview" click).
+   Constraints:
+   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - Rules scoped to `.music-*` / `.music-player*`, **do not copy** entities.css header/three-state shell.
+   - Closed state must not have any "placeholder audio controls": container gets no height when empty, avoids CLS,
+     Also lets e2e directly assert `document.querySelector("audio") === null`.
+   - Player DOM created by ~/scripts/music-player.ts on click, here only styles.
+   ============================================================ */
+
+.music-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-inline-size: 0;
+}
+
+.music-track {
+    display: grid;
+    grid-template-columns: 2.25rem 4.5rem minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+    row-gap: var(--space-3);
+    align-items: start;
+    padding-block: var(--space-6);
+    border-block-end: 1px solid var(--color-border-subtle);
+    min-inline-size: 0;
+}
+
+.music-list > .music-track:first-child {
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.music-track__index {
+    padding-block-start: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-subtle);
+}
+
+.music-track__cover {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-sunken);
+}
+
+.music-track__cover img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
+.music-track__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+.music-track__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    overflow-wrap: break-word;
+}
+
+.music-track__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+.music-track__artist {
+    color: var(--color-fg-default);
+}
+
+.music-track__sep {
+    color: var(--color-fg-subtle);
+}
+
+.music-track__note {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-default);
+}
+
+.music-track__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+.music-track__play {
+    appearance: none;
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-surface);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-heading);
+    cursor: pointer;
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
+}
+
+.music-track__hint {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-subtle);
+    white-space: nowrap;
+}
+
+.music-track__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.music-track__item {
+    display: flex;
+}
+
+.music-track__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-fg-link);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .music-track__play:hover {
+        background-color: var(--color-bg-hover);
+        border-color: var(--color-border-strong);
+    }
+
+    .music-track__link:hover {
+        color: var(--color-fg-link-hover);
+        text-decoration: underline;
+        text-underline-offset: var(--space-1);
+    }
+}
+
+.music-track__play:focus-visible,
+.music-track__link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* Data source note: placed below list, explains "why no preview sources" */
+.music-note {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--color-border-accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+/* ── Player (closed state only one line of copy) ─────────────────────────── */
+
+.music-player {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+}
+
+.music-player__idle {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-muted);
+}
+
+.music-player__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    /* §3.8 Border Ground Rule paper edge: decorative 1px, only responsible for "this is an elevated surface",
+       Does not carry "identify control" duty → use border-subtle (registered exemption, no 3:1 threshold).
+       Previously used border-default on bg-raised(dark=ink-800) only 2.59, even below its own
+       3:1 contract; control boundary see __close below. */
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-raised);
+    min-inline-size: 0;
+}
+
+.music-player__body:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+.music-player__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.music-player__label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    /* On bg-raised: fg-muted in dark only 4.02 (< 4.5), switch to fg-subtle
+       (light 4.87 / dark 5.39). Light both tokens same value, so zero visual change in light mode. */
+    color: var(--color-fg-subtle);
+}
+
+.music-player__title {
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+}
+
+.music-player__close {
+    appearance: none;
+    margin-inline-start: auto;
+    padding: var(--space-1) var(--space-3);
+    /* Real control: button's own bg (bg-surface) vs card bg (bg-raised) only 1.17 diff,
+       Boundary is its only "I'm pressable" cue → per 1.4.11 must be ≥3:1.
+       border-default here only dark 2.59, so use border-strong (light 4.87 / dark 4.02). */
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-surface);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+    cursor: pointer;
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .music-player__close:hover {
+        background-color: var(--color-bg-hover);
+        border-color: var(--color-border-strong);
+    }
+}
+
+.music-player__close:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+.music-player__audio {
+    min-inline-size: 0;
+}
+
+.music-player__element {
+    inline-size: 100%;
+    max-inline-size: 100%;
+}
+
+.music-player__notice {
+    margin: 0;
+    max-inline-size: var(--measure-prose);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-default);
+}
+
+/* Inline links in caption (inside overlay)
+ *
+ * Two defects here, both exposed when scanning panel with axe while fixing the two tokens above:
+ *  1. 1.4.1: inline links differentiated by color only (DESIGN §Link: "links in body must have persistent underline")
+ * → Underline becomes persistent, no longer hover-only.
+ * 2. 1.4.3: In dark, `fg-link` (accent-400) on bg-raised is only 4.02 < 4.5
+ * (DESIGN contract only covered fg-link / bg-canvas 5.15 and / bg-surface 4.72).
+ * System lacks a "link text on raised" tier: next tier accent-300 is fg-link-hover,
+ * occupied by hover step; using it for static state would erase hover distinction.
+ * So change this to **body color + accent underline**: both themes pass at 9.39 / 8.27.
+ * link identity carried by underline (decoration, no threshold). Whether to add link-on-raised tier is a token-side decision.
+ * Whether to add link-on-raised tier is a token-side decision.
+ */
+.music-player__link {
+    color: var(--color-fg-default);
+    text-decoration: underline;
+    text-decoration-color: var(--color-border-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) {
+    .music-player__link:hover {
+        color: var(--color-fg-heading);
+        text-decoration-color: var(--color-accent-solid);
+    }
+}
+
+.music-player__link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* On error, use status color to communicate clearly (no silent failure) */
+.music-player[data-music-player-state="error"] .music-player__body {
+    border-color: var(--color-status-danger-border);
+    background-color: var(--color-status-danger-bg);
+}
+
+/* Error state swaps background to danger-bg; `fg-subtle` light tier on top is only 3.86 (< 4.5)
+    — Secondary label here must revert to body color (7.44 / 9.15). Color only, no hierarchy semantics change:
+   Panel entering error state was never a "playing" secondary state. */
+.music-player[data-music-player-state="error"] .music-player__label {
+    color: var(--color-fg-default);
+}
+
+/* ── Mid-screen: actions move to a row below body ───────────────────────────── */
+
+@media (max-width: 768px) {
+    .music-track {
+        grid-template-columns: 2rem 4rem minmax(0, 1fr);
+        column-gap: var(--space-3);
+    }
+
+    .music-track__actions {
+        grid-column: 2 / -1;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: var(--space-2) var(--space-3);
+    }
+
+    .music-track__links {
+        justify-content: flex-start;
+    }
+}
+
+/* ── Narrow: index + cover narrow, action row aligns with body column (not pinned to page left edge) ── */
+
+@media (max-width: 450px) {
+    .music-track {
+        grid-template-columns: 1.5rem 3rem minmax(0, 1fr);
+        column-gap: var(--space-2);
+        padding-block: var(--space-5);
+    }
+
+    .music-track__actions {
+        grid-column: 3 / -1;
+    }
+
+    .music-track__title {
+        font-size: var(--text-lg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .music-track__play,
+    .music-track__link,
+    .music-player__close {
+        transition: none;
+    }
+}

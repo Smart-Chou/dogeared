@@ -1,0 +1,451 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import Nav from "~/components/Layout/Nav.astro";
+import Search from "~/components/UI/Search.astro";
+import ToggleTheme from "~/components/Layout/ToggleTheme.astro";
+import LanguageSwitcher from "~/components/Layout/LanguageSwitcher.astro";
+import { search, site, author } from "~/config";
+import { getLocale, t } from "~/utils/i18n";
+import { getPrimaryNavItems, navHref } from "~/utils/nav";
+
+interface Props {
+    searchEnable?: boolean;
+    locale?: string;
+}
+
+const { searchEnable = search.enable } = Astro.props as Props;
+
+// Header inline nav (≥1280): same 8 high-frequency entries as Stitch mock; <1280 still uses Nav's
+// dropdown, all 17 items retained. Highlight spec shared with dropdown via src/utils/nav.ts.
+// Derive language from URL (same as 404/culture), no caller prop dependency.
+// Avoid colliding with bottom-tabs on BaseLayout.
+const loc = getLocale(Astro.currentLocale || "zh");
+const primaryNav = getPrimaryNavItems(loc, Astro.url.pathname);
+
+/**
+ * avatar group. Checklist (`selection.md` §9.2 #8) requires header right side to have "theme / language / avatar" group.
+ * Avatar follows theme package asset convention (`~/assets/logo.*`, same glob as Logo.astro).
+ * Also supports overlay to configure `author.avatar` as remote URL; both absent falls back to initial badge,
+ * no extra requests.
+ */
+const avatarModules = import.meta.glob<{ default: ImageMetadata }>("~/assets/logo.*", {
+    eager: true,
+});
+const avatarEntry = Object.entries(avatarModules).find(([key]) => key.endsWith(author.avatar));
+const avatarImage = avatarEntry?.[1]?.default;
+const avatarRemote = /^https?:\/\//.test(author.avatar) ? author.avatar : null;
+const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase();
+---
+
+<header id="progress-container" role="banner">
+    <div class="nav-shell">
+        <div class="header-left">
+            <a class="header-brand" href={navHref("/", loc)}>
+                <span class="header-brand-title">{site.title}</span>
+                <span class="header-brand-sub">{t(loc, "site.subtitle")}</span>
+            </a>
+
+            <nav class="header-nav" aria-label={t(loc, "nav.primaryNavigation")}>
+                <ul class="header-nav-list" role="list">
+                    {
+                        primaryNav.map(({ href, label, active }) => (
+                            <li>
+                                <a
+                                    href={href}
+                                    class:list={["header-nav-link", { active }]}
+                                    aria-current={active ? "page" : undefined}
+                                >
+                                    {label}
+                                </a>
+                            </li>
+                        ))
+                    }
+                </ul>
+            </nav>
+        </div>
+
+        <div class="header-actions">
+            {
+                searchEnable && (
+                    <div class="header-search">
+                        <Search locale={loc} />
+                    </div>
+                )
+            }
+
+            <Nav />
+
+            <div class="header-tools">
+                <LanguageSwitcher />
+                <ToggleTheme />
+                <a
+                    class="header-avatar"
+                    href={author.url}
+                    rel="me noopener noreferrer"
+                    target="_blank"
+                    aria-label={author.type}
+                >
+                    {
+                        avatarImage ? (
+                            <Image
+                                src={avatarImage}
+                                alt=""
+                                width={64}
+                                height={64}
+                                class="header-avatar-img"
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        ) : avatarRemote ? (
+                            <img
+                                src={avatarRemote}
+                                alt=""
+                                class="header-avatar-img"
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        ) : (
+                            <span class="header-avatar-fallback" aria-hidden="true">
+                                {avatarInitial}
+                            </span>
+                        )
+                    }
+                </a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<script>
+    // Add a stronger shadow to shell when scroll exceeds threshold.
+    // @swup/scripts-plugin reruns document scripts on every page change when reloadScripts:true.
+    // <script> (module scope resets with it), so document listener must use window flag to bind only once.
+    // After navigation, re-read state via astro:after-swap (listener itself not re-attached).
+    const SCROLL_THRESHOLD = 8;
+    const w = window as unknown as { __headerNavBound?: boolean };
+    function updateNav() {
+        const nav = document.querySelector(".nav-shell");
+        if (nav) nav.classList.toggle("scrolled", window.scrollY > SCROLL_THRESHOLD);
+    }
+    updateNav();
+    if (!w.__headerNavBound) {
+        w.__headerNavBound = true;
+        document.addEventListener("scroll", updateNav, { passive: true });
+        document.addEventListener("astro:after-swap", updateNav);
+    }
+</script>
+
+<style>
+    /* Full-width sticky shell : translucent canvas + backdrop blur + 1px bottom border.
+       Height follows `--layout-header-height` (64 / 56 / 52), same source as base.css.main offset. */
+    #progress-container {
+        position: fixed;
+        top: var(--notice-height, 0px);
+        left: 0;
+        right: 0;
+        z-index: 100;
+        display: flex;
+        justify-content: center;
+        background: color-mix(in srgb, var(--shell-canvas) 85%, transparent);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+        backdrop-filter: blur(14px) saturate(1.4);
+        border-bottom: 1px solid var(--shell-border);
+        view-transition-name: none;
+        transform: translateZ(0);
+        transition:
+            top var(--duration-slow) var(--ease-out),
+            box-shadow var(--duration-slow) var(--ease-out);
+    }
+
+    .nav-shell {
+        width: 100%;
+        max-width: var(--layout-content-wide, var(--content-width-max));
+        height: var(--shell-header-h);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4, 16px);
+        padding-inline: var(--space-6, 24px);
+        transition: box-shadow var(--duration-slow) var(--ease-out);
+    }
+
+    .nav-shell.scrolled {
+        box-shadow: inset 0 -1px 0 var(--shell-border);
+    }
+
+    .header-left,
+    .header-actions,
+    .header-tools {
+        display: flex;
+        align-items: center;
+    }
+
+    .header-left {
+        min-width: 0;
+        gap: var(--space-4, 16px);
+    }
+
+    /* ---- Inline primary nav (≥1280) ----
+       Mock shows 8 high-frequency entries at xl breakpoint; <1280 collapses into Nav dropdown.
+       Current page uses accent color + 600 weight, no background fill (distinguishes from dropdown pill state,
+       same viewport never shows two "current page" styles). */
+    .header-nav {
+        display: none;
+    }
+
+    .header-nav-list {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3, 12px);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .header-nav-link {
+        display: inline-flex;
+        align-items: center;
+        padding-block: var(--space-2, 8px);
+        font-size: var(--text-sm, 0.875rem);
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--shell-fg-muted);
+        text-decoration: none;
+        white-space: nowrap;
+        transition: color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        .header-nav-link:hover {
+            color: var(--shell-fg);
+        }
+    }
+
+    .header-nav-link.active,
+    .header-nav-link[aria-current="page"] {
+        color: var(--shell-accent);
+        font-weight: 600;
+    }
+
+    .header-nav-link:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 2px;
+        border-radius: var(--shell-radius-sm);
+    }
+
+    @media screen and (min-width: 1280px) {
+        .header-nav {
+            display: flex;
+        }
+    }
+
+    /* Wordmark: site name + tagline. Left side no longer holds logo image — it reads the same
+       `logo.webp` as right avatar; duplicate avatar on same screen; identity kept only on right. */
+    .header-brand {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        line-height: 1.15;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .header-brand:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 3px;
+        border-radius: var(--shell-radius-sm);
+    }
+
+    .header-brand-title {
+        font-family: var(--font-heading);
+        font-size: var(--text-lg, 1.125rem);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--shell-fg-strong);
+        white-space: nowrap;
+    }
+
+    .header-brand-sub {
+        font-size: var(--text-xs, 0.75rem);
+        color: var(--shell-fg-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .header-actions {
+        gap: var(--space-2, 8px);
+        flex-shrink: 0;
+    }
+
+    .header-tools {
+        gap: var(--space-1, 4px);
+    }
+
+    /* ---- Search trigger: surface pill (surface-container-low + 1px stroke),
+       width / shortcut badge fully controlled by pagefind's own vars; we only reskin. ---- */
+    /* Trigger is inline-flex: if outer is block, extra line-box baseline gap appears (container stretched to
+       43.8px), search box 5px taller than sibling controls. Flex collapses it to same centerline. */
+    .header-search {
+        display: flex;
+        align-items: center;
+    }
+
+    .header-search :global(pagefind-modal-trigger) {
+        --pf-input-height: var(--shell-control-h);
+        --pf-border-radius: var(--shell-radius-md);
+        --pf-background: var(--shell-sunken);
+        --pf-border: var(--shell-border);
+        --pf-text-muted: var(--shell-fg-muted);
+        --pf-text-secondary: var(--shell-fg-muted);
+        --pf-font: var(--font-body);
+        --pf-hover: var(--shell-sunken-strong);
+    }
+
+    .header-search :global(pagefind-modal-trigger::part(button)),
+    .header-search :global(.pf-trigger-btn) {
+        border: 1px solid var(--shell-border) !important;
+        box-shadow: none !important;
+    }
+
+    @media (hover: hover) {
+        .header-search :global(pagefind-modal-trigger:hover) {
+            --pf-background: var(--shell-sunken-strong);
+            --pf-border: var(--shell-border-strong);
+        }
+    }
+
+    /* ---- Tool group: language / theme / avatar ---- */
+    .header-tools :global(.language-switcher-button) {
+        min-width: var(--shell-control-h);
+        min-height: var(--shell-control-h);
+        border: 0;
+        background: transparent;
+        padding: 0 var(--space-2, 8px);
+        font-weight: 500;
+        border-radius: var(--shell-radius-md);
+        color: var(--shell-fg-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition:
+            color var(--duration-fast) var(--ease-out),
+            background-color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        .header-tools :global(.language-switcher-button:hover) {
+            background-color: var(--shell-hover);
+            color: var(--shell-fg);
+        }
+    }
+
+    .header-tools :global(.toggle-theme) {
+        width: var(--shell-control-h);
+        height: var(--shell-control-h);
+        min-width: var(--shell-control-h);
+        min-height: var(--shell-control-h);
+        padding: 0;
+        border-radius: var(--shell-radius-md);
+        color: var(--shell-fg-muted);
+    }
+
+    /* Theme icon sources are 30×30 / 30×24; scaled to 18px inside 32px surface,
+       aligned with menu item (16) and language globe (18). */
+    .header-tools :global(.toggle-theme .feather) {
+        width: 18px;
+        height: 18px;
+        color: var(--shell-fg-muted);
+        transition: color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        .header-tools :global(.toggle-theme:hover .feather) {
+            color: var(--shell-fg);
+        }
+    }
+
+    .header-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--shell-control-h);
+        height: var(--shell-control-h);
+        margin-left: var(--space-1, 4px);
+        border-radius: var(--shell-radius-pill);
+        overflow: hidden;
+        background: var(--shell-accent);
+        color: var(--shell-accent-fg);
+        text-decoration: none;
+        flex-shrink: 0;
+    }
+
+    .header-avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .header-avatar-fallback {
+        font-family: var(--font-mono);
+        font-size: var(--text-xs, 0.75rem);
+        font-weight: 600;
+        line-height: 1;
+    }
+
+    .header-avatar:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 3px;
+    }
+
+    /* ---- Breakpoints ---- */
+    @media screen and (max-width: 1280px) {
+        .header-brand-sub {
+            display: none;
+        }
+    }
+
+    @media screen and (max-width: 768px) {
+        .nav-shell {
+            padding-inline: var(--space-5, 20px);
+            gap: var(--space-2, 8px);
+        }
+
+        .header-actions {
+            gap: var(--space-1, 4px);
+        }
+
+        /* Search icon only: ≤640 text and ⌘K badge hidden by search-global.css;
+           641–768 clipped via max-width + overflow; here unified to same-height squares. */
+        .header-search :global(pagefind-modal-trigger) {
+            max-width: var(--shell-control-h);
+            overflow: hidden;
+        }
+
+        /* ≤768 language switcher keeps only globe icon (.language-label hidden by component),
+           remove horizontal padding to prevent surface stretching to 40px. */
+        .header-tools :global(.language-switcher-button) {
+            padding: 0;
+            justify-content: center;
+        }
+    }
+
+    @media screen and (max-width: 450px) {
+        .nav-shell {
+            padding-inline: var(--space-4, 16px);
+        }
+
+        /* Left logo image deduplicated; wordmark keeps site name at 390 (tagline already hidden ≤1280),
+           no longer hide entire block. */
+    }
+
+    /* light mode search trigger bg is --shell-sunken / --shell-sunken-strong,
+       --shell-fg-muted only 4.41 / 4.18; only adjust header-local text color to --shell-fg (8.49 / 8.05).
+       Do not change base.css's --shell-fg-muted, avoids affecting Footer / BottomTabs etc. */
+    :global(html:not([data-theme="dark"])) .header-search :global(pagefind-modal-trigger) {
+        --pf-text-muted: var(--shell-fg);
+        --pf-text-secondary: var(--shell-fg);
+    }
+</style>

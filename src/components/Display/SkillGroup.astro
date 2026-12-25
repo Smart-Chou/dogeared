@@ -1,0 +1,113 @@
+---
+/**
+ * SkillGroup — display layer  a group of skills
+ *
+ * Contract: only consumes `SkillGroup` (src/types/entities.ts) + locale.
+ * Structure: group title / one-line description / item count → skill rows (icon · name · tier · scale · note).
+ *
+ * v2 wiring : `icon` rendered before name (decorative, name is semantic); `highlight` pinned and marked
+ * "Mainline" label. Label copy passed by page, component does not embed a second dictionary.
+ *
+ * a11y: tier provides both text (Exploring / Regular / Proficient / Deep) and 4-segment scale; scale is purely decorative
+ * (aria-hidden), text label is semantic — relying only on color/length to express level gets swallowed by screen readers.
+ */
+import Icon from "~/components/UI/atom/Icon.astro";
+import {
+    SKILL_LEVEL_RANK,
+    pick,
+    skillLevelLabel,
+    type EntityLocale,
+    type SkillGroup as SkillGroupData,
+} from "~/types/entities";
+
+interface Props {
+    group: SkillGroupData;
+    locale: EntityLocale;
+    /** Group index (starting from 1), used for visual numbering. */
+    index: number;
+    /** "Mainline" label copy (provided by page, component does not query dictionary). */
+    highlightLabel: string;
+}
+
+const { group, locale, index, highlightLabel } = Astro.props;
+
+const title = pick(group.title, locale);
+const summary = pick(group.summary, locale);
+const countUnit = locale === "en" ? "skills" : "项";
+// Mainline skills pinned to top; sort is stable, preserves original data order within same tier.
+const skills = [...group.items].sort(
+    (a, b) => Number(Boolean(b.highlight)) - Number(Boolean(a.highlight)),
+);
+const ordinal = String(index).padStart(2, "0");
+const segments = [1, 2, 3, 4] as const;
+---
+
+<section
+    class="skill-group"
+    data-skill-group={group.id}
+    data-filter-section
+    aria-labelledby={`skill-group-${group.id}`}
+>
+    <header class="skill-group__head">
+        <span class="skill-group__index" aria-hidden="true">{ordinal}</span>
+        <div class="skill-group__intro">
+            <h2 class="skill-group__title" id={`skill-group-${group.id}`}>{title}</h2>
+            {summary && <p class="skill-group__summary">{summary}</p>}
+        </div>
+        <p class="skill-group__count">
+            <span data-section-count>{group.items.length}</span>
+            {" "}
+            {countUnit}
+        </p>
+    </header>
+
+    <ul class="skill-group__list">
+        {
+            skills.map((skill) => {
+                const note = pick(skill.note, locale);
+                const rank = SKILL_LEVEL_RANK[skill.level] ?? 1;
+                const level = skillLevelLabel(skill.level, locale);
+                return (
+                    <li
+                        class:list={["skill", skill.highlight && "skill--highlight"]}
+                        data-skill={skill.name}
+                        data-skill-level={skill.level}
+                        data-filter-item
+                        data-filter-tags={skill.level}
+                    >
+                        <div class="skill__main">
+                            <h3 class="skill__name">
+                                {skill.icon && (
+                                    <Icon name={skill.icon} size="xs" class="skill__icon" />
+                                )}
+                                {skill.name}
+                                {skill.highlight && (
+                                    <span class="skill__badge">{highlightLabel}</span>
+                                )}
+                            </h3>
+                            <span class="skill__level" data-level={skill.level}>
+                                {level}
+                            </span>
+                            <span class="skill__meter" aria-hidden="true">
+                                {segments.map((segment) => (
+                                    <i
+                                        class:list={[
+                                            "skill__meter-seg",
+                                            { "is-on": segment <= rank },
+                                        ]}
+                                    />
+                                ))}
+                            </span>
+                        </div>
+                        {(note || skill.since) && (
+                            <p class="skill__note">
+                                {skill.since && <span class="skill__since">{skill.since}</span>}
+                                {note}
+                            </p>
+                        )}
+                    </li>
+                );
+            })
+        }
+    </ul>
+</section>

@@ -1,0 +1,21 @@
+---
+/**
+ * notes (Chinese route)
+ * Page visuals all go through src/styles/pages/talks.css + tokens.css; this file only does "data retrieval + handing over to components".
+ *
+ * Data injection: `src/data/<talksPage.dataFile>` (default talks.json) → talks adapter.
+ * Missing slot file / empty content → empty state; bad content → error state; both are page states, routing always 200.
+ * Build-time preview of other two states via `PUBLIC_TALKS_STATE=empty|error` (acceptance/screenshots, no data file changes).
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/talks.css";
+import { getLocale } from "~/utils/i18n";
+import { talksPage } from "~/config/ui";
+import { loadSiteTalks } from "~/data/adapters/talks";
+import TalksContent from "~/components/Pages/TalksContent.astro";
+
+const locale = getLocale(Astro.currentLocale || "zh");
+const feed = loadSiteTalks(talksPage.dataFile);
+---
+
+<TalksContent locale={locale} feed={feed} />

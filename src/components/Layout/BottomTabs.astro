@@ -1,0 +1,198 @@
+---
+/**
+ * BottomTabs — bottom main navigation for ≤640 .
+ *
+ * Form derived from `mobile_home` / `mobile_albums_gallery` / `mobile_culture_hub` three mobile comps
+ * The same `<nav>`: 4 'icon + small text' entries, translucent surface + top hairline, `pb-safe`.
+ *
+ * Three hard constraints (phase a-1 / acceptance criteria §3.4):
+ * 1. **Default `display:none`, only visible in `≤640`** — pure CSS, safe without JS;
+ * The container does not exist on desktop, so the 478-page desktop layout and baseline are unaffected;
+ * 2. **`env(safe-area-inset-bottom)`** — notch-screen bottom gesture bar does not overlap the hit area;
+ * 3. **Hit area ≥44×44, spacing ≥8px** — 4 entries split width equally, `gap` fixed at 8.
+ *
+ * Render timing matches Header/Footer (only appears in `!isSplash`) to avoid splash template being hung with a nav item.
+ */
+import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import { getLocale, stripLocalePrefix, t } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
+
+interface Props {
+    locale?: string;
+}
+
+const { locale = "zh" } = Astro.props;
+const loc = getLocale(locale);
+
+/**
+ * Current path: compare after stripping any known language prefix (isomorphic routes like `/en/talks/`, `/ja/culture/`).
+ * Trailing slash is guaranteed by build output (trailingSlash: "always"); this is a fallback.
+ */
+const path = stripLocalePrefix(Astro.url.pathname).replace(/\/+$/, "") || "/";
+
+const items = [
+    {
+        key: "blog",
+        href: "/",
+        icon: "mingcute:book-3-line",
+        /** Home page only matches root path; otherwise `/` would intercept all routes. */
+        exact: true,
+    },
+    { key: "talks", href: "/talks/", icon: "tabler:message-chatbot" },
+    { key: "culture", href: "/culture/", icon: "tabler:movie" },
+    { key: "albums", href: "/albums/", icon: "tabler:library-photo" },
+] as const;
+
+/**
+ * Copy shares `nav.*` dictionary with Header; `item.key` is the key suffix.
+ * First item in bottom bar is blog entry; cannot use `navKeyMap["/"]` (that is nav.home) and navKeyMap is not yet
+ * `/culture/` — uses its own semantic keys, but shares the same dictionary as Header.
+ */
+const labelOf = (item: (typeof items)[number]) => t(loc, `nav.${item.key}`);
+const isActive = (item: (typeof items)[number]) => {
+    if ("exact" in item && item.exact) return path === "/";
+    const base = item.href.replace(/\/$/, "");
+    return path === base || path.startsWith(item.href);
+};
+---
+
+<nav class="bottom-tabs" aria-label={t(loc, "nav.mobileNavigation")}>
+    <ul class="bottom-tabs__list">
+        {
+            items.map((item) => (
+                <li class="bottom-tabs__item">
+                    <a
+                        class="bottom-tabs__link"
+                        href={navHref(item.href, loc)}
+                        aria-current={isActive(item) ? "page" : undefined}
+                        data-tab={item.key}
+                    >
+                        <DynamicIcon
+                            name={item.icon}
+                            class="bottom-tabs__icon"
+                            width={22}
+                            height={22}
+                        />
+                        <span class="bottom-tabs__label">{labelOf(item)}</span>
+                    </a>
+                </li>
+            ))
+        }
+    </ul>
+</nav>
+
+<style is:global>
+    /* Closed state = zero container on desktop (not hidden within layout like opacity/translate). */
+    .bottom-tabs {
+        display: none;
+    }
+
+    @media (max-width: 640px) {
+        .bottom-tabs {
+            display: block;
+            position: fixed;
+            inset: auto 0 0 0;
+            /* Header is 100; bottom bar sits above footer and below drawer (top layer). */
+            z-index: 90;
+            padding-block-end: env(safe-area-inset-bottom, 0px);
+            background: color-mix(in srgb, var(--shell-surface) 88%, transparent);
+            -webkit-backdrop-filter: blur(14px) saturate(1.4);
+            backdrop-filter: blur(14px) saturate(1.4);
+            border-block-start: 1px solid var(--shell-border);
+            transform: translateZ(0);
+        }
+
+        .bottom-tabs__list {
+            display: flex;
+            align-items: stretch;
+            justify-content: space-around;
+            /* Spacing between adjacent targets ≥8px. */
+            gap: var(--space-2, 8px);
+            margin: 0;
+            padding: 0 var(--space-2, 8px);
+            list-style: none;
+        }
+
+        .bottom-tabs__item {
+            display: flex;
+            flex: 1 1 0;
+            min-inline-size: 0;
+            justify-content: center;
+        }
+
+        .bottom-tabs__link {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            /* Hit area ≥44×44 (actual ≥44h × 24w, ~85w after quad-split). */
+            inline-size: 100%;
+            min-inline-size: var(--space-11);
+            min-block-size: var(--space-11);
+            padding-block: var(--space-2, 8px) calc(var(--space-2, 8px) - 2px);
+            border-radius: var(--shell-radius-md);
+            color: var(--shell-fg-muted);
+            text-decoration: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .bottom-tabs__icon {
+            display: block;
+            inline-size: 22px;
+            block-size: 22px;
+            flex: none;
+        }
+
+        .bottom-tabs__label {
+            font-family: var(--font-mono);
+            font-size: var(--text-xs);
+            line-height: 14px;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+
+        /* Current page: accent color + 2px top bar (`aria-current` is the sole source of truth, no extra class). */
+        .bottom-tabs__link[aria-current="page"] {
+            position: relative;
+            color: var(--shell-accent);
+            font-weight: 600;
+        }
+
+        .bottom-tabs__link[aria-current="page"]::before {
+            content: "";
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline: 28%;
+            block-size: 2px;
+            border-radius: var(--shell-radius-pill);
+            background-color: currentColor;
+        }
+
+        /* Focus ring uses the same site-wide token (Tab order = DOM order, bottom bar follows footer). */
+        .bottom-tabs__link:focus-visible {
+            outline: 2px solid var(--shell-ring);
+            outline-offset: -2px;
+        }
+
+        @media (hover: hover) {
+            .bottom-tabs__link:hover {
+                color: var(--shell-fg);
+            }
+        }
+
+        /* Bottom bar is fixed; must provide equal bottom spacing for the page,
+           otherwise the last line of the footer will be obscured (same in visual baseline). */
+        body:has(.bottom-tabs) {
+            padding-block-end: calc(60px + env(safe-area-inset-bottom, 0px));
+        }
+    }
+
+    /* No transitions under reduced motion (component has no animation; this locks focus/color's instantaneous state). */
+    @media (prefers-reduced-motion: reduce) {
+        .bottom-tabs,
+        .bottom-tabs__link {
+            transition: none;
+        }
+    }
+</style>

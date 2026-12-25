@@ -1,0 +1,20 @@
+---
+/**
+ * tag index ([locale] template route, 该阶段)
+ *
+ * Same as archives: only add language param and route; layout/stats reuse `TagsIndexContent`.
+ * Tag index itself is noindex (set in component); new language adds another canonical pointing to Chinese page.
+ */
+import "~/styles/tokens/tokens.css";
+import "~/styles/pages/tags.css";
+import TagsIndexContent from "~/components/Pages/TagsIndexContent.astro";
+import { templateLocales } from "~/utils/i18n";
+
+export function getStaticPaths() {
+    return templateLocales().map((locale) => ({ params: { locale } }));
+}
+
+const { locale } = Astro.params;
+---
+
+<TagsIndexContent locale={locale} />

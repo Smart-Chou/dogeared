@@ -1,0 +1,106 @@
+---
+/**
+ * TimelineItem — display layer  single timeline event
+ *
+ * Contract: consumes only `TimelineEvent` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Structure: left rail (date + dot) → title · category badge → one-line context → tags / external links.
+ * Styles in `src/styles/pages/timeline.css` (`.timeline-item*`); this component carries no <style>.
+ * Same criteria as ProjectCard / DeviceCard — entire timeline column aligns to rail; styles scattered into components would misalign rail.
+ *
+ * a11y:
+ * - Dot and vertical line are decorative (aria-hidden), semantics carried by date text and title;
+ * - Date written into `<time datetime>`; "month-only" entries supplemented with sr-only text + hidden full date,
+ *  so precision differences are not expressed solely by visual format of `11` and `11.02`.
+ */
+import Icon from "~/components/UI/atom/Icon.astro";
+import {
+    pick,
+    timelineDateLabel,
+    timelineKindLabel,
+    timelinePrecision,
+    timelineRailLabel,
+    type EntityLocale,
+    type TimelineEvent,
+} from "~/types/entities";
+
+interface Props {
+    event: TimelineEvent;
+    locale: EntityLocale;
+}
+
+const { event, locale } = Astro.props;
+
+const precision = timelinePrecision(event.date);
+const rail = timelineRailLabel(event.date);
+const fullDate = timelineDateLabel(event.date);
+const kindLabel = timelineKindLabel(event.kind, locale);
+const title = pick(event.title, locale);
+const detail = pick(event.detail, locale);
+const tags = event.tags ?? [];
+const links = event.links ?? [];
+const monthOnly = locale === "en" ? " (month only)" : "（仅到月）";
+const tagsLabel = locale === "en" ? "Tags" : "标签";
+const linksLabel = locale === "en" ? "Links" : "链接";
+---
+
+<li
+    class="timeline-item"
+    id={`timeline-${event.id}`}
+    data-timeline-id={event.id}
+    data-timeline-date={event.date}
+    data-timeline-kind={event.kind}
+    data-timeline-precision={precision}
+>
+    <div class="timeline-item__rail">
+        <time class="timeline-item__date" datetime={event.date}>{rail}</time>
+        {
+            precision === "month" && (
+                <span class="sr-only">
+                    {monthOnly}
+                    {fullDate}
+                </span>
+            )
+        }
+        <span class="timeline-item__dot" aria-hidden="true"></span>
+    </div>
+
+    <article class="timeline-item__body">
+        <div class="timeline-item__head">
+            <h4 class="timeline-item__title">{title}</h4>
+            <p class="timeline-item__kind" data-kind={event.kind}>{kindLabel}</p>
+        </div>
+
+        <p class="timeline-item__detail">{detail}</p>
+
+        {
+            (tags.length > 0 || links.length > 0) && (
+                <footer class="timeline-item__foot">
+                    {tags.length > 0 && (
+                        <ul class="timeline-item__tags" aria-label={tagsLabel}>
+                            {tags.map((tag) => (
+                                <li class="timeline-item__tag">{tag}</li>
+                            ))}
+                        </ul>
+                    )}
+                    {links.length > 0 && (
+                        <ul class="timeline-item__links" aria-label={linksLabel}>
+                            {links.map((link) => (
+                                <li class="timeline-item__link-item">
+                                    <a
+                                        class="timeline-item__link"
+                                        href={link.href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        {link.label}
+                                        <Icon name="tabler:arrow-up-right" size="xs" />
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </footer>
+            )
+        }
+    </article>
+</li>

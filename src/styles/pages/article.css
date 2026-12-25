@@ -1,0 +1,1560 @@
+/* ============================================================
+   Article detail 
+   ------------------------------------------------------------
+   Layout source: Stitch `mobile_article_detail` + `toc` (editorial long-read).
+   Contract between structure and existing behavior (no changes allowed):
+   - `.post-title-text` Article page h1 (e2e/article.spec)
+   - `.reading-progress` 既有决策 progress bar, ~ / scripts/reading-progress picks element by it
+   - `.waline-pageview-count[data-path]` 既有决策 view count backfill
+   - `.post-nav` Toc.astro scroll positioning relies on it to compute article bottom
+   - `.share-bar[data-post-share]` / `.share-wechat-wrap` / `.share-pop`
+                             ~/scripts/share all hooks
+   - `.toc` / `.toc-content` / `.toc-list(-item)` / `.toc-link`
+                             build-time TOC + tocbot takeover
+   Conventions:
+   - Only consumes tokens/tokens.css semantic tokens; this file 0 hex / 0 rgb() / 0 hsl().
+   - px only for 0 / 1px / 2px and @media breakpoints; everything else uses --space-* / --radius-*.
+   - All rules scoped under `.post*` / `.toc.post-toc`, no changes to shared stylesheets.
+   ============================================================ */
+
+/* ── Page Shell ─────────────────────────────────────────────── */
+
+/* Prefix `.content >` overrides `.post` used by list cards inside components.css (flex + gap 3.5rem) */
+.content > .post {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    padding-bottom: var(--space-12);
+}
+
+/* ── 8/4 Typography (selection §4.2 `dogeared_toc`) ────── */
+
+/* Desktop: 8/4 in 12-col grid (1440 content width 1092 → main 707 / sidebar 353);
+   Mobile: single column, three sidebar blocks drop after body (TOC becomes right slide-out drawer, out of flow). */
+.post-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: start;
+}
+
+.post-layout--full {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.post-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.post-rail {
+    min-width: 0;
+    /* Grid container is align-items:start; explicitly stretched to full row height so `.post-rail__sticky` gets
+       "sticky distance" — otherwise parent box height = card height, sticky won't stick at all. */
+    align-self: stretch;
+}
+
+.post-rail__sticky {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+@media (min-width: 1024px) {
+    .post-layout {
+        grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    }
+
+    /* Whole column sticks together: if only TOC is sticky it stacks on top of author card when scrolling past.
+       When total height of three blocks exceeds viewport, sidebar scrolls itself (no clipping, no obscuring, axe won't flag background blocked). */
+    .post-rail__sticky {
+        position: sticky;
+        top: calc(var(--shell-header-h) + var(--space-6));
+        max-block-size: calc(100dvh - var(--shell-header-h) - var(--space-8));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+}
+
+/* Header: breadcrumb → vermilion short rule → title → meta, left-aligned; same rhythm as home masthead */
+.post-masthead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: none;
+    margin-inline: 0;
+    padding-block: 0 var(--space-6);
+    text-align: start;
+}
+
+/* ── Breadcrumb ──────────────────────────────────────────────── */
+
+.post-crumbs {
+    max-width: 100%;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    line-height: var(--leading-snug);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.post-crumbs__list {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+}
+
+.post-crumbs__item {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.post-crumbs__item:not(:last-child)::after {
+    content: "/";
+    margin-inline-start: var(--space-2);
+    color: var(--color-fg-subtle);
+}
+
+.post-crumbs__link {
+    color: var(--color-fg-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .post-crumbs__link:hover {
+        color: var(--color-fg-link);
+    }
+}
+
+.post-crumbs__link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+}
+
+/* Current page title very long: single-line ellipsis to avoid three-line breadcrumb pushing down title */
+.post-crumbs__current {
+    overflow: hidden;
+    max-width: 22em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-transform: none;
+    letter-spacing: var(--tracking-normal);
+    color: var(--color-fg-subtle);
+}
+
+/* ── Title ─────────────────────────────────────────────────── */
+
+.post-title-text {
+    margin: var(--space-4) 0 0;
+    font-family: var(--font-serif);
+    font-weight: var(--font-weight-semibold);
+    font-size: clamp(var(--text-2xl), 2.8vw, var(--text-3xl));
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+/* Vermilion short rule above title (same decoration as home hero) */
+.post-title-text::before {
+    content: "";
+    display: block;
+    inline-size: var(--space-8);
+    block-size: var(--space-1);
+    margin: 0 0 var(--space-5);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+}
+
+/* ── Meta ───────────────────────────────────────────────── */
+
+.post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-default);
+}
+
+.post-meta__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+}
+
+.post-meta__item + .post-meta__item::before {
+    content: "·";
+    margin-inline-end: var(--space-3);
+    color: var(--color-fg-subtle);
+}
+
+.post-meta__key {
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.post-meta time {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Paper ─────────────────────────────────────────────────── */
+
+/* main column is no longer a paper card (`toc` body sits directly on canvas),
+   radius/border/shadow delegated to sidebar TOC card and author card; `.post-sheet` class name must be kept
+   (e2e `route-zh` asserts exactly 1), so only surface collected, not structure. */
+.post-sheet {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+/* ── Mobile TOC Entry  ───────────────────────────────── */
+
+.post-toolbar {
+    display: none;
+}
+
+.post-toc-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--space-9);
+    padding-inline: var(--space-4);
+    border: 1px solid var(--shell-border, var(--color-border-subtle));
+    border-radius: var(--radius-pill);
+    background-color: var(--shell-surface, var(--color-bg-surface));
+    color: var(--shell-fg, var(--color-fg-default));
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    line-height: 1;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: var(--shadow-1);
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
+}
+
+.post-toc-trigger__icon {
+    inline-size: var(--text-base);
+    block-size: var(--text-base);
+    color: var(--color-fg-muted);
+}
+
+.post-toc-trigger__count {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-fg-muted);
+}
+
+@media (hover: hover) {
+    .post-toc-trigger:hover {
+        border-color: var(--shell-border-strong, var(--color-border-default));
+        color: var(--color-fg-link);
+    }
+}
+
+.post-toc-trigger:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* ── Comments (only moves position: bottom of main column; interaction still owned by 该阶段) ───────── */
+
+.post-comments {
+    max-width: var(--layout-article);
+    margin: var(--space-10) auto 0;
+    padding-block-start: var(--space-8);
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+/* ── Cover ─────────────────────────────────────────────────── */
+
+.post-cover {
+    margin: 0 0 var(--space-8);
+    overflow: hidden;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-sunken);
+}
+
+.post-cover img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+}
+
+/* ── Lead (frontmatter.summary) ───────────────────────────── */
+
+.post-lede {
+    max-width: var(--layout-article);
+    margin: 0 auto var(--space-8);
+    padding-inline-start: var(--space-4);
+    border-inline-start: 2px solid var(--color-border-accent);
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    line-height: var(--leading-normal);
+    color: var(--color-fg-muted);
+    text-wrap: pretty;
+}
+
+/* ── Body ─────────────────────────────────────────────────── */
+
+/* Reading column width = --layout-article (780); old.article-content 860 narrowed */
+.post-sheet .article-content {
+    max-width: var(--layout-article);
+    margin-inline: auto;
+    font-size: var(--text-lg);
+}
+
+.post-sheet .post-content p {
+    line-height: var(--leading-relaxed);
+    color: var(--color-fg-default);
+}
+
+.post-sheet .post-content img {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+}
+
+/* Stale warning (days calculated by MarkdownLayout) */
+.post-stale {
+    max-width: var(--layout-article);
+    margin: 0 auto var(--space-6);
+}
+
+/* ── Footer: tags + copyright ─────────────────────────────────────── */
+
+/* Footer two columns stack on narrow screens; prefix `.post-sheet` to override shared article.css's
+   `.post-footer` / `.post-card-tags-lists` (that table lives in BaseLayout, loads after this file) */
+.post-sheet .post-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    max-width: var(--layout-article);
+    margin: var(--space-10) auto 0;
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.post-sheet .post-footer__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+}
+
+.post-sheet .post-footer__license {
+    min-width: max-content;
+}
+
+/* Copyright: license badge + one-liner + year */
+.post-license {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.post-license__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+    text-decoration: none;
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .post-license__badge:hover {
+        color: var(--color-fg-link);
+        border-color: var(--color-border-accent);
+    }
+}
+
+.post-license__badge:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+.post-license__note {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-muted);
+}
+
+.post-license__note a {
+    color: var(--color-fg-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+.post-license__copy {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--color-fg-subtle);
+}
+
+/* ── Share Bar ───────────────────────────────────────────────── */
+
+.post-sheet .share-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    max-width: var(--layout-article);
+    margin: var(--space-6) auto 0;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-sunken);
+}
+
+.post-sheet .share-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    /* 12px small text on --color-bg-sunken: --color-fg-muted only 4.4:1 (light) / 4.24:1 (dark),
+       fails WCAG AA; fixed to body color here (axe:.share-label) */
+    color: var(--color-fg-default);
+}
+
+.post-sheet .share-icons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.post-sheet .share-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-9);
+    block-size: var(--space-9);
+    padding: 0;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-surface);
+    color: var(--color-fg-muted);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard);
+}
+
+.post-sheet .share-icon svg {
+    display: block;
+    inline-size: var(--text-lg);
+    block-size: var(--text-lg);
+}
+
+@media (hover: hover) {
+    .post-sheet .share-icon:hover {
+        color: var(--color-fg-link);
+        border-color: var(--color-border-accent);
+        background-color: var(--color-bg-surface);
+    }
+}
+
+.post-sheet .share-icon:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* Native share button: hidden on desktop, share.ts adds.share-visible on supported mobile
+   (must redeclare here, otherwise.post-sheet.share-icon display above would override
+   legacy.share-icon--native{display:none}) */
+.post-sheet .share-icon--native {
+    display: none;
+}
+
+.post-sheet .share-icon--native.share-visible {
+    display: inline-flex;
+}
+
+/* WeChat QR modal (behavior see ~/scripts/share: only add/remove.open) */
+.post-sheet .share-card {
+    inline-size: 14rem;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-surface);
+    box-shadow: var(--shadow-3);
+}
+
+.post-sheet .share-qr-title {
+    margin: var(--space-2) 0 var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-fg-default);
+}
+
+.post-sheet .share-qr-help,
+.post-sheet .share-in-wechat {
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-muted);
+}
+
+.post-sheet .share-copied-chip {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-fg-on-accent);
+    background-color: var(--color-accent-solid);
+}
+
+/* ── Series Nav ───────────────────────────────── */
+
+/* Series nav: after footer (tags/copyright), before share bar.
+   Deliberately **no background**: `--color-fg-muted` on `--color-bg-sunken` only 4.41 (light) /
+   4.24 (dark), 12px small text fails AA (same pitfall as `.share-label`). Whitespace + thin top/bottom rules separate,
+   all text sits on `.post-sheet` surface (muted 4.87 / 4.71, accent 6.04 / 4.72). */
+.series-nav {
+    max-width: var(--layout-article);
+    margin: var(--space-8) auto 0;
+    padding-block: var(--space-5) var(--space-4);
+    border-block-start: 1px solid var(--color-border-subtle);
+    border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.series-nav__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-block-end: var(--space-4);
+}
+
+.series-nav__kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.series-nav__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+}
+
+.series-nav__series-link {
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.series-nav__progress {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+.series-nav__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.series-nav__item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+}
+
+/* Index column fixed width: two digits + tabular-nums, title left edges aligned */
+.series-nav__marker {
+    flex: none;
+    inline-size: 2ch;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+.series-nav__label {
+    min-width: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-default);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+/* Current post: non-clickable (`<span aria-current="page">`), accent index + title color for emphasis */
+.series-nav__item.is-current .series-nav__marker {
+    color: var(--color-fg-link);
+}
+
+.series-nav__item.is-current .series-nav__label {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-fg-heading);
+}
+
+@media (hover: hover) {
+    .series-nav__series-link:hover {
+        color: var(--color-fg-link);
+    }
+
+    a.series-nav__label:hover {
+        color: var(--color-fg-link);
+    }
+
+    .series-nav__pager-link:hover {
+        border-color: var(--color-border-accent);
+    }
+}
+
+.series-nav__series-link:focus-visible,
+.series-nav__label:focus-visible,
+.series-nav__pager-link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+}
+
+/* Prev/Next: two columns; when only one side exists it still stays in its own column (next aligns right), semantics don't shift */
+.series-nav__pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+}
+
+.series-nav__pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.series-nav__pager-link.prev {
+    grid-column: 1;
+}
+
+.series-nav__pager-link.next {
+    grid-column: 2;
+    align-items: flex-end;
+    text-align: end;
+}
+
+.series-nav__pager-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+/* Arrows via CSS (same handling as `.post-nav-link__eyebrow`: no symbol-only text nodes left in DOM) */
+.series-nav__pager-link.prev .series-nav__pager-eyebrow::before {
+    content: "←";
+}
+
+.series-nav__pager-link.next .series-nav__pager-eyebrow::after {
+    content: "→";
+}
+
+.series-nav__pager-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-heading);
+}
+
+/* ── Prev / Next ───────────────────────────────────────── */
+
+/* Prev / Next: two-column cards; prefix `.post-sheet` overrides shared article.css floating version
+   `.post-nav` / `.post-nav-link.prev|next` (that table loads after this file) */
+.post-sheet .post-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    max-width: var(--layout-article);
+    margin: var(--space-8) auto 0;
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--color-border-subtle);
+    overflow: visible;
+}
+
+.post-sheet .post-nav-link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--color-fg-default);
+    text-decoration: none;
+    transition:
+        border-color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard);
+}
+
+.post-sheet .post-nav-link.prev {
+    grid-column: 1;
+    float: none;
+}
+
+.post-sheet .post-nav-link.next {
+    grid-column: 2;
+    align-items: flex-end;
+    text-align: end;
+    float: none;
+}
+
+@media (hover: hover) {
+    .post-sheet .post-nav-link:hover {
+        border-color: var(--color-border-accent);
+        background-color: var(--color-bg-sunken);
+    }
+}
+
+.post-sheet .post-nav-link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+.post-sheet .post-nav-link__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+/* Arrows generated via CSS: DOM contains no "symbol-only" text nodes (axe would report color-contrast incomplete) */
+.post-sheet .post-nav-link__eyebrow::before {
+    content: "←";
+}
+
+.post-sheet .post-nav-link.next .post-nav-link__eyebrow::before {
+    content: none;
+}
+
+.post-sheet .post-nav-link.next .post-nav-link__eyebrow::after {
+    content: "→";
+}
+
+.post-sheet .post-nav-link__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-heading);
+}
+
+/* ── Related Posts ─────────────────────────────────────────────── */
+
+/* Related posts: three-col Cards; prefix `.post-sheet` overrides shared article.css's
+   `.related-posts*` legacy rules (same class names, that table loads after this file) */
+.post-sheet .related-posts {
+    max-width: var(--layout-article);
+    margin: var(--space-10) auto 0;
+    padding-block-start: var(--space-8);
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.post-sheet .related-posts-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-5);
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-fg-heading);
+}
+
+.post-sheet .related-posts-title::before {
+    content: "";
+    flex: none;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+}
+
+.post-sheet .related-posts-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.post-sheet .related-posts-item {
+    position: relative;
+    height: 100%;
+}
+
+/* Whole card clickable: pseudo-element covers Card padding area */
+.post-sheet .related-posts-link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: inherit;
+    text-decoration: none;
+}
+
+.post-sheet .related-posts-link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+}
+
+.post-sheet .related-posts-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+}
+
+.post-sheet .related-posts-post-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-heading);
+    text-wrap: pretty;
+}
+
+.post-sheet .related-posts-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+}
+
+.post-sheet .related-posts-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.post-sheet .related-posts-tag {
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    /* Chip on card surface, 12px muted only 4.28:1 (dark) → use body color */
+    color: var(--color-fg-default);
+}
+
+/* ── TOC (build-time structure + tocbot enhancement) ─────────────── */
+
+/* TOC changed from "fixed floating on viewport right" to 8/4 card inside right column;
+   sticky handled by `.post-rail__sticky` whole column (see above), this file only paints surface.
+   The .toc.post-toc selector prefix outweighs the .toc-* chain in toc.css, so restyling doesn't depend on bundle order. */
+.toc.post-toc {
+    box-sizing: border-box;
+    position: static;
+    inline-size: 100%;
+    padding: var(--space-5) var(--space-4) var(--space-5);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+    box-shadow: var(--shadow-1);
+}
+
+.toc.post-toc .post-toc__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.toc.post-toc .post-toc__title {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.toc.post-toc .post-toc__count {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-fg-subtle);
+}
+
+.toc.post-toc .toc-content {
+    /* Contain within 48vh: TOC bottom must stay above #back-to-top (bottom:40px).
+       Otherwise axe flags "background obscured by other elements" → color-contrast incomplete. */
+    max-block-size: min(48vh, 26rem);
+    margin: 0;
+    padding-inline-end: var(--space-1);
+    /* tocbot's updateTocScroll uses activeItem.offsetTop to calculate scroll amount; offsetTop is relative to
+       **nearest positioned ancestor**. Without positioning this layer, ancestor falls to `.toc` (position:relative).
+       Calculated value includes card header height → initial list mysteriously scrolls down 34px (first section disappears). */
+    position: relative;
+}
+
+.toc.post-toc .toc-list-item {
+    margin-block-end: var(--space-1);
+    opacity: 1;
+}
+
+/* Level-1 items: left thin bar + text; bar turns vermilion when active. */
+.toc.post-toc .toc-content > .toc-list > .toc-list-item > .toc-link {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--space-6);
+    padding: var(--space-1) var(--space-2);
+    border-inline-start: 2px solid transparent;
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-muted);
+    /* Opaque background: TOC is a scroll container; edge items get partially clipped.
+       Background color must come from the element itself (otherwise axe flags "background obscured by other elements" → color-contrast incomplete). */
+    background-color: var(--color-bg-surface);
+    text-decoration: none;
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard);
+}
+
+.toc.post-toc .toc-content > .toc-list > .toc-list-item > .toc-link::before {
+    content: none;
+}
+
+@media (hover: hover) {
+    .toc.post-toc .toc-content > .toc-list > .toc-list-item > .toc-link:hover {
+        color: var(--color-fg-default);
+        background-color: var(--color-bg-sunken);
+    }
+}
+
+.toc.post-toc .toc-content > .toc-list > .toc-list-item > .toc-link.is-active-link {
+    border-inline-start-color: var(--color-accent-solid);
+    color: var(--color-fg-link);
+    font-weight: var(--font-weight-semibold);
+}
+
+/* Level-2 items: indent + weaker text color. */
+.toc.post-toc .toc-content > .toc-list > .toc-list-item > .toc-list > .toc-list-item > .toc-link {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--space-6);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-5);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-subtle);
+    background-color: var(--color-bg-surface);
+    text-decoration: none;
+    border-inline-start: 2px solid transparent;
+}
+
+@media (hover: hover) {
+    .toc.post-toc
+        .toc-content
+        > .toc-list
+        > .toc-list-item
+        > .toc-list
+        > .toc-list-item
+        > .toc-link:hover {
+        color: var(--color-fg-default);
+    }
+}
+
+.toc.post-toc
+    .toc-content
+    > .toc-list
+    > .toc-list-item
+    > .toc-list
+    > .toc-list-item
+    > .toc-link.is-active-link {
+    border-inline-start-color: var(--color-accent-solid);
+    color: var(--color-fg-link);
+}
+
+/* ── TOC drawer : Desktop = normal block, Mobile = slide out from right ─────── */
+
+/* `popover` UA styles default `display:none` + fixed/inset/margin auto; desktop needs it as a regular block.
+   Card participates in right-rail grid, so revert UA layer entirely to static block (selector includes [popover] for semantics). */
+.post-toc-drawer[popover] {
+    display: block;
+    position: static;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: none;
+    max-block-size: none;
+    border: 0;
+    background-color: transparent;
+    color: inherit;
+    overflow: visible;
+}
+
+.post-toc-drawer__bar {
+    display: none;
+}
+
+/* ── Right column: Table of Contents Card / Author Card / Related Reading ─────────────────────── */
+
+.post-rail__card {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+}
+
+/* Author card: Author.astro DOM unchanged; here it moves from "footer centered bio" to right-rail vertical stack. */
+.post-rail .author {
+    margin: 0;
+    padding: 0;
+    text-align: start;
+}
+
+.post-rail .author-image {
+    display: block;
+    inline-size: var(--space-12);
+    block-size: var(--space-12);
+    margin: 0 0 var(--space-3);
+}
+
+.post-rail .author-site-title {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+}
+
+.post-rail .author-intro {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-muted);
+}
+
+.post-rail .author-links {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-base);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--space-1);
+}
+
+.post-rail .author-links a {
+    min-inline-size: var(--space-9);
+    min-block-size: var(--space-9);
+}
+
+/* Related reading (rail layout = vertical entries): date + tags → title; thin separator between entries.
+   Position returns to end of main content (inside `.post-sheet`); layout borrowed from `toc` spec right-rail "Related Reading Recommendation" card.
+   Right rail keeps only TOC + Author card because 900px viewport cannot fit three sticky cards.
+   Unified `.post-sheet` prefix (0,3,0): same batch of class names' grid layout written in later-loaded
+   `src/styles/article.css`; without overriding L1 it would be covered by its three-column grid. */
+.post-sheet .related-posts--rail {
+    max-width: var(--layout-article);
+    margin: var(--space-10) auto 0;
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.post-sheet .related-posts--rail .related-posts-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+}
+
+.post-sheet .related-posts--rail .related-posts-title::before {
+    content: "";
+    flex: none;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+}
+
+.post-sheet .related-posts--rail .related-posts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.post-sheet .related-posts--rail .related-posts-item {
+    position: static;
+    height: auto;
+    margin: 0;
+}
+
+.post-sheet .related-posts--rail .related-posts-item + .related-posts-item {
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.post-sheet .related-posts--rail .related-posts-link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3) 0;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Remove grid layout pseudo-element that covers full card (vertical entries are full-row links; overlay not needed). */
+.post-sheet .related-posts--rail .related-posts-link::after {
+    content: none;
+}
+
+@media (hover: hover) {
+    .post-sheet .related-posts--rail .related-posts-link:hover {
+        border-color: transparent;
+        background-color: transparent;
+    }
+
+    .post-sheet .related-posts--rail .related-posts-link:hover .related-posts-post-title {
+        color: var(--color-fg-link);
+    }
+}
+
+.post-sheet .related-posts--rail .related-posts-link:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+}
+
+.post-sheet .related-posts--rail .related-posts-meta {
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+}
+
+.post-sheet .related-posts--rail .related-posts-tags {
+    gap: var(--space-1);
+}
+
+.post-sheet .related-posts--rail .related-posts-tag {
+    padding-inline: var(--space-2);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: transparent;
+    font-size: var(--text-xs);
+    color: var(--color-fg-default);
+}
+
+.post-sheet .related-posts--rail .related-posts-post-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-heading);
+    text-wrap: pretty;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+/* ── Keyboard accessibility: focus ring for TOC links (tocbot generates a[href]; browsers removed the default ring in newer versions) ── */
+.toc.post-toc .toc-link:focus-visible,
+/* Focus ring consolidation: global.css's `:focus-visible` uses old --color-accent (loads after this file).
+   Elements inside `.post` / `.toc` all switch to --color-ring-focus (§3.0-5 criteria). */
+.post a[href]:focus-visible,
+.post button:focus-visible,
+.post summary:focus-visible,
+.post [tabindex]:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+}
+
+/* Native controls in main content (expressive-code copy button, tabs, disclosure summary) also need unified focus ring. */
+.post-sheet .article-content :is(button, summary, a[href]):focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+}
+
+/* Reading progress (既有决策; throttle strategy in JS, don't touch here).
+   `.content` prefix overrides shared article.css's same-named `.reading-progress` (loads after this file). */
+.content .reading-progress {
+    height: 2px;
+    background: var(--color-accent-solid);
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+
+@media (width <= 1023px) {
+    /* Breakpoints must align seamlessly with the above `min-width: 1024px`: when both sides are set to 1024,
+       a 1024-wide viewport gets both the two-column layout and the mobile drawer, causing the TOC card to vanish. */
+    /* TOC drawer: on desktop it's a right-column card; at ≤1023 it becomes a right-side slide-out overlay (`dogeared_slide_over_toc_sheet`) */
+    .post-toolbar {
+        display: block;
+        position: sticky;
+        top: calc(var(--shell-header-h) + var(--space-2));
+        z-index: 20;
+        align-self: flex-start;
+        margin-block: 0 var(--space-5);
+    }
+
+    .post-toc-drawer[popover] {
+        position: fixed;
+        inset: 0 0 0 auto;
+        margin: 0;
+        inline-size: min(88vw, 22rem);
+        block-size: 100dvh;
+        max-block-size: 100dvh;
+        padding: var(--space-4) var(--space-4) var(--space-8);
+        border: 0;
+        border-inline-start: 1px solid var(--color-border-subtle);
+        background-color: var(--shell-surface, var(--color-bg-surface));
+        color: var(--shell-fg, var(--color-fg-default));
+        box-shadow: var(--shadow-5);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        /* Closed state must **not occupy viewport**: `translateX(100%)` leaves a 343px-wide box,
+           e2e's 'elements past the viewport' flags it as horizontal overflow. */
+        display: none;
+        transform: translateX(100%);
+        transition: transform var(--duration-normal) var(--ease-standard);
+    }
+
+    .post-toc-drawer[popover]:popover-open {
+        display: block;
+        transform: none;
+    }
+
+    /* Slide-in: allow starting from 'display:none + transform' (Chrome 117+ / Safari 17.4+) */
+    @starting-style {
+        .post-toc-drawer[popover]:popover-open {
+            transform: translateX(100%);
+        }
+    }
+
+    .post-toc-drawer::backdrop {
+        background-color: var(--color-bg-scrim);
+    }
+
+    .post-toc-drawer__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        margin-block-end: var(--space-4);
+        padding-block-end: var(--space-3);
+        border-block-end: 1px solid var(--color-border-subtle);
+    }
+
+    .post-toc-drawer__label {
+        display: inline-flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-wide);
+        text-transform: uppercase;
+        color: var(--color-fg-muted);
+    }
+
+    .post-toc-drawer__count {
+        font-variant-numeric: tabular-nums;
+        color: var(--color-fg-subtle);
+    }
+
+    .post-toc-drawer__close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--space-10);
+        block-size: var(--space-10);
+        padding: 0;
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-pill);
+        background-color: var(--color-bg-surface);
+        color: var(--shell-fg, var(--color-fg-default));
+        font-size: var(--text-base);
+        cursor: pointer;
+    }
+
+    .post-toc-drawer__close:focus-visible {
+        outline: 2px solid var(--color-ring-focus);
+        outline-offset: 2px;
+    }
+
+    /* TOC inside drawer is no longer a 'card': title/count already in drawer header, list height unrestricted */
+    .post-toc-drawer .toc.post-toc {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    .post-toc-drawer .toc.post-toc .post-toc__head {
+        display: none;
+    }
+
+    .post-toc-drawer .toc.post-toc .toc-content {
+        max-block-size: none;
+    }
+
+    /* Entire drawer is an opaque surface; items get transparent backgrounds (no longer individual white blocks) */
+    .post-toc-drawer .toc.post-toc .toc-link {
+        background-color: transparent;
+    }
+
+    /* Drawer typography: level-1 items 14px + body color, level-2 12px + muted, hierarchy instantly clear */
+    .post-toc-drawer .toc.post-toc .toc-content > .toc-list > .toc-list-item {
+        margin-block-end: var(--space-2);
+    }
+
+    .post-toc-drawer .toc.post-toc .toc-content > .toc-list > .toc-list-item > .toc-link {
+        font-size: var(--text-sm);
+        color: var(--color-fg-default);
+    }
+
+    .post-toc-drawer
+        .toc.post-toc
+        .toc-content
+        > .toc-list
+        > .toc-list-item
+        > .toc-list
+        > .toc-list-item
+        > .toc-link {
+        font-size: var(--text-xs);
+        color: var(--color-fg-muted);
+    }
+
+    .post-sheet .related-posts-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (width <= 768px) {
+    .content > .post {
+        padding-bottom: var(--space-8);
+    }
+
+    .post-masthead {
+        padding-block: var(--space-2) var(--space-6);
+    }
+
+    .post-meta {
+        row-gap: var(--space-1);
+    }
+
+    /* Mobile: breadcrumb single-line horizontally scrollable, doesn't push title down */
+    .post-crumbs__list {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .post-sheet {
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .post-rail__card {
+        padding: var(--space-4);
+    }
+
+    .post-cover {
+        margin-bottom: var(--space-6);
+    }
+
+    .post-lede {
+        padding-inline-start: var(--space-3);
+        font-size: var(--text-base);
+    }
+
+    /* Admonition negative horizontal margins (in remark-aside.css called 'flush to card edge'
+       design's `calc(0em - var(--space))`) pushes entire block out of viewport on narrow screens — measured at 390 width
+       left=-6 / width=387, `scrollWidth` out of bounds. Narrow screens drop horizontal bleed, block falls back into content column. */
+    .post-sheet .remark-aside {
+        margin-inline: 0;
+    }
+
+    .post-sheet .article-content {
+        font-size: var(--text-base);
+    }
+
+    .post-sheet .post-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        margin-top: var(--space-8);
+    }
+
+    .post-sheet .post-footer__license {
+        min-width: 0;
+    }
+
+    .post-sheet .share-bar {
+        padding: var(--space-3);
+    }
+
+    .post-sheet .post-nav {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-3);
+    }
+
+    .post-sheet .post-nav-link.next {
+        grid-column: 1;
+        align-items: flex-start;
+        text-align: start;
+    }
+
+    /* Series nav: on narrow screens prev/next stack vertically, next returns to left (isomorphic to adjacent post nav) */
+    .series-nav__pager {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .series-nav__pager-link.next {
+        grid-column: 1;
+        align-items: flex-start;
+        text-align: start;
+    }
+
+    .post-sheet .related-posts-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .post-sheet .related-posts {
+        margin-top: var(--space-8);
+        padding-block-start: var(--space-6);
+    }
+}
+
+@media (width <= 450px) {
+    .post-title-text {
+        font-size: var(--text-2xl);
+    }
+
+    .post-meta {
+        justify-content: flex-start;
+        text-align: start;
+    }
+
+    .post-meta__item + .post-meta__item::before {
+        content: none;
+    }
+
+    .post-meta__item {
+        gap: var(--space-2);
+    }
+
+    .post-crumbs__current {
+        max-width: 12em;
+    }
+}
+
+/* ── Reduced motion (§3.0-6): only disables animation, doesn't hide content ─────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    .post-crumbs__link,
+    .post-license__badge,
+    .post-sheet .share-icon,
+    .post-sheet .post-nav-link,
+    .series-nav__series-link,
+    .series-nav__label,
+    .series-nav__pager-link,
+    .post-toc-trigger,
+    .post-toc-drawer[popover],
+    .post-rail .related-posts--rail .related-posts-post-title,
+    .toc.post-toc .toc-content .toc-link {
+        transition: none;
+    }
+}

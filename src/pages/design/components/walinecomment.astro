@@ -1,0 +1,43 @@
+---
+/**
+ * /design/components/walinecomment/ — WalineComment documentation page
+ * Data: src/pages/design/_docs/data/components/walinecomment.json
+ *
+ * The example area uses real instances (`waline.enable: true`). **Clicking "Expand Comments" will actually request
+ * waline.example.com and initialize the comment instance on the current page path** — this is not a screenshot, it is production code.
+ * Mounted only once: the component uses hard-coded #comment-wrapper / #waline / #waline-toggle IDs.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import WalineComment from "~/components/UI/WalineComment.astro";
+
+const doc = byComponentSlug("walinecomment");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Collapsed state (default): an 'Expand comments' button + a display:none empty container; at this point 0 requests, 0 comment DOM"
+    >
+        <WalineComment />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Expanded state (actually connects to server): first inject two waline CSS, then import @waline/client, finally init()"
+    >
+        <p>
+            Click the button above to try it: both styles and the client are downloaded only on the
+            **first click**, which you can see in the Network panel.
+            <code>waline.css</code>, <code>waline-meta.css</code> Appears alongside the client chunk.
+        </p>
+        <p>
+            This page path is <code>/design/components/walinecomment/</code>, so comments attach to
+            this path; Component template outputs nothing <code>data-waline-path</code>, here's the <code
+                >path</code
+            > Yes
+            <code>undefined</code>(see implementation facts in data file).
+        </p>
+    </DemoFrame>
+</ComponentDoc>

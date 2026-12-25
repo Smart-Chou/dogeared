@@ -1,0 +1,42 @@
+---
+/**
+ * /design/components/search/ — Search docs page
+ * Data: src/pages/design/_docs/data/components/search.json
+ *
+ * The example area uses real instances. The first screen only outputs a single placeholder button (tabindex=-1 + aria-hidden),
+ * and the pagefind component UI is loaded on demand during hover / ⌘K / click.
+ *
+ * Mounted only once: `document.querySelector("pagefind-modal")` takes the first one; the second of the two instances can never be opened.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Search from "~/components/UI/Search.astro";
+
+const doc = byComponentSlug("search");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Collapsed state (default): placeholder button + two not-yet-upgraded custom elements; at this point pagefind's JS/CSS not yet downloaded"
+    >
+        <Search />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Interaction: hover (prefetch download) / ⌘K or Ctrl+K / click, all three paths open modal"
+    >
+        <p>
+            Keyboard entry before script loads only has <code>⌘K</code>: placeholder button
+            explicitly set to
+            <code>tabindex="-1"</code> and <code>aria-hidden="true"</code>, Tab can't reach it.
+        </p>
+        <p>
+            This page has no <code>/pagefind/</code> index (that would require running <code
+                >pnpm pagefind</code
+            >), so modal queries return empty — component behavior is real, index data isn't here.
+        </p>
+    </DemoFrame>
+</ComponentDoc>

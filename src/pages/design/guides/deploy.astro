@@ -1,0 +1,373 @@
+---
+/**
+ * /design/guides/deploy/ — Tutorial 3
+ *
+ * Two points must be distinguished: this repo (dogeared) is only a preview environment; production remains smart-chou/dogeared's
+ * GitHub Pages. The step sequence aligns exactly with .github/workflows/deploy.yml (as of 2026-11).
+ */
+import "../../../styles/tokens/tokens.css";
+
+const PREVIEW = [
+    "This repo's positioning is stated at the top of `deploy.yml`: **no longer directly producing**, purpose is Cloudflare Pages preview.",
+    "Preview uses wrangler: `pnpm preview:deploy` (internal command `wrangler pages deploy dist --project-name=dogeared --branch=${BRANCH:-local}`). Each deploy gets a `<id>.dogeared.pages.dev` subdomain; `main` branch has a stable subdomain.",
+    "Set `PREVIEW_BUILD=1` at build time to skip steps only needed for production site; local pre-validation uses `corepack pnpm exec astro build` + `corepack pnpm preview`.",
+];
+
+const PIPELINE = [
+    ["1", "Checkout this repo", "Plain checkout (v5)"],
+    [
+        "2",
+        "Checkout content repo",
+        "Private repo `smart-chou/dogeared-articles` → `_articles`, using `ARTICLES_PAT`",
+    ],
+    [
+        "3",
+        "Copy articles and images",
+        "`*.md` / `*.mdx` → `src/content/article/`; `assets/*` → `src/assets/`",
+    ],
+    ["4", "Normalize frontmatter", "`node scripts/normalize-frontmatter.mjs src/content/article`"],
+    [
+        "5",
+        "Calculate expected post count",
+        "Write `EXPECT_CONTENT` / `EXPECT_ARTICLES` to env vars based on content count and `draft: true` count",
+    ],
+    ["6", "System dependencies", "`libvips-dev` (required by sharp)"],
+    ["7", "Install dependencies", "pnpm + `--frozen-lockfile`"],
+    [
+        "8",
+        "Three source gates",
+        "`check-tokens.mjs` → `verify-surface-tokens.mjs` → `verify-entities.mjs`",
+    ],
+    [
+        "9",
+        "Build",
+        "With all data source environment variables (Bangumi / Douban / Umami / Blinko / ENCRYPTION_PASSWORD)",
+    ],
+    [
+        "10",
+        "Build artifact gate",
+        "`scripts/verify-build.mjs` (A1/A11/A13 + pagefind) + two Python scripts for content checks",
+    ],
+    ["11", "Performance budget", "`perf-budget.py dist` (A6)"],
+    ["12", "prettier", "`pnpm run lint` (`prettier --check .`)"],
+    ["13", "Release", "Only on `refs/heads/main`: `upload-pages-artifact` → `deploy-pages`"],
+    [
+        "14",
+        "Wrap up",
+        "IndexNow submit (failure does not block deploy) → Cloudflare cache purge (skipped if no credentials)",
+    ],
+];
+
+const FAILURES = [
+    [
+        "`verify-build.mjs` red",
+        "Build artifact post count mismatch (draft count, pagination count, A11 assertions) — first check whether printed expected values match env vars",
+    ],
+    [
+        "`perf-budget.py` red",
+        "Two baselines: local runs often produce false positives from network jitter; the trusted baseline runs in a data center (see the perf-budget.py header comment)",
+    ],
+    ["`prettier --check` red", "Fix `pnpm format` locally before pushing; CI does not auto-format"],
+    [
+        "`verify-entities` red",
+        "The entity data contracts (E1–E8) fail — usually an entry in the content repo is missing a field",
+    ],
+    [
+        "Purge failed (HTTP non-200)",
+        "Does not block deploy: HTML edge TTL is 300s, worst case auto-expires after 5 minutes",
+    ],
+];
+
+const RULES = [
+    "Do not push to production directly from this repo: production code lives in `smart-chou/dogeared` upstream; changes here must be merged there first.",
+    'Do not tweak DNS or Cloudflare proxy to "make preview look like production": cache rules and orange-cloud are part of production config.',
+    "Do not commit `ARTICLES_PAT` / `CF_PURGE_TOKEN` to repo or logs: former grants private repo read, latter can purge entire site cache.",
+    "Do not skip `normalize-frontmatter`: v1 boolean keys (e.g., mermaid: true) cause content model mismatch.",
+    "Do not add lenient network retries in CI: `fetch:all` already `|| true`; real validation happens in `fetch:verify`.",
+];
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Deploy · Docs Site Tutorial</title>
+    </head>
+    <body>
+        <header class="guide-head">
+            <p class="guide-kicker">Design system · guide 3 / 3</p>
+            <h1 class="guide-title">Deployment</h1>
+            <p class="guide-lead">
+                Two tracks: this repo is a Cloudflare Pages preview, production is
+                <code>smart-chou/dogeared</code> GitHub Pages. Confusing these two tracks is the most
+                costly mistake in this workflow.
+            </p>
+            <nav class="guide-nav" aria-label="Tutorial navigation">
+                <a href="/design/">← Docs home</a>
+                <a href="/design/guides/writing-content/">← Previous: Write content</a>
+            </nav>
+        </header>
+
+        <main class="guide-main">
+            <section class="guide-section" id="preview">
+                <h2 class="guide-h2">1 · Preview (this repo)</h2>
+                <ul class="guide-list">
+                    {PREVIEW.map((item) => <li>{item}</li>)}
+                </ul>
+                <pre
+                    class="guide-code"><code>{"# Local verification\ncorepack pnpm exec astro build\ncorepack pnpm preview\n\n# push to Cloudflare Pages preview\nPREVIEW_BUILD=1 corepack pnpm exec astro build\ncorepack pnpm preview:deploy"}</code></pre>
+            </section>
+
+            <section class="guide-section" id="pipeline">
+                <h2 class="guide-h2">2 · Production pipeline (deploy.yml 14 steps)</h2>
+                <p class="guide-p">
+                    Trigger method is `workflow_dispatch` (manual). Table below lists steps in file
+                    order; any failure aborts, only step 14 IndexNow / purge is "failure does not
+                    block deploy".
+                </p>
+                <table class="guide-table">
+                    <caption class="visually-hidden">Production Deployment Pipeline Steps</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Steps</th>
+                            <th scope="col">What was done</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {
+                            PIPELINE.map(([index, step, detail]) => (
+                                <tr>
+                                    <td>{index}</td>
+                                    <th scope="row">{step}</th>
+                                    <td>{detail}</td>
+                                </tr>
+                            ))
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="guide-section" id="failures">
+                <h2 class="guide-h2">3 · Which Line to Check First When It Turns Red</h2>
+                <table class="guide-table">
+                    <caption class="visually-hidden">Common Failures and Remediation</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Red Light</th>
+                            <th scope="col">Meaning / Remediation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {
+                            FAILURES.map(([item, detail]) => (
+                                <tr>
+                                    <th scope="row">
+                                        <code>{item}</code>
+                                    </th>
+                                    <td>{detail}</td>
+                                </tr>
+                            ))
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="guide-section" id="rules">
+                <h2 class="guide-h2">4 · Do Not Do This</h2>
+                <ul class="guide-list">
+                    {RULES.map((item) => <li>{item}</li>)}
+                </ul>
+            </section>
+
+            <section class="guide-section" id="rollback">
+                <h2 class="guide-h2">5 · Rollback</h2>
+                <ul class="guide-list">
+                    <li>
+                        Preview: redeploy the previous commit. Every Cloudflare Pages deployment
+                        gets its own subdomain, so you can point back to it directly.
+                    </li>
+                    <li>
+                        Production: GitHub Pages artifact recovery has no ready-made button; actual
+                        practice is to revert that commit in the main repo and run the workflow
+                        again.
+                    </li>
+                    <li>
+                        Cache: purge runs only on successful deploy and when `refs/heads/main`;
+                        after manual rollback, purge once more or HTML may stay stale for up to 5
+                        minutes.
+                    </li>
+                </ul>
+            </section>
+        </main>
+
+        <footer class="guide-foot">
+            <p class="guide-hint">
+                <a href="/design/guides/getting-started/">Getting Started</a> ·
+                <a href="/design/guides/writing-content/">Write Content</a> ·
+                <a href="/design/">Docs home</a>
+            </p>
+        </footer>
+    </body>
+</html>
+
+<style>
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        background-color: var(--color-bg-canvas);
+        color: var(--color-fg-default);
+    }
+
+    body {
+        margin: 0 auto;
+        max-inline-size: var(--layout-content);
+        padding: var(--space-8) var(--space-6);
+        font-family: var(--font-sans);
+        line-height: var(--leading-normal);
+        overflow-wrap: break-word;
+    }
+
+    .guide-head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        padding-block-end: var(--space-6);
+        border-block-end: 1px solid var(--color-border-subtle);
+    }
+
+    .guide-kicker {
+        margin: 0;
+        color: var(--color-fg-muted);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+    }
+
+    .guide-title {
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-family: var(--font-serif);
+        font-size: var(--text-3xl);
+        line-height: var(--leading-tight);
+    }
+
+    .guide-lead {
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        font-size: var(--text-base);
+        line-height: var(--leading-relaxed);
+    }
+
+    .guide-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-4);
+        font-size: var(--text-sm);
+    }
+
+    .guide-nav a,
+    .guide-foot a {
+        color: var(--color-fg-link);
+    }
+
+    .guide-main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-10);
+        padding-block: var(--space-8);
+    }
+
+    .guide-section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding-block-end: var(--space-6);
+        border-block-end: 1px solid var(--color-border-subtle);
+    }
+
+    .guide-h2 {
+        margin: 0;
+        color: var(--color-fg-heading);
+        font-family: var(--font-serif);
+        font-size: var(--text-xl);
+        line-height: var(--leading-snug);
+    }
+
+    .guide-p {
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+    }
+
+    .guide-code {
+        margin: 0;
+        padding: var(--space-4);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        background-color: var(--color-bg-sunken);
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        line-height: var(--leading-relaxed);
+    }
+
+    .guide-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        max-inline-size: var(--measure-prose);
+        margin: 0;
+        padding-inline-start: var(--space-6);
+        font-size: var(--text-sm);
+        line-height: var(--leading-relaxed);
+    }
+
+    .guide-table {
+        inline-size: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-sm);
+    }
+
+    .guide-table th,
+    .guide-table td {
+        padding: var(--space-2) var(--space-3);
+        border-block-end: 1px solid var(--color-border-subtle);
+        text-align: start;
+        vertical-align: top;
+    }
+
+    .guide-table thead th {
+        color: var(--color-fg-muted);
+        font-weight: var(--font-weight-medium);
+    }
+
+    .guide-hint {
+        margin: 0;
+        color: var(--color-fg-muted);
+        font-size: var(--text-sm);
+    }
+
+    .guide-foot {
+        padding-block-start: var(--space-6);
+        border-block-start: 1px solid var(--color-border-subtle);
+    }
+
+    .visually-hidden {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+</style>

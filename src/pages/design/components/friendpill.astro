@@ -1,0 +1,50 @@
+---
+/**
+ * /design/components/friendpill/ — FriendPill doc page
+ * Data: src/pages/design/_docs/data/components/friendpill.json
+ *
+ * Root node is `<li>`; example must be wrapped in a list (here using `display: contents` so grid/row layout isn't broken by `<ul>`
+ * Interrupt, while preserving list semantics.
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import FriendPill from "~/components/UI/FriendPill.astro";
+
+const doc = byComponentSlug("friendpill");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Include description; default avatar shows first-letter fallback (decorative, aria-hidden)"
+    >
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem;">
+            <FriendPill
+                name="Demo Author"
+                url="https://demo.example.com"
+                description="Writing, building things, and documenting the process."
+            />
+            <FriendPill
+                name="@astro"
+                url="https://astro.build"
+                description="Static site framework"
+            />
+        </ul>
+    </DemoFrame>
+
+    <DemoFrame layout="stack" caption="Missing intro triggers redirect to www host">
+        <ul style="list-style: none; margin: 0; padding: 0;">
+            <FriendPill name="Pagefind" url="https://pagefind.app/docs/" />
+        </ul>
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Render avatar with empty alt text; omit first-letter fallback"
+    >
+        <ul style="list-style: none; margin: 0; padding: 0;">
+            <FriendPill name="This site" url="https://demo.example.com" avatar="/logo.webp" />
+        </ul>
+    </DemoFrame>
+</ComponentDoc>

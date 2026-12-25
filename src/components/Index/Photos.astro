@@ -1,0 +1,111 @@
+---
+/**
+ * Photos — Homepage "Recent Shots"
+ *
+ * 4-col square grid (<768 two cols), pick latest 4 dated photos
+ * Images keep width/height to prevent CLS; styles in src/styles/pages/home.css
+ *
+ * (visual cleanup):
+ *  - Camera JPG album images have white EXIF watermark bar at bottom (content 4:3 ≈ 1442px + 221px white bar,
+ *  total 1663px @1920 width), `object-fit: cover` after square crop first 3 show white bar,
+ *  portrait one gets cropped, bottom edges misaligned. Unified strategy = crop bar on all 4
+ *  (see home.css `.photo-frame` / `.photo-image` 4:3 framing).
+ *  - Caption no longer stuffed entirely into alt (`Location photo 2026-02-08 16:07:00`), keep only
+ *  "Location + Date"; date is independent non-shrinking element, won't be cut by ellipsis
+ *  - alt still retains full original description (incl. time), for screen readers and lightbox
+ */
+import albums from "~/data/albums.json";
+import { getPicImageUrl } from "~/utils";
+import { t, type Locale } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
+import Icon from "~/components/UI/atom/Icon.astro";
+
+interface Props {
+    title: string;
+    locale: Locale;
+}
+
+const { title, locale } = Astro.props;
+
+/** `Fenghuang Mountain photo 2026-01-24 16:15:04` → location + date + capture time (time used only for sorting) */
+const ALT_PATTERN = /(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}:\d{2}))?/;
+
+function parsePhotoText(text: string) {
+    const match = text.match(ALT_PATTERN);
+    if (!match || match.index === undefined) return null;
+    const date = match[1];
+    const time = match[2] ?? "00:00:00";
+    const place = text
+        .slice(0, match.index)
+        .replace(/\s*照片\s*$/, "")
+        .trim();
+    return {
+        place,
+        date,
+        captured: new Date(`${date}T${time}`),
+        iso: `${date}T${time}`,
+    };
+}
+
+const MAX_PHOTOS = 4;
+
+const photos = albums
+    .flatMap((album) =>
+        album.photos.map((photo) => {
+            const text = photo.alt || photo.description || "";
+            const parsed = parsePhotoText(text);
+            if (!parsed) return null;
+            return {
+                url: getPicImageUrl(photo.url, 480),
+                alt: text,
+                ...parsed,
+            };
+        }),
+    )
+    .filter((photo): photo is NonNullable<typeof photo> => photo !== null)
+    .sort((a, b) => b.captured.getTime() - a.captured.getTime())
+    .slice(0, MAX_PHOTOS);
+
+const albumsUrl = navHref("/albums/", locale);
+---
+
+{
+    photos.length > 0 && (
+        <section class="photos-section" aria-labelledby="home-photos-title">
+            <div class="section-header">
+                <h2 class="section-label" id="home-photos-title">
+                    {title}
+                </h2>
+                <a class="section-link" href={albumsUrl}>
+                    {t(locale, "common.viewAll")}
+                    <Icon name="tabler:chevron-right" size="xs" />
+                </a>
+            </div>
+            <ul class="photos-grid">
+                {photos.map((photo) => (
+                    <li class="photo-item">
+                        <figure class="photo-figure">
+                            <div class="photo-frame">
+                                <img
+                                    class="photo-image"
+                                    src={photo.url}
+                                    alt={photo.alt}
+                                    width="400"
+                                    height="400"
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </div>
+                            <figcaption class="photo-caption">
+                                <span class="photo-caption__place">{photo.place}</span>
+                                <time class="photo-caption__date" datetime={photo.iso}>
+                                    {photo.date}
+                                </time>
+                            </figcaption>
+                        </figure>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    )
+}

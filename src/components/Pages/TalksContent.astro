@@ -1,0 +1,230 @@
+---
+/**
+ * Notes page (v1; visual redo = `talks_blinko_1` desktop / `talks_blinko_2` mobile)
+ *
+ * Structure :
+ *  1. Page header — `PageHero` (kicker / h1 / lede / stat row / source site entry); h1 retains semantic class `.talks-title`
+ *  2. Two-column — ≥1024: left 3.5-col sticky filter (topic cloud) + right timeline; <1024: filter degrades to top horizontal scroll, content single-column
+ *  3. Timeline — `SectionHead` (meta "newest on top") + `<ol>` + track + date column + `EssayItem`
+ *  4. Empty/error — `DataState` (error state includes Alert warning + reason code)
+ *
+ * Constraints:
+ * - Data only from props.feed (talks adapter artifact); this component 0 data, 0 site-private copy.
+ * - Styles are in src/styles/pages/talks.css (0 color literals, all dimensions use tokens).
+ * - Heading hierarchy h1 → h2, no level skipping in any state (e2e covered).
+ * - Empty/error states are page states: route remains 200, comment section renders normally.
+ * - **0 client JS**: sticky and top horizontal scroll are pure CSS (R4: list page JS budget 28 KB).
+ */
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import PageHero from "~/components/UI/molecule/PageHero.astro";
+import SectionHead from "~/components/UI/atom/SectionHead.astro";
+import DataState from "~/components/UI/molecule/DataState.astro";
+import Tag from "~/components/UI/atom/Tag.astro";
+import EssayItem from "~/components/UI/EssayItem.astro";
+import Comments from "~/components/UI/Comments.astro";
+import { site, author, comments } from "~/config";
+import { talksPage } from "~/config/ui";
+import logo from "~/assets/logo.svg";
+import { t, getLocale, type Locale } from "~/utils/i18n";
+import type { TalksFeed } from "~/data/adapters/talks";
+
+interface Props {
+    locale?: string;
+    /** Talks adapter three-state artifact; defaults to empty state (component won't crash when rendered alone). */
+    feed?: TalksFeed;
+}
+
+const { locale = "zh", feed } = Astro.props;
+const loc: Locale = getLocale(locale);
+const isEn = loc === "en";
+
+const resolved: TalksFeed = feed ?? {
+    status: "empty",
+    items: [],
+    total: 0,
+    dropped: 0,
+    tags: [],
+    newest: null,
+    issue: { code: "source-missing" },
+};
+
+const authorName = author.type;
+const avatar = logo.src;
+
+const formatDay = (iso: string | null) => {
+    if (iso === null) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat(isEn ? "en-US" : "zh-CN", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    }).format(date);
+};
+
+const newestLabel = formatDay(resolved.newest);
+const countLabel = isEn ? `${resolved.total} entries` : `${resolved.total} 条`;
+const tagCountLabel = isEn ? `${resolved.tags.length} topics` : `${resolved.tags.length} 个话题`;
+const MAX_TAGS = 24;
+
+/**
+ * Header stats row :
+ * - Count chip **always present** (reports 0 when zero, avoids "empty header");
+ * - Tag count chip only when tags.length > 0;
+ * - Latest time chip only when adapter provides newest.
+ */
+const heroMeta = [
+    { icon: "tabler:message-chatbot-filled", label: countLabel },
+    ...(resolved.tags.length > 0 ? [{ icon: "tabler:tags", label: tagCountLabel }] : []),
+    ...(newestLabel
+        ? [{ label: isEn ? `latest ${newestLabel}` : `最近 ${newestLabel}`, quiet: true }]
+        : []),
+];
+
+/** Left filter only exists in ok state with topics (empty state does not render topic cloud). */
+const hasTopics = resolved.status === "ok" && resolved.tags.length > 0;
+const issueCode = resolved.issue?.code ?? "unknown";
+---
+
+<BaseLayout
+    locale={loc}
+    title={`${t(loc, "talks.title")} - ${site.title}`}
+    description={`${t(loc, "talks.description")} - ${site.title}`}
+    image={`${Astro.site + site.coverImage}`}
+    imageAlt={t(loc, "talks.title")}
+    keywords={["Talks", "随笔", "碎碎念", "Blinko"]}
+>
+    <article
+        class="talks"
+        data-talks-status={resolved.status}
+        data-talks-total={resolved.total}
+        aria-labelledby="talks-title"
+    >
+        <PageHero
+            kicker={isEn ? "TALKS · MEMOS" : "随笔 · 碎念"}
+            title={t(loc, "talks.title")}
+            lede={t(loc, "talks.subtitle")}
+            meta={heroMeta}
+            id="talks-title"
+            titleClass="talks-title"
+        >
+            {
+                talksPage.sourceUrl && (
+                    <a
+                        class="talks-source"
+                        href={talksPage.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {isEn
+                            ? `Open ${talksPage.sourceName ?? "source"}`
+                            : `去${talksPage.sourceName ?? "来源"}看`}
+                        <span class="talks-source__arrow" aria-hidden="true">
+                            ↗
+                        </span>
+                    </a>
+                )
+            }
+        </PageHero>
+
+        <div class:list={["talks-layout", hasTopics && "talks-layout--two-col"]}>
+            {
+                hasTopics && (
+                    <aside class="talks-filters" aria-labelledby="talks-topics-title">
+                        <SectionHead
+                            id="talks-topics-title"
+                            title={isEn ? "Topics" : "话题"}
+                            meta={isEn ? "By frequency" : "按出现次数排序"}
+                        />
+                        <ul class="talks-topics" role="list">
+                            {resolved.tags.slice(0, MAX_TAGS).map((tag) => (
+                                <li class="talks-topic">
+                                    <Tag tone="neutral" size="sm">
+                                        #{tag.name}
+                                        <span class="talks-topic__count">
+                                            {isEn ? `${tag.count}×` : `${tag.count} 次`}
+                                        </span>
+                                    </Tag>
+                                </li>
+                            ))}
+                        </ul>
+                    </aside>
+                )
+            }
+
+            <section class="talks-main" aria-labelledby="talks-timeline-title">
+                <SectionHead
+                    id="talks-timeline-title"
+                    title={isEn ? "Timeline" : "时间线"}
+                    meta={isEn ? "Newest first" : "最新在上"}
+                />
+
+                {
+                    resolved.status === "ok" && (
+                        <div class="talks-track">
+                            {/* Track drawn with real elements, not::before: absolutely positioned pseudo-elements cause axe to rule
+                                "background color cannot be determined", downgrading the entire timeline's contrast check to incomplete. */}
+                            <span class="talks-rail" aria-hidden="true" />
+                            <ol class="talks-timeline" role="list">
+                                {resolved.items.map((item) => (
+                                    <li class="talks-entry">
+                                        <p class="talks-entry__day">
+                                            <time
+                                                datetime={item.ts === null ? undefined : item.time}
+                                            >
+                                                {formatDay(item.time) || item.time}
+                                            </time>
+                                        </p>
+                                        <EssayItem
+                                            item={item}
+                                            author={authorName}
+                                            avatar={avatar}
+                                            locale={loc}
+                                        />
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                    )
+                }
+
+                {
+                    resolved.status === "error" && (
+                        <div class="talks-state" data-talks-error={issueCode}>
+                            <DataState
+                                kind="error"
+                                title={isEn ? "Talk data could not be read" : "随笔数据读取失败"}
+                                message={
+                                    isEn
+                                        ? "The talk file exists but its shape is invalid, so nothing is listed here. Everything else on this page still works."
+                                        : "随笔数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。"
+                                }
+                                code={issueCode}
+                                codeLabel={isEn ? "Reason code" : "原因代码"}
+                            />
+                        </div>
+                    )
+                }
+
+                {
+                    resolved.status === "empty" && (
+                        <div class="talks-state" data-talks-empty={issueCode}>
+                            <DataState
+                                kind="empty"
+                                icon="tabler:message-chatbot-filled"
+                                title={isEn ? "No talks yet" : "还没有随笔"}
+                                message={
+                                    isEn
+                                        ? "This site has not connected its talk source yet — the page stays up, just empty."
+                                        : "这个站点还没接入随笔数据源。空态也是页面的一部分：路由照常可访问。"
+                                }
+                            />
+                        </div>
+                    )
+                }
+            </section>
+        </div>
+    </article>
+
+    {comments.provider !== "none" && <Comments locale={loc} />}
+</BaseLayout>

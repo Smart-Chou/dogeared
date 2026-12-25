@@ -1,0 +1,43 @@
+---
+/**
+ * /design/components/notice/ — Notice docs page
+ * Data: src/pages/design/_docs/data/components/notice.json
+ *
+ * Demo area is a real instance (config `notice.enable: true`, `path` empty → mounts on every page).
+ * Component includes a synchronous inline script placed after the announcement bar DOM: reads storage before first paint to decide visibility, writes when unread.
+ * Mounts only once: component uses hard-coded `notice-height`, mounting twice duplicates id (axe flags serious).
+ *
+ * Mounts only once: component uses hard-coded `id="global-notice"`; mounting twice duplicates id (axe flags serious).
+ */
+import ComponentDoc from "../_docs/ComponentDoc.astro";
+import DemoFrame from "../_docs/DemoFrame.astro";
+import { byComponentSlug } from "../_docs/components";
+import Notice from "~/components/UI/Notice.astro";
+
+const doc = byComponentSlug("notice");
+---
+
+<ComponentDoc doc={doc}>
+    <DemoFrame
+        layout="stack"
+        caption="Real example: copy taken from src/config/feature.ts notice config, button is 'Got it' tier (confirm=true)"
+    >
+        <Notice />
+    </DemoFrame>
+
+    <DemoFrame
+        layout="stack"
+        caption="Script sequence: pre-first-paint sync script reads storage → if read, display: none and notice-height set to 0; if unread, notice bar enters flow and writes notice-height → on close writes storage and sets notice-height to 0 (disabling JS hides it)"
+    >
+        <p>
+            Click "Got it" once and refresh this page, the announcement bar won't reappear — that's
+            localStorage hit, not a broken component. To bring it back, clear
+            <code>notice-ai-writing</code> this key.
+        </p>
+        <p>
+            Font, radius, hover feedback are in the component; background and border declarations
+            point to legacy keys missing from tokens.json (see section 6 token allowlist), so actual
+            background is transparent, white text on canvas.
+        </p>
+    </DemoFrame>
+</ComponentDoc>

@@ -1,0 +1,130 @@
+/* =========================================
+   Semantic Design Tokens — Starlight-Inspired Abstraction Layer
+   References values from variables.css (source of truth for colors)
+   Naming: --<category>-<role>[-<variant>]
+
+   This file sits ABOVE variables.css in the same @layer.
+   It provides semantic aliases so components never reference
+   raw color values directly — only semantic token names.
+
+   (2026-11-08): this file retains only aliases that are still consumed.
+   Old --content-width-max bridges to the tokens package's --layout-wide (with literal fallback:
+   some routes have not yet imported `styles/tokens/tokens.css`; see the file boundary for that phase),
+   and removes dead aliases with 0 measured references (entire grayscale block, --color-hover-accent, --color-backdrop,
+ --toc-width, --content-width-wide, --leading-headings, --z-toast). 
+   ========================================= */
+
+/* =========================================
+   1. Semantic Colors — referencing variables.css values
+   ========================================= */
+:root {
+    /* Surface & Background */
+    --color-bg-surface: var(--color-surface);
+    --color-bg-elevated: var(--color-surface-secondary);
+    --color-bg-accent: var(--color-accent);
+
+    /* Text */
+    --color-text: var(--color-body);
+    --color-text-muted: var(--color-muted);
+    --color-text-heading: var(--color-heading);
+    --color-text-accent: var(--color-link);
+    --color-text-invert: #fbf8f4;
+}
+
+/* ---- Dark mode overrides for new tokens only ---- */
+[data-theme="dark"] {
+    --color-text-invert: #1c1917;
+}
+
+/* =========================================
+   2. Typography — aliases + extensions
+   ========================================= */
+:root {
+    /* Font families — --font-body / --font-heading / --font-mono retained from variables.css.
+     NOTE: Do NOT alias --font-body to --font-sans — a same-name alias is a CSS
+     cycle and resolves to empty. */
+    /* --font-mono is already in variables.css — pass-through */
+
+    /* Unifies heading font to --font-serif (Newsreader preferred, DM Serif Display as fallback),
+       avoiding a split between --font-heading and --font-serif stacks. Rendering is unchanged until Newsreader is self-hosted;
+       routes without the tokens package are covered by the literal fallback. */
+    --font-heading: var(
+        --font-serif,
+        "DM Serif Display",
+        Georgia,
+        "Source Han Serif SC",
+        "Noto Serif CJK SC",
+        serif
+    );
+
+    /* Semantic type scale — maps numbered scale to semantic roles */
+    --text-body: var(--base-font-size);
+    --text-body-sm: var(--text-sm);
+    --text-h1: var(--text-4xl);
+    --text-h2: var(--text-3xl);
+    --text-h3: var(--text-2xl);
+    --text-h4: var(--text-xl);
+    --text-h5: var(--text-lg);
+    --text-h6: var(--text-base);
+
+    /* Leading */
+    --leading: var(--leading-relaxed);
+    /* NOTE: --leading-code is defined in variables.css. Same-name alias = CSS cycle → empty
+       (same regression as --color-code-bg below); do NOT re-declare. */
+
+    /* Font weights (net-new) */
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+}
+
+/* =========================================
+   3. Layout — old keys → tokens package metrics (bridge)
+   ========================================= */
+:root {
+    /* The literal fallback is not a "second set of values": `--layout-wide` / `--layout-sidebar` exist only on routes that import
+       `styles/tokens/tokens.css` (the tokens package is imported per-page; the 该阶段 boundary does not touch
+       `src/pages/**`). Without the fallback, these routes would compute max-width as `auto`. */
+    --content-width-max: var(--layout-wide, 1440px);
+    --sidebar-width: var(--layout-sidebar, 280px);
+
+    /* --content-width / --header-height are provided by variables.css; values match the tokens package,
+       and continue as pass-through (consumption surface too broad; is not migrated here). */
+}
+
+/* =========================================
+   4. Spacing — consolidated (already in variables.css)
+   ========================================= */
+/* --space-2xs~--space-3xl are defined in variables.css
+   No additional aliases needed; components refer to them directly. */
+
+/* =========================================
+   5. Radii — consolidated
+   ========================================= */
+:root {
+    --radius-xs: var(--radius-sm);
+    /* --radius-sm, --radius, --radius-lg, --radius-xl, --radius-full
+     already in variables.css — pass-through */
+}
+
+/* =========================================
+   6. Shadows — already in variables.css, pass-through
+   ========================================= */
+/* --shadow-xs~--shadow-xl defined in variables.css */
+
+/* =========================================
+   7. Transitions — already in variables.css, pass-through
+   ========================================= */
+/* --duration-fast~--duration-slower, --ease-out/in/in-out in variables.css */
+
+/* =========================================
+   8. Z-Index Scale (net-new)
+   ========================================= */
+:root {
+    --z-base: 1;
+    --z-dropdown: 10;
+    --z-sticky: 20;
+    --z-overlay: 30;
+    --z-modal: 50;
+}

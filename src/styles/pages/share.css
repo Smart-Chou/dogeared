@@ -1,0 +1,661 @@
+/* ============================================================
+   Share Bar + WeChat QR Modal (selection §4.17 shell)
+
+   Visual only: behavior remains in ~/scripts/share.ts (lazy QR / copy / system share /
+   outside click + Esc / Umami), modal base remains overlays.css [data-overlay="share"].
+
+   Specificity scope: legacy skeleton written in src/styles/article.css (`.post-sheet .share-*`) and
+ src/styles/pages/overlays.css (`.share-pop[data-overlay="share"]`). 
+   this file **does not modify those two files**, all overrides go through
+     `.share-bar.post-share[data-post-share] …` → at least (0,3,0)
+     `.share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] …` → (0,4,0)
+   Therefore, it is unrelated to the packaging order and does not rely on!important.
+
+   Constraints:
+   · Zero color literals (only two exceptions: QR white bg #fff and accompanying dark ink block — QR must be on
+     on a light background to be scannable, and the same applies to dark themes, hence no semantic token is used);
+   · Closed state opacity / visibility / pointer-events controlled by article.css's `.share-pop`.
+     Here **do not touch a single line** (e2e: closed state opacity 0 + pointer-events none).
+   ============================================================ */
+
+/* ── Entry bar ─────────────────────────────────────────────── */
+
+.share-bar.post-share[data-post-share] {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    max-width: var(--layout-article);
+    margin: var(--space-6) auto 0;
+    padding: var(--space-4) var(--space-5);
+    background: var(--color-bg-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-inline-start: 2px solid var(--color-accent-solid);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+/* Left 2px terracotta vertical bar: use real border instead of absolute pseudo-element — 
+   Pseudo-element covers .share-label/.share-count, axe reports color-contrast incomplete. */
+
+.share-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    min-inline-size: 0;
+}
+
+.share-bar.post-share[data-post-share] .share-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    /* Small text on sunken base: muted only 4.4:1 (light) / 4.24:1 (dark), fails AA. */
+    color: var(--color-fg-default);
+}
+
+.share-bar.post-share[data-post-share] .share-count {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+}
+
+.share-count-dot {
+    inline-size: 5px;
+    block-size: 5px;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-solid);
+}
+
+/* Icon tray: desktop is a flush surface pill, icons inside spaced evenly. */
+.share-bar.post-share[data-post-share] .share-icons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-2xs);
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+}
+
+.share-bar.post-share[data-post-share] .share-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-9);
+    block-size: var(--space-9);
+    padding: 0;
+    color: var(--color-fg-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
+}
+
+.share-bar.post-share[data-post-share] .share-icon svg {
+    display: block;
+    inline-size: var(--text-lg);
+    block-size: var(--text-lg);
+}
+
+@media (hover: hover) {
+    .share-bar.post-share[data-post-share] .share-icon:hover {
+        color: var(--color-accent-solid);
+        background: var(--color-accent-subtle);
+        border-color: var(--color-border-accent);
+    }
+}
+
+.share-bar.post-share[data-post-share] .share-icon:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+/* Behavior hooks must remain unchanged: system share button normally takes no space, share.ts adds.share-visible on supported mobile. */
+.share-bar.post-share[data-post-share] .share-icon--native {
+    display: none;
+}
+
+.share-bar.post-share[data-post-share] .share-icon--native.share-visible {
+    display: inline-flex;
+}
+
+/* Copy success floating tag (opacity controlled by article.css's.copied, here only skin swap). */
+.share-bar.post-share[data-post-share] .share-copied-chip {
+    padding: var(--space-2xs) var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-on-accent);
+    background: var(--color-accent-solid);
+    border-radius: var(--radius-pill);
+}
+
+/* ── WeChat QR modal: desktop centered card (selection §4.17's modal base) ──── */
+
+/* When modal is in place, do not play transform transition: base is fixed + inset:0 (full viewport),
+   while article.css's `.share-pop` carries translateX(-50%) closed-state offset,
+   keeping transform transition would sweep the overlay left-to-right (first 150ms overlay only half-screen),
+   clicking outside also won't close. Keep only fade-in. */
+.share-bar.post-share[data-post-share] .share-wechat-wrap.open .share-pop[data-overlay="share"] {
+    transition:
+        opacity var(--duration-fast) var(--ease-standard),
+        visibility 0s linear 0s;
+}
+
+.share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] .share-card {
+    /* two columns (left poster preview + right QR/platform/actions); single column narrow card when no poster. */
+    inline-size: min(52rem, 100%);
+    max-block-size: min(84dvh, 44rem);
+    overflow-y: auto;
+    padding: var(--space-5) var(--space-5) var(--space-5);
+    text-align: start;
+    color: var(--color-fg-default);
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border-default);
+    border-block-start: 2px solid var(--color-accent-solid);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-4);
+}
+
+/* No poster artifact (old page / generation failed) falls back to single column narrow card, no half-empty side. */
+.share-bar.post-share[data-post-share] .share-pop[data-poster-state="missing"] .share-card,
+.share-bar.post-share[data-post-share] .share-pop:not(:has([data-share-poster])) .share-card {
+    inline-size: min(22rem, 100%);
+}
+
+.share-pop[data-overlay="share"]:not(:has(.share-poster)) .share-modal {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.share-bar.post-share[data-post-share] .share-modal {
+    display: grid;
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+}
+
+/* ── Left column: 3:4 poster preview ─────────────────────────────────── */
+
+.share-poster {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+}
+
+/* Width set by column width, height derived from 3:4; card scrolls within 84dvh,
+   so tall verticals won't push modal out of viewport. Loading shows sunken skeleton. */
+.share-poster-frame {
+    position: relative;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    aspect-ratio: 3 / 4;
+    margin-inline: auto;
+    overflow: hidden;
+    background: var(--color-bg-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+}
+
+.share-poster-img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    /* Preview is just a crop: real 1200×1600 in download. */
+    object-fit: cover;
+    object-position: center top;
+}
+
+.share-poster-cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-muted);
+}
+
+.share-poster-tag {
+    padding: 0 var(--space-2xs);
+    color: var(--color-fg-on-accent);
+    background: var(--color-accent-solid);
+    border-radius: var(--radius-xs);
+}
+
+/* ── Right column: QR / platforms / actions ─────────────────────────── */
+
+.share-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.share-bar.post-share[data-post-share] .share-platforms {
+    /* 4 equal columns: 7 platforms in 4+3, last row leaves one gap (adaptive flex leaves half-row gap). */
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: var(--space-3) 0 0;
+    list-style: none;
+    border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.share-bar.post-share[data-post-share] .share-platform {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-inline-size: 0;
+    padding: 2px var(--space-2) 2px var(--space-2xs);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    color: var(--color-fg-default);
+    text-decoration: none;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+}
+
+/* 7 platforms in 4 columns as 4+3: last item spans two columns, fills last row gap. */
+.share-bar.post-share[data-post-share] .share-platforms > li:last-child {
+    grid-column: span 2;
+}
+
+.share-bar.post-share[data-post-share] .share-platform svg {
+    flex: none;
+    inline-size: var(--text-base);
+    block-size: var(--text-base);
+    color: var(--color-fg-muted);
+}
+
+.share-bar.post-share[data-post-share] .share-platform span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.share-bar.post-share[data-post-share] .share-platform:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 1px;
+}
+
+@media (hover: hover) {
+    .share-bar.post-share[data-post-share] .share-platform:hover {
+        color: var(--color-accent-solid);
+        background: var(--color-accent-subtle);
+    }
+}
+
+.share-modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.share-bar.post-share[data-post-share] .share-action {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    min-block-size: 2.25rem;
+    padding: 0 var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-wide);
+    text-decoration: none;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
+}
+
+.share-bar.post-share[data-post-share] .share-action svg {
+    display: block;
+    inline-size: var(--text-base);
+    block-size: var(--text-base);
+}
+
+.share-bar.post-share[data-post-share] .share-action--shortlink {
+    color: var(--color-fg-default);
+    background: var(--color-bg-surface);
+}
+
+/* Download is this modal's primary action: terracotta solid base, same marker as left poster label. */
+.share-bar.post-share[data-post-share] .share-action--download {
+    color: var(--color-fg-on-accent);
+    background: var(--color-accent-solid);
+    border-color: var(--color-accent-solid);
+}
+
+.share-bar.post-share[data-post-share] .share-action:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+.share-bar.post-share[data-post-share] .share-action.copied {
+    color: var(--color-accent-solid);
+    border-color: var(--color-border-accent);
+    background: var(--color-accent-subtle);
+}
+
+@media (hover: hover) {
+    .share-bar.post-share[data-post-share] .share-action--shortlink:hover {
+        border-color: var(--color-border-strong);
+        background: var(--color-bg-hover);
+    }
+
+    .share-bar.post-share[data-post-share] .share-action--download:hover {
+        background: var(--color-accent-solid-hover);
+        border-color: var(--color-accent-solid-hover);
+    }
+}
+
+/* Short link fallback / failure status line: empty state takes no height (no empty gutter), appears only with text. */
+.share-bar.post-share[data-post-share] .share-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-default);
+}
+
+.share-bar.post-share[data-post-share] .share-note:empty {
+    display: none;
+}
+
+.share-bar.post-share[data-post-share] .share-note[data-tone="degraded"] {
+    color: var(--color-fg-heading);
+    font-weight: var(--font-weight-medium);
+}
+
+.share-bar.post-share[data-post-share] .share-note[data-tone="error"] {
+    color: var(--color-accent-solid);
+}
+
+/* Mobile has no scannable code (share.ts sets data-share-mode="poster"):
+   QR and "WeChat QR" label collapse, modal left with poster / platforms / download. */
+.share-bar.post-share[data-post-share][data-share-mode="poster"] .share-qr,
+.share-bar.post-share[data-post-share][data-share-mode="poster"] .share-eyebrow {
+    display: none;
+}
+
+.share-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    /* Close button is absolute positioned (overlays.css), giving label right-side space. */
+    padding-inline-end: var(--space-8);
+    margin-block-end: var(--space-3);
+}
+
+.share-eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    /* Accent on surface: light 6.04 / dark 4.72, small text also passes AA. */
+    color: var(--color-accent-solid);
+}
+
+.share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] .share-close {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-pill);
+    color: var(--color-fg-default);
+}
+
+.share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] .share-qr-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-heading);
+}
+
+/* QR viewfinder: white background + thin stroke (dark theme no inversion, otherwise scan rate drops). */
+.share-bar.post-share[data-post-share] .share-qr-img {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: min(15rem, 100%);
+    margin: var(--space-3) 0;
+    padding: var(--space-3);
+    aspect-ratio: 1;
+    background: #fff;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+}
+
+.share-bar.post-share[data-post-share] .share-qr-img svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+}
+
+/* Lazy-load window (chunk not yet arrived): paint diagonal-striped skeleton to avoid a blank white block */
+.share-bar.post-share[data-post-share] .share-qr-img:empty {
+    background-image: repeating-linear-gradient(
+        45deg,
+        transparent 0 6px,
+        var(--color-bg-muted) 6px 7px
+    );
+}
+
+.share-bar.post-share[data-post-share] .share-qr-help {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-muted);
+}
+
+/* WeChat in-app browser (share.ts sets data-in-wechat): no scannable code here, show "tap top-right"
+   Visibility still driven by article.css's [data-in-wechat] rules; this file only handles font-size and spacing */
+.share-bar.post-share[data-post-share] .share-in-wechat {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    color: var(--color-fg-default);
+}
+
+/* Footnote: monospace label stating where the code points (long path truncated) */
+.share-bar.post-share[data-post-share] .share-url {
+    margin: var(--space-3) 0 0;
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--color-border-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    color: var(--color-fg-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Narrow (≤640): same DOM, different shape — entry bar becomes two-row grid, overlay becomes bottom sheet ── */
+
+@media (width <= 640px) {
+    .share-bar.post-share[data-post-share] {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-3);
+        padding: var(--space-4) var(--space-4) var(--space-3);
+    }
+
+    .share-head {
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding-block-end: var(--space-3);
+        border-block-end: 1px solid var(--color-border-subtle);
+    }
+
+    .share-bar.post-share[data-post-share] .share-icons {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--space-2);
+        padding: 0;
+        background: transparent;
+        border: 0;
+    }
+
+    .share-bar.post-share[data-post-share] .share-icon {
+        inline-size: 100%;
+        /* Fixed cell height instead of aspect-ratio: when width is set by 1fr and height derived from aspect-ratio,
+           Chromium calculates grid box content height as one line (48px), second row gets clipped by overflow */
+        block-size: 3.25rem;
+        background: var(--color-bg-surface);
+        border-color: var(--color-border-subtle);
+    }
+
+    .share-bar.post-share[data-post-share] .share-wechat-wrap > .share-icon {
+        inline-size: 100%;
+        block-size: 100%;
+    }
+
+    /* Overlay: bottom sheet (rounded only on top corners), mask still covers full viewport from base */
+    .share-bar.post-share[data-post-share]
+        .share-wechat-wrap.open
+        .share-pop[data-overlay="share"] {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] .share-card {
+        inline-size: 100%;
+        max-block-size: 88dvh;
+        overflow-y: auto;
+        padding: var(--space-6) var(--space-5) var(--space-5);
+        border: 0;
+        border-block-start: 2px solid var(--color-accent-solid);
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    }
+
+    /* Drag handle (visual only, no gesture handling) */
+    .share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] .share-card::before {
+        content: "";
+        position: absolute;
+        inset-block-start: var(--space-2);
+        inset-inline: 0;
+        margin-inline: auto;
+        inline-size: 36px;
+        block-size: 3px;
+        border-radius: var(--radius-pill);
+        background: var(--color-border-default);
+    }
+
+    /* sheet single column — poster → download/short-link → platform → QR code/hint → footnote
+       Mobile first gives "get the thing" (poster, download); QR code below (on real device the whole block can collapse) */
+    .share-bar.post-share[data-post-share] .share-modal {
+        display: flex;
+        flex-direction: column;
+        /* Desktop align-items:start was for two columns; after switching to flex must use stretch, otherwise items shrink to content width */
+        align-items: stretch;
+        gap: var(--space-4);
+    }
+
+    /* Break up right column so action row sits directly under poster (visual order ≠ DOM order, DOM remains readable) */
+    .share-bar.post-share[data-post-share] .share-panel {
+        display: contents;
+    }
+
+    .share-bar.post-share[data-post-share] .share-poster {
+        order: 1;
+    }
+
+    .share-bar.post-share[data-post-share] .share-modal-actions {
+        order: 2;
+    }
+
+    .share-bar.post-share[data-post-share] .share-platforms {
+        order: 3;
+    }
+
+    .share-bar.post-share[data-post-share] .share-note {
+        order: 4;
+    }
+
+    .share-bar.post-share[data-post-share] .share-qr {
+        order: 5;
+    }
+
+    .share-bar.post-share[data-post-share] .share-in-wechat {
+        order: 6;
+    }
+
+    .share-bar.post-share[data-post-share] .share-url {
+        order: 7;
+    }
+
+    /* Narrow-screen QR capped at 176px: scannable but doesn't consume full viewport */
+    .share-bar.post-share[data-post-share] .share-qr-img {
+        max-inline-size: 11rem;
+    }
+
+    .share-bar.post-share[data-post-share] .share-poster-frame {
+        /* 3:4 scaled-down version: action row visible without scrolling two screens */
+        max-inline-size: min(100%, 15rem);
+    }
+
+    /* No scannable QR on mobile: poster is sole hero, can be larger */
+    .share-bar.post-share[data-post-share][data-share-mode="poster"] .share-poster-frame {
+        max-inline-size: min(100%, 18rem);
+    }
+
+    .share-bar.post-share[data-post-share] .share-modal-actions {
+        flex-wrap: nowrap;
+    }
+
+    /* In 335px sheet, 4 columns truncate "Telegram" with ellipsis: narrow version changes to one platform per row (list style) */
+    .share-bar.post-share[data-post-share] .share-platforms {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .share-bar.post-share[data-post-share] .share-platforms > li:last-child {
+        grid-column: auto;
+    }
+
+    .share-bar.post-share[data-post-share] .share-action {
+        min-block-size: 2.75rem;
+    }
+}
+
+/* ── Reduced motion: only disable effects, never hide content ─────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    .share-bar.post-share[data-post-share] .share-icon,
+    .share-bar.post-share[data-post-share] .share-copied-chip {
+        transition: none;
+    }
+}
