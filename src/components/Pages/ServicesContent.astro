@@ -1,17 +1,18 @@
 ---
 import ServiceCard from "~/components/UI/ServiceCard.astro";
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
-import { servicesEn, contactEn } from "~/config/services";
+import { servicesZh, servicesEn, contactZh, contactEn } from "~/config/services";
+import zhI18n from "~/data/i18n/zh.json";
 import enI18n from "~/data/i18n/en.json";
 
 interface Props {
-    locale: "en";
+    locale: "zh" | "en";
 }
 
-const { locale: _locale } = Astro.props;
-const services = servicesEn;
-const contact = contactEn;
-const t = enI18n.services;
+const { locale } = Astro.props;
+const services = locale === "zh" ? servicesZh : servicesEn;
+const contact = locale === "zh" ? contactZh : contactEn;
+const t = locale === "zh" ? zhI18n.services : enI18n.services;
 ---
 
 <div class="services-page">

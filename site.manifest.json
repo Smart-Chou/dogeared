@@ -9,7 +9,7 @@
         "repository": "https://github.com/smart-chou/dogeared"
     },
     "planBaseline": {
-        "files": 735,
+        "files": 744,
         "source": "public export baseline"
     },
     "changeLog": [
@@ -154,6 +154,10 @@
         },
         {
             "path": "src/styles/global.css",
+            "class": "T"
+        },
+        {
+            "path": "src/data/i18n/zh.json",
             "class": "T"
         },
         {

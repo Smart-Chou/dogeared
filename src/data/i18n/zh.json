@@ -1,0 +1,380 @@
+{
+    "site": {
+        "title": "Dogeared",
+        "subtitle": "写下你的想法，折起这一角。",
+        "description": "Dogeared 主题的演示站点：记录工具、教程与想法。",
+        "coverImage": "avatar.png",
+        "coverImageAlt": "Dogeared Cover"
+    },
+    "nav": {
+        "home": "首页",
+        "blog": "博客",
+        "archives": "归档",
+        "tags": "标签",
+        "albums": "相册",
+        "friends": "友人",
+        "about": "关于",
+        "bangumi": "番剧",
+        "stats": "统计",
+        "talks": "随笔",
+        "gallery": "画廊",
+        "services": "服务",
+        "radio": "电台",
+        "projects": "项目",
+        "skills": "技能",
+        "devices": "设备",
+        "games": "游戏",
+        "timeline": "时间线",
+        "music": "音乐",
+        "culture": "文化",
+        "mobileNavigation": "移动端导航",
+        "primaryNavigation": "主要导航"
+    },
+    "player": {
+        "player": "电台播放器",
+        "play": "播放",
+        "pause": "暂停",
+        "seek": "跳转",
+        "volume": "音量",
+        "mute": "静音",
+        "unmute": "取消静音",
+        "close": "关闭播放器",
+        "collapse": "收起播放器",
+        "expand": "展开播放器",
+        "error": "电台暂时无法播放",
+        "playing": "正在播放",
+        "paused": "已暂停",
+        "ended": "播放结束"
+    },
+    "common": {
+        "search": "搜索",
+        "searchPlaceholder": "搜索文章...",
+        "loading": "加载中...",
+        "copy": "复制",
+        "copied": "已复制",
+        "share": "分享",
+        "backToTop": "返回顶部",
+        "readMore": "阅读全文",
+        "viewAll": "查看全部",
+        "prev": "上一页",
+        "next": "下一页",
+        "page": "第 {page} 页",
+        "of": "共 {total} 页",
+        "404": {
+            "title": "页面未找到",
+            "message": "抱歉，您访问的页面不存在或已被移除。",
+            "heading": "哦不，不在这里。",
+            "backHome": "带我回首页。"
+        },
+        "500": {
+            "title": "服务器错误",
+            "message": "抱歉，服务器遇到了问题，请稍后再试。",
+            "pageTitle": "500 - 服务器错误",
+            "pageDescription": "页面加载时出现了问题",
+            "heading": "服务器错误",
+            "description": "抱歉，页面加载时出现了问题。我们正在努力修复。",
+            "backHome": "返回首页",
+            "browseArchives": "浏览归档"
+        },
+        "skipToContent": "跳至内容",
+        "reasonCode": "原因代码",
+        "themeToggle": "切换主题",
+        "themeSwitchToLight": "切换为浅色模式",
+        "themeSwitchToDark": "切换为深色模式",
+        "languageSwitcherPrefix": "切换语言，当前："
+    },
+    "footer": {
+        "copyright": "版权所有",
+        "allRightsReserved": "保留所有权利",
+        "icp": "ICP 备案",
+        "rss": "RSS 订阅",
+        "sitemap": "网站地图",
+        "statsPosts": "文章",
+        "statsTags": "标签",
+        "statsWords": "字数",
+        "statsAriaLabel": "站点统计"
+    },
+    "article": {
+        "published": "发布于",
+        "updated": "更新于",
+        "readingTime": "阅读时长",
+        "views": "浏览",
+        "tags": "标签",
+        "categories": "分类",
+        "author": "作者",
+        "toc": "目录",
+        "shareTo": "分享到",
+        "qrcode": "扫码阅读",
+        "share": {
+            "copy": "复制链接",
+            "native": "系统分享",
+            "wechatHelper": "微信里打开后，点右上角 ··· 分享",
+            "inWechatHint": "点右上角 ··· 分享给朋友或朋友圈"
+        },
+        "staleWarning": "本页面距今已有 {days} 天未更新，年久失修，内容可能有所偏颇，还请仔细甄别！",
+        "related": "相关阅读",
+        "relatedPosts": "相关文章"
+    },
+    "blog": {
+        "title": "博客",
+        "description": "所有文章",
+        "noMorePosts": "没有更多文章了",
+        "empty": "还没有文章，敬请期待。",
+        "sortBy": "排序",
+        "newest": "最新",
+        "hottest": "最热"
+    },
+    "archives": {
+        "title": "归档",
+        "description": "文章归档",
+        "allPosts": "全部文章",
+        "postCount": "共 {count} 篇文章",
+        "subtitle": "(｡･∀･)ﾉﾞ 自 {startYear} 以来, 我共发布了 {totalPosts} 篇文章，共计 {totalWords} 字。"
+    },
+    "tags": {
+        "title": "标签",
+        "description": "所有标签",
+        "postCount": "共 {count} 篇文章",
+        "subtitle": "快来看看有没有你感兴趣的标签吧！",
+        "taggedCount": "{count} 篇文章标签为 \"{tag}\"",
+        "emptyTitle": "暂无文章",
+        "emptyMessage": "没有标签为 \"{tag}\" 的文章"
+    },
+    "series": {
+        "title": "系列",
+        "description": "按顺序读的主题合集",
+        "kicker": "系列 · 专栏",
+        "subtitle": "同一主题的文章按顺序连起来读。",
+        "seriesCount": "共 {count} 个系列",
+        "postCount": "共 {count} 篇文章",
+        "inSeries": "本系列共 {count} 篇",
+        "latest": "最近更新",
+        "back": "全部系列",
+        "step": "第 {step} 篇",
+        "navAria": "系列导航",
+        "progress": "第 {step} / {total} 篇",
+        "prevInSeries": "系列上一篇",
+        "nextInSeries": "系列下一篇"
+    },
+    "friends": {
+        "title": "友人帐",
+        "description": "朋友们的小站",
+        "subtitle": "",
+        "addFriend": "添加友链",
+        "contactMe": "联系我",
+        "note": "欢迎申请友链，在评论区留下你的博客信息即可。",
+        "copy": "复制",
+        "copyTemplate": "复制模板",
+        "fieldLabels": {
+            "siteName": "站点名称",
+            "siteDescription": "站点描述",
+            "siteLink": "站点链接",
+            "avatarLink": "头像链接"
+        },
+        "steps": {
+            "title": "申请友链",
+            "step1Title": "添加本站友链",
+            "step1Desc": "请先在您的网站友链页面添加本站信息，可直接复制左侧各字段",
+            "step2Title": "评论区提交申请",
+            "step2Desc": "复制下方模板，修改后粘贴到评论区",
+            "viaGithub": "或通过 GitHub 提交申请",
+            "step3Title": "等待审核",
+            "step3Desc": "确认信息无误后会尽快添加您的友链"
+        },
+        "notes": {
+            "title": "注意事项",
+            "exchangeTitle": "互换原则",
+            "exchangeDesc": "请先将本站添加到您的友链页面，确认后会添加您的友链",
+            "maintenanceTitle": "链接维护",
+            "maintenanceDesc": "友链网站长期无法访问或内容违规，将会被移除",
+            "contentTitle": "内容要求",
+            "contentDesc": "内容积极向上，不含有任何色情/反动/暴力等违法违规内容",
+            "siteTitle": "站点要求",
+            "siteDesc": "支持 HTTPS，以原创内容为主，能够正常访问且有持续更新"
+        }
+    },
+    "about": {
+        "title": "关于",
+        "description": "关于我"
+    },
+    "stats": {
+        "title": "统计",
+        "description": "数据统计",
+        "totalPosts": "文章总数",
+        "totalViews": "浏览总数",
+        "totalTags": "标签总数",
+        "totalFriends": "友人总数",
+        "postsPerMonth": "每月文章数",
+        "topTags": "热门标签",
+        "recentPosts": "最近文章"
+    },
+    "notice": {
+        "title": "AI 辅助写作声明",
+        "content": "本博客部分内容采用 AI 辅助写作，请自行决定是否继续阅读。",
+        "confirmText": "知道了"
+    },
+    "donate": {
+        "title": "赞赏者名单",
+        "description": "感谢所有支持和鼓励我的朋友们",
+        "buttonText": "赞赏博主",
+        "paymentMethods": "支持方式",
+        "wechatPay": "微信支付",
+        "alipay": "支付宝",
+        "wechat": "微信",
+        "alipayShort": "支付宝",
+        "thankNote": "🙏 感谢您赐予我前进的力量",
+        "viewAllDonators": "全部赞赏者名单",
+        "tipText": "赞赏金额将全部用于开源项目维护，以及服务器、域名及各类云服务的开销",
+        "donorList": "赞赏者名单",
+        "donorListDesc": "感谢这些朋友的支持，让我能持续写下去（排名不分先后）",
+        "thankAgain": "再次感谢",
+        "thankText": "每一份支持都是对我最大的鼓励，我会继续努力创作更多有价值的内容。您的支持将帮助我持续维护这个博客，提供更好的内容和服务。"
+    },
+    "cookie": {
+        "title": "Cookie 声明",
+        "description": "关于 Cookie 的使用"
+    },
+    "privacy": {
+        "title": "隐私政策",
+        "description": "隐私政策"
+    },
+    "copyright": {
+        "title": "版权声明",
+        "description": "版权声明"
+    },
+    "albums": {
+        "title": "相册",
+        "description": "照片集",
+        "subtitle": "记录生活中的美好瞬间",
+        "emptyTitle": "暂无相册",
+        "allLabel": "全部",
+        "photoCount": "{count} 张"
+    },
+    "plugin": {
+        "encrypted": {
+            "badge": "Encrypted",
+            "title": "此段内容已加密",
+            "desc": "输入密码后在本浏览器内解密，密码不会上传。",
+            "hint": "提示：{hint}",
+            "open": "输入密码解锁",
+            "dialogTitle": "解锁加密内容",
+            "close": "关闭",
+            "dialogDesc": "密码只在本机浏览器里用于解密，不会发送到服务器。",
+            "passwordLabel": "密码",
+            "passwordPlaceholder": "输入密码",
+            "unlock": "解锁",
+            "emptyError": "请输入密码",
+            "wrongError": "密码不对，请再试一次。"
+        },
+        "taskListFallback": "任务列表项"
+    },
+    "gallery": {
+        "title": "画廊",
+        "description": "图片展示"
+    },
+    "talks": {
+        "title": "随笔",
+        "description": "说说与随笔",
+        "subtitle": "我的碎碎念",
+        "emptyTitle": "暂无说说"
+    },
+    "home": {
+        "friendsTitle": "朋友连接",
+        "popularTitle": "近期热门",
+        "photosTitle": "近期光影",
+        "moviesTitle": "近期观影",
+        "booksTitle": "近期阅读",
+        "talkPause": "暂停轮播",
+        "talkResume": "继续轮播",
+        "cultureTitle": "文化生活",
+        "articlesLabel": "文章",
+        "tagsLabel": "标签",
+        "wordsLabel": "字数"
+    },
+    "douban": {
+        "title": "豆瓣",
+        "description": "我的书影音记录",
+        "empty": "暂无数据，请先运行",
+        "emptyHint": "获取豆瓣数据",
+        "snapshot": "数据取自 {{date}} 快照",
+        "tabs": {
+            "book": "书籍",
+            "movie": "影视",
+            "music": "音乐"
+        },
+        "status": {
+            "wish": "想看",
+            "watching": "在看",
+            "watched": "看过",
+            "reading": "在读",
+            "read": "读过",
+            "listening": "在听",
+            "listened": "听过"
+        }
+    },
+    "bangumi": {
+        "title": "Bangumi",
+        "description": "番剧与音乐",
+        "subtitle": "我的动漫、书籍、音乐和游戏收藏",
+        "buildTimePrefix": "最后更新: ",
+        "emptyTitleNoUser": "未配置 Bangumi 用户ID",
+        "emptyMessageNoUser": "请在页面代码中配置你的 Bangumi 用户ID",
+        "emptyTitleNoData": "暂无数据",
+        "emptyMessageNoData": "你的收藏列表是空的",
+        "emptySection": "暂无数据",
+        "status": {
+            "wish": "想看",
+            "wishBook": "想读",
+            "wishMusic": "想听",
+            "wishGame": "想玩",
+            "watched": "看过",
+            "watchedBook": "读过",
+            "watchedMusic": "听过",
+            "watchedGame": "玩过",
+            "watching": "在看",
+            "watchingBook": "在读",
+            "watchingMusic": "在听",
+            "watchingGame": "在玩",
+            "onHold": "搁置",
+            "dropped": "抛弃",
+            "unknown": "未知"
+        },
+        "filters": {
+            "all": "全部",
+            "collect": "已收藏",
+            "doing": "在用/在看",
+            "wish": "想用/想看",
+            "onHold": "搁置",
+            "dropped": "抛弃"
+        },
+        "categories": {
+            "anime": "动画",
+            "book": "书籍",
+            "music": "音乐",
+            "game": "游戏",
+            "tv": "影视"
+        }
+    },
+    "services": {
+        "title": "服务",
+        "description": "博客搭建 · 服务部署 · 技术咨询",
+        "contactCTA": "感兴趣？联系我",
+        "wechat": "微信",
+        "telegram": "Telegram",
+        "email": "邮箱"
+    },
+    "redirect": {
+        "pageTitle": "链接跳转",
+        "pageDescription": "外部链接跳转提示",
+        "leavingMessage": "您即将离开{{site}}，前往",
+        "safetyWarning": "该网址安全性未知，请注意您的帐号和财产安全",
+        "continueButton": "继续前往",
+        "trustedSite": "该网址为信任网址，即将跳转",
+        "blacklistedSite": "该网址处于黑名单",
+        "blockedButton": "禁止跳转",
+        "autoJumpCountdown": "{{count}} 秒后自动跳转",
+        "jumping": "正在跳转",
+        "fetchFailed": "获取跳转链接失败",
+        "sorry": "非常抱歉"
+    }
+}

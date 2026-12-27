@@ -38,14 +38,14 @@ type PluginMessages = {
     taskListFallback: string;
 };
 
-function readPluginMessages(locale: "en"): PluginMessages {
+function readPluginMessages(locale: "zh" | "en"): PluginMessages {
     const file = join(process.cwd(), "src/data/i18n", `${locale}.json`);
     return JSON.parse(readFileSync(file, "utf8")).plugin as PluginMessages;
 }
 
-const PLUGIN_COPY = { en: readPluginMessages("en") } as const;
+const PLUGIN_COPY = { zh: readPluginMessages("zh"), en: readPluginMessages("en") } as const;
 const PLUGIN_COPY_JSON = JSON.stringify(PLUGIN_COPY).replace(/</g, "\\u003c");
-const DEFAULT_COPY = PLUGIN_COPY.en.encrypted;
+const DEFAULT_COPY = PLUGIN_COPY.zh.encrypted;
 
 function formatHint(template: string, hint: string): string {
     return template.replace("{hint}", hint);
@@ -359,7 +359,7 @@ function buildScript(uid: string): string {
     return `(function(){
 var id="${uid}";
 var c=document.getElementById("encrypted-container-"+id);if(!c)return;
-var pack=${PLUGIN_COPY_JSON}.en;
+var pack=(document.documentElement.lang||"").toLowerCase().indexOf("en")===0?${PLUGIN_COPY_JSON}.en:${PLUGIN_COPY_JSON}.zh;
 var copy=pack.encrypted;
 var tx=c.querySelectorAll("[data-enc-i18n]");
 for(var n=0;n<tx.length;n++){var key=tx[n].getAttribute("data-enc-i18n"),val=copy[key];if(typeof val!=="string")continue;if(key==="hint"){var hv=tx[n].getAttribute("data-enc-hint")||"";val=val.split("{hint}").join(hv)}tx[n].textContent=val}

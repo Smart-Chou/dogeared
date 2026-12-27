@@ -1,0 +1,220 @@
+{
+    "site": {
+        "title": "Dogeared",
+        "subtitle": "Здесь нет ответов — только попутчики.",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "coverImage": "avatar.png",
+        "coverImageAlt": "Dogeared Cover"
+    },
+    "nav": {
+        "home": "Главная",
+        "blog": "Блог",
+        "archives": "Архив",
+        "tags": "Теги",
+        "albums": "Альбомы",
+        "friends": "Друзья",
+        "about": "О сайте",
+        "bangumi": "Bangumi",
+        "stats": "Статистика",
+        "talks": "Заметки",
+        "gallery": "Галерея",
+        "services": "Сервисы",
+        "radio": "Радио",
+        "projects": "Проекты",
+        "skills": "Навыки",
+        "devices": "Устройства",
+        "games": "Игры",
+        "timeline": "Хронология",
+        "music": "Музыка",
+        "culture": "Культура",
+        "mobileNavigation": "Мобильная навигация",
+        "primaryNavigation": "Основная навигация"
+    },
+    "player": {
+        "player": "Радиоплеер",
+        "play": "Воспроизвести",
+        "pause": "Пауза",
+        "seek": "Перемотка",
+        "volume": "Громкость",
+        "mute": "Без звука",
+        "unmute": "Включить звук",
+        "close": "Закрыть плеер",
+        "collapse": "Свернуть плеер",
+        "expand": "Развернуть плеер",
+        "error": "Радио сейчас недоступно",
+        "playing": "Играет",
+        "paused": "Пауза",
+        "ended": "Воспроизведение завершено"
+    },
+    "common": {
+        "search": "Поиск",
+        "searchPlaceholder": "Поиск статей...",
+        "loading": "Загрузка...",
+        "copy": "Копировать",
+        "copied": "Скопировано",
+        "share": "Поделиться",
+        "backToTop": "Наверх",
+        "readMore": "Читать далее",
+        "viewAll": "Смотреть все",
+        "prev": "Назад",
+        "next": "Вперёд",
+        "page": "Страница {page}",
+        "of": "из {total}",
+        "404": {
+            "title": "Страница не найдена",
+            "message": "Запрошенная страница не существует или была удалена.",
+            "heading": "Ой, здесь её нет.",
+            "backHome": "Вернуться на главную."
+        },
+        "500": {
+            "title": "Ошибка сервера",
+            "message": "На сервере произошла ошибка. Попробуйте позже.",
+            "pageTitle": "500 — ошибка сервера",
+            "pageDescription": "Что-то пошло не так при загрузке страницы",
+            "heading": "Ошибка сервера",
+            "description": "Dogeared — a warm editorial blog theme for Astro.",
+            "backHome": "Вернуться на главную",
+            "browseArchives": "Смотреть архив"
+        },
+        "skipToContent": "Перейти к содержимому",
+        "reasonCode": "Код причины",
+        "themeToggle": "Переключить тему",
+        "themeSwitchToLight": "Переключить на светлую тему",
+        "themeSwitchToDark": "Переключить на тёмную тему",
+        "languageSwitcherPrefix": "Сменить язык, текущий: "
+    },
+    "footer": {
+        "copyright": "Copyright",
+        "allRightsReserved": "Все права защищены",
+        "icp": "Регистрация ICP",
+        "rss": "RSS-лента",
+        "sitemap": "Карта сайта",
+        "statsPosts": "Статьи",
+        "statsTags": "Теги",
+        "statsWords": "Слова",
+        "statsAriaLabel": "Статистика сайта"
+    },
+    "article": {
+        "published": "Опубликовано",
+        "updated": "Обновлено",
+        "readingTime": "Время чтения",
+        "views": "просмотров",
+        "tags": "Теги",
+        "categories": "Категории",
+        "author": "Автор",
+        "toc": "Содержание",
+        "shareTo": "Поделиться",
+        "qrcode": "Сканируйте, чтобы читать",
+        "share": {
+            "copy": "Скопировать ссылку",
+            "native": "Поделиться…",
+            "wechatHelper": "Открыто в WeChat? Нажмите ··· справа сверху.",
+            "inWechatHint": "Нажмите ··· справа сверху, чтобы поделиться"
+        },
+        "staleWarning": "Эта страница не обновлялась {days} дней и может быть устаревшей — читайте с осторожностью.",
+        "related": "Читайте также",
+        "relatedPosts": "Похожие статьи"
+    },
+    "blog": {
+        "title": "Блог",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "noMorePosts": "Больше статей нет",
+        "empty": "Статей пока нет — скоро будут.",
+        "sortBy": "Сортировка",
+        "newest": "Сначала новые",
+        "hottest": "Популярные"
+    },
+    "archives": {
+        "title": "Архив",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "allPosts": "Все статьи",
+        "postCount": "Всего статей: {count}",
+        "subtitle": "(｡･∀･)ﾉﾞ С {startYear} года я опубликовал {totalPosts} статей общим объёмом {totalWords} символов."
+    },
+    "tags": {
+        "title": "Теги",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "postCount": "Всего статей: {count}",
+        "subtitle": "Посмотрите теги, которые вам интересны!",
+        "taggedCount": "Статей с тегом «{tag}»: {count}",
+        "emptyTitle": "Статей не найдено",
+        "emptyMessage": "Нет статей с тегом «{tag}»"
+    },
+    "home": {
+        "friendsTitle": "Дружеские ссылки",
+        "popularTitle": "В тренде",
+        "photosTitle": "Новые фото",
+        "moviesTitle": "Новые фильмы",
+        "booksTitle": "Новые книги",
+        "talkPause": "Приостановить карусель",
+        "talkResume": "Возобновить карусель",
+        "cultureTitle": "Культура",
+        "articlesLabel": "Статьи",
+        "tagsLabel": "Теги",
+        "wordsLabel": "Слова"
+    },
+    "douban": {
+        "title": "Douban",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "empty": "Данных пока нет. Запустите",
+        "emptyHint": "чтобы получить данные",
+        "snapshot": "Снимок данных: {{date}}",
+        "tabs": {
+            "book": "Книги",
+            "movie": "Фильмы",
+            "music": "Музыка"
+        },
+        "status": {
+            "wish": "Хочу",
+            "watching": "Смотрю",
+            "watched": "Просмотрено",
+            "reading": "Читаю",
+            "read": "Прочитано",
+            "listening": "Слушаю",
+            "listened": "Прослушано"
+        }
+    },
+    "bangumi": {
+        "title": "Bangumi",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "subtitle": "Моя коллекция аниме, книг, музыки и игр",
+        "buildTimePrefix": "Обновлено: ",
+        "emptyTitleNoUser": "ID пользователя Bangumi не настроен",
+        "emptyMessageNoUser": "Укажите ID пользователя Bangumi в коде",
+        "emptyTitleNoData": "Нет данных",
+        "emptyMessageNoData": "Ваша коллекция пуста",
+        "emptySection": "Нет данных",
+        "status": {
+            "wish": "Хочу посмотреть",
+            "wishBook": "Хочу почитать",
+            "wishMusic": "Хочу послушать",
+            "wishGame": "Хочу поиграть",
+            "watched": "Просмотрено",
+            "watchedBook": "Прочитано",
+            "watchedMusic": "Прослушано",
+            "watchedGame": "Пройдено",
+            "watching": "Смотрю",
+            "watchingBook": "Читаю",
+            "watchingMusic": "Слушаю",
+            "watchingGame": "Играю",
+            "onHold": "Отложено",
+            "dropped": "Брошено",
+            "unknown": "Неизвестно"
+        },
+        "filters": {
+            "all": "Все",
+            "collect": "Собрано",
+            "doing": "В процессе",
+            "wish": "В планах",
+            "onHold": "Отложено",
+            "dropped": "Брошено"
+        },
+        "categories": {
+            "anime": "Аниме",
+            "book": "Книги",
+            "music": "Музыка",
+            "game": "Игры",
+            "tv": "Видео"
+        }
+    }
+}

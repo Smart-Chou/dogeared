@@ -1,7 +1,7 @@
 {
     "name": "dogeared",
     "version": "2.1.2",
-    "description": "Dogeared — a warm editorial blog theme for Astro: Pagefind search, optional Waline comments, PWA, English i18n.",
+    "description": "Dogeared — a warm editorial blog theme for Astro: Pagefind search, optional Waline comments, PWA, 10-locale i18n with English default.",
     "type": "module",
     "private": true,
     "scripts": {

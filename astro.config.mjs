@@ -278,7 +278,7 @@ export default defineConfig({
     // Route sets are solely determined by `src/pages/[locale]/**`'s getStaticPaths (5 template routes).
     i18n: {
         defaultLocale: "en",
-        locales: ["en"],
+        locales: ["zh", "en", "zh-TW", "ja", "ko", "fr", "de", "es", "pt-BR", "ru"],
         routing: {
             prefixDefaultLocale: false, // Default language (Chinese) has no prefix.
         },

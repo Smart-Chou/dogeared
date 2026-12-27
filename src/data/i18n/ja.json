@@ -1,0 +1,220 @@
+{
+    "site": {
+        "title": "Dogeared",
+        "subtitle": "ここに答えはないが、同じ道を歩く人がいる。",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "coverImage": "avatar.png",
+        "coverImageAlt": "Dogeared Cover"
+    },
+    "nav": {
+        "home": "ホーム",
+        "blog": "ブログ",
+        "archives": "アーカイブ",
+        "tags": "タグ",
+        "albums": "アルバム",
+        "friends": "友だち",
+        "about": "このサイトについて",
+        "bangumi": "バングミ",
+        "stats": "統計",
+        "talks": "つぶやき",
+        "gallery": "ギャラリー",
+        "services": "サービス",
+        "radio": "ラジオ",
+        "projects": "プロジェクト",
+        "skills": "スキル",
+        "devices": "デバイス",
+        "games": "ゲーム",
+        "timeline": "タイムライン",
+        "music": "音楽",
+        "culture": "文化",
+        "mobileNavigation": "モバイルナビゲーション",
+        "primaryNavigation": "メインナビゲーション"
+    },
+    "player": {
+        "player": "ラジオプレーヤー",
+        "play": "再生",
+        "pause": "一時停止",
+        "seek": "シーク",
+        "volume": "音量",
+        "mute": "ミュート",
+        "unmute": "ミュート解除",
+        "close": "プレーヤーを閉じる",
+        "collapse": "プレーヤーを折りたたむ",
+        "expand": "プレーヤーを展開",
+        "error": "ラジオを再生できません",
+        "playing": "再生中",
+        "paused": "一時停止中",
+        "ended": "再生終了"
+    },
+    "common": {
+        "search": "検索",
+        "searchPlaceholder": "記事を検索...",
+        "loading": "読み込み中...",
+        "copy": "コピー",
+        "copied": "コピーしました",
+        "share": "シェア",
+        "backToTop": "トップへ戻る",
+        "readMore": "続きを読む",
+        "viewAll": "すべて見る",
+        "prev": "前のページ",
+        "next": "次のページ",
+        "page": "{page} ページ目",
+        "of": "全 {total} ページ",
+        "404": {
+            "title": "ページが見つかりません",
+            "message": "お探しのページは存在しないか、削除されました。",
+            "heading": "おっと、ここにはありません。",
+            "backHome": "ホームへ戻る。"
+        },
+        "500": {
+            "title": "サーバーエラー",
+            "message": "サーバーで問題が発生しました。しばらくしてからお試しください。",
+            "pageTitle": "500 - サーバーエラー",
+            "pageDescription": "ページの読み込み中に問題が発生しました",
+            "heading": "サーバーエラー",
+            "description": "Dogeared — a warm editorial blog theme for Astro.",
+            "backHome": "ホームへ戻る",
+            "browseArchives": "アーカイブを見る"
+        },
+        "skipToContent": "コンテンツへスキップ",
+        "reasonCode": "理由コード",
+        "themeToggle": "テーマを切り替え",
+        "themeSwitchToLight": "ライトモードに切り替え",
+        "themeSwitchToDark": "ダークモードに切り替え",
+        "languageSwitcherPrefix": "言語を切り替え、現在："
+    },
+    "footer": {
+        "copyright": "著作権",
+        "allRightsReserved": "無断転載を禁じます",
+        "icp": "ICP 登録",
+        "rss": "RSS 購読",
+        "sitemap": "サイトマップ",
+        "statsPosts": "記事",
+        "statsTags": "タグ",
+        "statsWords": "文字数",
+        "statsAriaLabel": "サイト統計"
+    },
+    "article": {
+        "published": "公開日",
+        "updated": "更新日",
+        "readingTime": "読了時間",
+        "views": "閲覧",
+        "tags": "タグ",
+        "categories": "カテゴリ",
+        "author": "著者",
+        "toc": "目次",
+        "shareTo": "シェアする",
+        "qrcode": "QR コードで読む",
+        "share": {
+            "copy": "リンクをコピー",
+            "native": "端末でシェア",
+            "wechatHelper": "WeChat で開いた場合は右上の ··· からシェア",
+            "inWechatHint": "右上の ··· から友だちやモーメンツにシェア"
+        },
+        "staleWarning": "このページは最後の更新から {days} 日が経過しており、内容が古くなっている可能性があります。ご注意ください。",
+        "related": "関連記事",
+        "relatedPosts": "関連する記事"
+    },
+    "blog": {
+        "title": "ブログ",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "noMorePosts": "これ以上の記事はありません",
+        "empty": "まだ記事がありません。お楽しみに。",
+        "sortBy": "並び替え",
+        "newest": "新着",
+        "hottest": "人気"
+    },
+    "archives": {
+        "title": "アーカイブ",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "allPosts": "すべての記事",
+        "postCount": "全 {count} 件の記事",
+        "subtitle": "{startYear} 年から {totalPosts} 件の記事を公開しました。合計 {totalWords} 字。"
+    },
+    "tags": {
+        "title": "タグ",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "postCount": "全 {count} 件の記事",
+        "subtitle": "気になるタグを探してみてください。",
+        "taggedCount": "「{tag}」タグの記事は {count} 件です",
+        "emptyTitle": "記事がありません",
+        "emptyMessage": "「{tag}」タグの記事はありません"
+    },
+    "home": {
+        "friendsTitle": "つながり",
+        "popularTitle": "最近の人気記事",
+        "photosTitle": "最近の写真",
+        "moviesTitle": "最近観た作品",
+        "booksTitle": "最近読んだ本",
+        "talkPause": "カルーセルを一時停止",
+        "talkResume": "カルーセルを再開",
+        "cultureTitle": "カルチャー",
+        "articlesLabel": "記事",
+        "tagsLabel": "タグ",
+        "wordsLabel": "文字数"
+    },
+    "douban": {
+        "title": "Douban",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "empty": "データがありません。先に実行してください",
+        "emptyHint": "Douban データを取得",
+        "snapshot": "データは {{date}} 時点のスナップショットです",
+        "tabs": {
+            "book": "書籍",
+            "movie": "映画",
+            "music": "音楽"
+        },
+        "status": {
+            "wish": "観たい",
+            "watching": "視聴中",
+            "watched": "視聴済み",
+            "reading": "読書中",
+            "read": "読了",
+            "listening": "聴取中",
+            "listened": "聴取済み"
+        }
+    },
+    "bangumi": {
+        "title": "Bangumi",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "subtitle": "アニメ・書籍・音楽・ゲームのコレクション",
+        "buildTimePrefix": "最終更新: ",
+        "emptyTitleNoUser": "Bangumi ユーザー ID が未設定です",
+        "emptyMessageNoUser": "ページのコードで Bangumi ユーザー ID を設定してください",
+        "emptyTitleNoData": "データがありません",
+        "emptyMessageNoData": "コレクションは空です",
+        "emptySection": "データがありません",
+        "status": {
+            "wish": "観たい",
+            "wishBook": "読みたい",
+            "wishMusic": "聴きたい",
+            "wishGame": "プレイしたい",
+            "watched": "観た",
+            "watchedBook": "読んだ",
+            "watchedMusic": "聴いた",
+            "watchedGame": "プレイした",
+            "watching": "観てる",
+            "watchingBook": "読んでる",
+            "watchingMusic": "聴いてる",
+            "watchingGame": "プレイ中",
+            "onHold": "保留",
+            "dropped": "中止",
+            "unknown": "不明"
+        },
+        "filters": {
+            "all": "すべて",
+            "collect": "コレクション済み",
+            "doing": "視聴中",
+            "wish": "観たい",
+            "onHold": "保留",
+            "dropped": "中止"
+        },
+        "categories": {
+            "anime": "アニメ",
+            "book": "書籍",
+            "music": "音楽",
+            "game": "ゲーム",
+            "tv": "映像"
+        }
+    }
+}

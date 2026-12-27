@@ -1,0 +1,220 @@
+{
+    "site": {
+        "title": "Dogeared",
+        "subtitle": "Aquí no hay respuestas, solo gente en el mismo camino.",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "coverImage": "avatar.png",
+        "coverImageAlt": "Dogeared Cover"
+    },
+    "nav": {
+        "home": "Inicio",
+        "blog": "Blog",
+        "archives": "Archivo",
+        "tags": "Etiquetas",
+        "albums": "Álbumes",
+        "friends": "Amigos",
+        "about": "Acerca de",
+        "bangumi": "Bangumi",
+        "stats": "Estadísticas",
+        "talks": "Notas",
+        "gallery": "Galería",
+        "services": "Servicios",
+        "radio": "Radio",
+        "projects": "Proyectos",
+        "skills": "Habilidades",
+        "devices": "Dispositivos",
+        "games": "Juegos",
+        "timeline": "Cronología",
+        "music": "Música",
+        "culture": "Cultura",
+        "mobileNavigation": "Navegación móvil",
+        "primaryNavigation": "Navegación principal"
+    },
+    "player": {
+        "player": "Reproductor de radio",
+        "play": "Reproducir",
+        "pause": "Pausa",
+        "seek": "Buscar",
+        "volume": "Volumen",
+        "mute": "Silenciar",
+        "unmute": "Activar sonido",
+        "close": "Cerrar reproductor",
+        "collapse": "Contraer reproductor",
+        "expand": "Expandir reproductor",
+        "error": "La radio no está disponible ahora",
+        "playing": "Reproduciendo",
+        "paused": "En pausa",
+        "ended": "Reproducción finalizada"
+    },
+    "common": {
+        "search": "Buscar",
+        "searchPlaceholder": "Buscar artículos...",
+        "loading": "Cargando...",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "share": "Compartir",
+        "backToTop": "Volver arriba",
+        "readMore": "Leer más",
+        "viewAll": "Ver todo",
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "page": "Página {page}",
+        "of": "de {total}",
+        "404": {
+            "title": "Página no encontrada",
+            "message": "Lo sentimos, la página que buscas no existe o ha sido eliminada.",
+            "heading": "Vaya, aquí no está.",
+            "backHome": "Volver al inicio."
+        },
+        "500": {
+            "title": "Error del servidor",
+            "message": "Lo sentimos, el servidor ha tenido un problema. Inténtalo más tarde.",
+            "pageTitle": "500 - Error del servidor",
+            "pageDescription": "Algo falló al cargar la página",
+            "heading": "Error del servidor",
+            "description": "Dogeared — a warm editorial blog theme for Astro.",
+            "backHome": "Volver al inicio",
+            "browseArchives": "Ver el archivo"
+        },
+        "skipToContent": "Saltar al contenido",
+        "reasonCode": "Código de motivo",
+        "themeToggle": "Cambiar tema",
+        "themeSwitchToLight": "Cambiar al modo claro",
+        "themeSwitchToDark": "Cambiar al modo oscuro",
+        "languageSwitcherPrefix": "Cambiar idioma, actual: "
+    },
+    "footer": {
+        "copyright": "Copyright",
+        "allRightsReserved": "Todos los derechos reservados",
+        "icp": "Registro ICP",
+        "rss": "Feed RSS",
+        "sitemap": "Mapa del sitio",
+        "statsPosts": "Artículos",
+        "statsTags": "Etiquetas",
+        "statsWords": "Palabras",
+        "statsAriaLabel": "Estadísticas del sitio"
+    },
+    "article": {
+        "published": "Publicado",
+        "updated": "Actualizado",
+        "readingTime": "Tiempo de lectura",
+        "views": "vistas",
+        "tags": "Etiquetas",
+        "categories": "Categorías",
+        "author": "Autor",
+        "toc": "Índice",
+        "shareTo": "Compartir en",
+        "qrcode": "Escanea para leer",
+        "share": {
+            "copy": "Copiar enlace",
+            "native": "Compartir…",
+            "wechatHelper": "Si lo abriste en WeChat, pulsa ··· arriba a la derecha.",
+            "inWechatHint": "Pulsa ··· arriba a la derecha para compartir"
+        },
+        "staleWarning": "Esta página no se ha actualizado desde hace {days} días y puede estar desactualizada; léela con cuidado.",
+        "related": "Lecturas relacionadas",
+        "relatedPosts": "Artículos relacionados"
+    },
+    "blog": {
+        "title": "Blog",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "noMorePosts": "No hay más artículos",
+        "empty": "Aún no hay artículos: vuelve pronto.",
+        "sortBy": "Ordenar",
+        "newest": "Recientes",
+        "hottest": "Populares"
+    },
+    "archives": {
+        "title": "Archivo",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "allPosts": "Todos los artículos",
+        "postCount": "{count} artículos en total",
+        "subtitle": "(｡･∀･)ﾉﾞ Desde {startYear} he publicado {totalPosts} artículos con un total de {totalWords} caracteres."
+    },
+    "tags": {
+        "title": "Etiquetas",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "postCount": "{count} artículos en total",
+        "subtitle": "¡Echa un vistazo a las etiquetas que te interesen!",
+        "taggedCount": "{count} artículos con la etiqueta «{tag}»",
+        "emptyTitle": "Sin artículos",
+        "emptyMessage": "No hay artículos con la etiqueta «{tag}»"
+    },
+    "home": {
+        "friendsTitle": "Conexiones",
+        "popularTitle": "Tendencias",
+        "photosTitle": "Fotos recientes",
+        "moviesTitle": "Películas recientes",
+        "booksTitle": "Libros recientes",
+        "talkPause": "Pausar el carrusel",
+        "talkResume": "Reanudar el carrusel",
+        "cultureTitle": "Cultura",
+        "articlesLabel": "Artículos",
+        "tagsLabel": "Etiquetas",
+        "wordsLabel": "Palabras"
+    },
+    "douban": {
+        "title": "Douban",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "empty": "Aún no hay datos. Ejecuta",
+        "emptyHint": "para obtener los datos",
+        "snapshot": "Instantánea de datos: {{date}}",
+        "tabs": {
+            "book": "Libros",
+            "movie": "Películas",
+            "music": "Música"
+        },
+        "status": {
+            "wish": "Pendiente",
+            "watching": "Viendo",
+            "watched": "Visto",
+            "reading": "Leyendo",
+            "read": "Leído",
+            "listening": "Escuchando",
+            "listened": "Escuchado"
+        }
+    },
+    "bangumi": {
+        "title": "Bangumi",
+        "description": "Dogeared — a warm editorial blog theme for Astro.",
+        "subtitle": "Mi colección de anime, libros, música y juegos",
+        "buildTimePrefix": "Última actualización: ",
+        "emptyTitleNoUser": "ID de Bangumi no configurado",
+        "emptyMessageNoUser": "Configura tu ID de Bangumi en el código",
+        "emptyTitleNoData": "Sin datos",
+        "emptyMessageNoData": "Tu colección está vacía",
+        "emptySection": "Sin datos",
+        "status": {
+            "wish": "Por ver",
+            "wishBook": "Por leer",
+            "wishMusic": "Por escuchar",
+            "wishGame": "Por jugar",
+            "watched": "Visto",
+            "watchedBook": "Leído",
+            "watchedMusic": "Escuchado",
+            "watchedGame": "Jugado",
+            "watching": "Viendo",
+            "watchingBook": "Leyendo",
+            "watchingMusic": "Escuchando",
+            "watchingGame": "Jugando",
+            "onHold": "En pausa",
+            "dropped": "Abandonado",
+            "unknown": "Desconocido"
+        },
+        "filters": {
+            "all": "Todo",
+            "collect": "Coleccionado",
+            "doing": "En curso",
+            "wish": "Pendiente",
+            "onHold": "En pausa",
+            "dropped": "Abandonado"
+        },
+        "categories": {
+            "anime": "Anime",
+            "book": "Libros",
+            "music": "Música",
+            "game": "Juegos",
+            "tv": "Vídeo"
+        }
+    }
+}
