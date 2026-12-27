@@ -10,16 +10,16 @@ Release executed by `.github/workflows/release.yml`: **only tag push or manual d
 > | --- | --- | --- | --- |
 > | `@marxchou/dogeared-tokens` | `2.1.2` | Published (`latest`, SLSA provenance) | `false` |
 > | `@marxchou/dogeared-og-image` | `2.1.2` | Published (`latest`, SLSA provenance) | `false` |
-> | `@marxchou/dogeared-ui` | `2.1.2` | Published (`latest`, token first release, no provenance) | `false` (translated by 既有决策) |
+> | `@marxchou/dogeared-ui` | `2.1.2` | Published (`latest`, token first release, no provenance) | `false` (translated by existing decision) |
 >
-> `packages/ui` already converted from `private: true` to publishable (`publishConfig.access=public`) per 既有决策,
-> Initial scope still only Badge/Button. 2026-11-07 published `2.1.2` via path B chosen by 项目负责人 using account token
+> `packages/ui` already converted from `private: true` to publishable (`publishConfig.access=public`) per existing decision,
+> Initial scope still only Badge/Button. 2026-11-07 published `2.1.2` via path B chosen by site owner using account token
 > (no provenance); Trusted Publisher not yet registered; `0.0.0-stage` placeholder pending cleanup. **Until trust registration is complete, do not push
 >  `v2.1.2` tag**. See `test-results/reviews/npm-publish/report.md` §11 for details.
 >
 > ⚠️ **2026-11-07 incident**: agent mistakenly used npm recovery code as OTP; account classified as recovery-code login,
 > **Read-only before 2026-11-10 12:18 CST**: Do not publish / trust / unpublish / or change package settings. Read-only review only during the window;
-> After recovery, 项目负责人 personally completes Trusted Publisher for ui at npm UI, then clears `0.0.0-stage`. See report §12.
+> After recovery, site owner personally completes Trusted Publisher for ui at npm UI, then clears `0.0.0-stage`. See report §12.
 >
 > Repo became **public** on 2026-11-06; standard GitHub-hosted runner no longer consumes Free plan minutes.
 > Release auth switched to **npm Trusted Publishing (GitHub OIDC)**: publish job no longer injects `NPM_TOKEN`,
@@ -63,7 +63,7 @@ So when three packages differ from site version, `verify-versions` only reports 
 
 Real release requires all of the following:
 
-1. `preflight` passes (version lockstep, tag match, **packages in release manifest** `private !== true`, pack manifest complete, no P1 blocking items, publish-plan non-empty);
+1. `preflight` passes (version lockstep, tag match, **packages in release manifest** `private!== true`, pack manifest complete, no P1 blocking items, publish-plan non-empty);
 2. `publish` job's `if` match (`needs.preflight.outputs.dry_run == 'false'`);
 3. `npm-publish` environment manual approval (required reviewer `smart-chou`);
 4. OIDC gate passes (`id-token: write` effective → `ACTIONS_ID_TOKEN_REQUEST_URL`+`..._TOKEN` both present);
@@ -79,14 +79,14 @@ Real release requires all of the following:
 | `npm-publish` environment | Manual gate + only tag/approval deploy | Repo Settings → Environments: required reviewer `smart-chou` (`prevent_self_review=false`, `can_admins_bypass=false`); **name must exactly match npm side's environment** |
 | `permissions: id-token: write` | GitHub OIDC token | Already declared in workflow's publish job; OIDC gate fails directly without it |
 | npm CLI `>= 11.5.1` | Trusted Publishing hard floor | publish job's "Ensure npm CLI supports Trusted Publishing" checks and backfills with `npm install -g npm@^11.5.1` |
-| `secrets.NPM_TOKEN` | **No longer injects publish steps, and workflow does not reference it** | 2026-11-06 measured: `grep -n "secrets\." .github/workflows/release.yml` **0 entries**; value remains in `npm-publish` environment secret (granular, only two packages read-write, expires 2027-02-04), kept only as §6.6 emergency rollback fallback. **Retirement plan: delete after 2026-12-06 review** (conclusion, ops ticket §12.5) |
+| `secrets.NPM_TOKEN` | **No longer injects publish steps, and workflow does not reference it** | 2026-11-06 measured: `grep -n "secrets\.".github/workflows/release.yml` **0 entries**; value remains in `npm-publish` environment secret (granular, only two packages read-write, expires 2027-02-04), kept only as §6.6 emergency rollback fallback. **Retirement plan: delete after 2026-12-06 review** (conclusion, ops ticket §12.5) |
 | public repo | provenance / OIDC | `smart-chou/dogeared` now public (2026-11-06) |
 
 Local credential status (2026-11-06 measured):
 
 - `npm whoami` = **<npm-account>**; account 2FA mode `auth-and-writes`.
 - `@<npm-scope>` npm org created (**Unlimited public packages** free plan); `npm org ls <npm-scope>`
-  → `{"<npm-account>":"owner"}`。
+  → `{"<npm-account>":"owner"}`.
 - Local CLI token exists only in `~/.npmrc`, **not in repo, not in docs**; used only for local commands, not in CI.
 - GitHub `npm-publish` environment created 2026-11-06 with required reviewer added
   `smart-chou` (`prevent_self_review=false`, `can_admins_bypass=false`); real publish still needs
@@ -108,7 +108,7 @@ npm-side registration **must complete within the same release window**, due to a
 > **A newly created trusted publisher configuration expires if no successful release is completed within 48 hours, and once expired
 > it cannot be edited, only deleted and recreated** (GitHub Changelog 2026-10-02 / docs.npmjs.com/trusted-publishers
 > exempting it from expiration thereafter.
-> ) only then was expiration waived.
+>) only then was expiration waived.
 
 Configuring it a day early and leaving it idle = getting an expired, non-releasable configuration the next day. So the flow is: **configure first, release immediately after**.
 
@@ -177,9 +177,9 @@ Other constraints (learned from actual incidents):
 
 ```bash
 # 0) Prereq: **packages in publish manifest** private -> false (release card owner; this pipeline does not auto-flip)
-#    Publish manifest = scripts/release/lib.mjs PUBLISH_DIRS (该阶段 stage = packages/tokens + packages/og-image)
-#    packages/ui stays private per 既有决策, excluded from publish
-#    Check current status: node scripts/release/preflight.mjs（P1 reports private/publishable per package; packages outside manifest report INFO
+#    Publish manifest = scripts/release/lib.mjs PUBLISH_DIRS (this phase stage = packages/tokens + packages/og-image)
+#    packages/ui stays private per existing decision, excluded from publish
+#    Check current status: node scripts/release/preflight.mjs (P1 reports private/publishable per package; packages outside manifest report INFO
 pnpm preflight:release          # check mode: first see remaining WARN/blocking issues
 
 # 1) Write changeset (lockstep group only needs one package)
@@ -201,7 +201,7 @@ git push origin v2.1.1          # ← Push tag only, triggers release workflow r
 
 CI side (`release.yml`):
 
-1. `preflight` job：`pnpm install --frozen-lockfile` → `verify-workflow.mjs` → `build-packages.mjs` →
+1. `preflight` job: `pnpm install --frozen-lockfile` → `verify-workflow.mjs` → `build-packages.mjs` →
    `pnpm gates:all` → `verify-versions.mjs --tag "$RELEASE_TAG"` → `preflight.mjs` → determine publish mode →
    `changeset pack --out-dir "$PACK_DIR"` → upload `changeset-pack` artifact (tarball + publish-plan.json).
 2. `publish` job (real publish mode only): download artifact → locate pack dir → OIDC gate →
@@ -231,7 +231,7 @@ Publish command literal sourced from single source of truth `scripts/release/lib
 
 workflow defaults to publish with attestation (`inputs.provenance` default `true`):
 
-- Success: step summary logs `provenance：成功`.
+- Success: step summary logs `provenance: success`.
 - Failure: step `continue-on-error`, next "Record provenance outcome" step prints `::warning::` +
   into step summary, then "Publish without provenance (fallback)" retries with same command, same pack dir
   Disable provenance and re-run (`changeset publish` idempotent: already-published versions skipped).
@@ -280,7 +280,7 @@ lockstep reminder: three packages same version, rollback must handle **all three
 ### 6.2 Past 72 hours / has dependents: deprecate (recommended)
 
 ```bash
-npm deprecate @marxchou/dogeared-og-image@2.1.1 "2.1.1 有已知问题（见 <issue>），请升级到 2.1.2"
+npm deprecate @marxchou/dogeared-og-image@2.1.1 "2.1.1 has known issues (see <issue>), please upgrade to 2.1.2"
 npm deprecate @marxchou/dogeared-og-image "Package moved to @<npm-scope>/xxx" # Whole package
 ```
 
@@ -291,7 +291,7 @@ Effect: package still installable but prints your warning on install; whole-pack
 If fixable, **publish new version**; only way to change content:
 
 ```bash
-pnpm changeset --patch @marxchou/dogeared-tokens -m "fix: 回滚 2.1.1 的回归"
+pnpm changeset --patch @marxchou/dogeared-tokens -m "fix: roll back the 2.1.1 regression"
 pnpm version-packages     # Three packages arrive together 2.1.2
 git tag v2.1.2 && git push origin main --tags
 ```
@@ -310,7 +310,7 @@ old version content unchanged; also remember to deprecate problematic version, o
 
 - CI-side changes (release.yml / scripts/release/**) rollback = `git revert <commit>`, does not affect published npm content.
 - If tag is wrong (tag mismatches version): delete tag and re-tag, don't change version number to accommodate tag.
-  `git tag -d v2.1.1 && git push origin :refs/tags/v2.1.1` (except published versions — those can only move forward).
+  `git tag -d v2.1.1 && git push origin:refs/tags/v2.1.1` (except published versions — those can only move forward).
 
 ### 6.6 Auth rollback: temporarily revert `NPM_TOKEN` (transitional)
 
@@ -318,14 +318,14 @@ Trusted Publishing broken (config expired, environment name typo, npm-side OIDC 
 in **one revert** fall back to old token auth — `NPM_TOKEN` stays in `npm-publish` environment
 secret (not deleted, value is granular token, only two packages read-write, expires 2027-02-04):
 
-1. `git revert <该阶段的 commit>`: restore `release.yml` to "inject `secrets.NPM_TOKEN` + Credential gate" version.
+1. `git revert <the this phase commit>`: restore `release.yml` to "inject `secrets.NPM_TOKEN` + Credential gate" version.
    `verify-workflow` / `verify-guards` W9/G5 assertions will revert to the old scope along with the revert; no manual changes required.
 2. Revert npm-side package **Settings → Publishing access** to allow tokens (if previously set to §3.1 "Recommended Practice"
    *Require two-factor authentication and disallow tokens*); this must be reverted first, otherwise tokens cannot be issued.
 3. To switch back to OIDC after release: re-register the Trusted Publisher and release a version within **48 hours**.
 
 Note that this rollback is **temporary**: npm is restricting bypass-2FA granular token (Account-level notice:
-"npm tokens that bypass 2FA are being restricted for account changes and direct publishing"），
+"npm tokens that bypass 2FA are being restricted for account changes and direct publishing"),
 The token path will become increasingly difficult after 2027-01; OIDC is the only long-term solution. See §12.5 for the deprecation schedule (to be revoked after review on 2026-12-06).
 
 ---
@@ -334,14 +334,14 @@ The token path will become increasingly difficult after 2027-01; OIDC is the onl
 
 | Item | Source | Current | Fix method |
 | -- | ---- | ---- | ---- |
-| `og-image` / `ui` only publish TS source (`exports["."] → ./src/index.ts`, no build script) | F1（P1） | Block | Add build artifacts `dist/*.js` + `d.ts`, set exports to dist; or explicitly state "bundler only" in README |
+| `og-image` / `ui` only publish TS source (`exports["."] →./src/index.ts`, no build script) | F1 (P1) | Block | Add build artifacts `dist/*.js` + `d.ts`, set exports to dist; or explicitly state "bundler only" in README |
 | `tokens`'s `exports` lacks `"."` | F1 | Block | Add minimum CSS/JSON entry point, or explicitly support subpaths only |
-| Package `"private": true` in the release manifest | 该阶段 | Block | Release card flip (该阶段 stage = tokens + og-image; ui remains private per 既有决策, reports INFO only) |
+| Package `"private": true` in the release manifest | this phase | Block | Release card flip (this phase stage = tokens + og-image; ui remains private per existing decision, reports INFO only) |
 | `publish-plan` is empty (equivalent to publishing nothing this time) | | Gate | See above: private status or no pending changesets will result in an empty plan |
 | `engines` is `^22 \|\| ^24`, Node 26 reports EBADENGINE | F2 / F4 | WARN | Relax to `>=22` |
 | `main`/`module` points to `.ts`; README `@<npm-scope>` placeholder | F3/F4 | WARN | Update build solution together; tokens/og-image has backfilled `@<npm-scope>` and installation instructions in `2.1.1`; ui remains a placeholder |
 
-Fixes for the first two items and private status are in the package card ; this pipeline is only responsible for **detection and blocking**, not modifying `packages/**`.
+Fixes for the first two items and private status are in the package card; this pipeline is only responsible for **detection and blocking**, not modifying `packages/**`.
 
 ---
 
@@ -354,7 +354,7 @@ node scripts/release/build-packages.mjs       # Package build + entry point exis
 pnpm gates:all                                # Contract gate
 node scripts/release/verify-versions.mjs      # Version lockstep
 node scripts/release/verify-tag-ci.mjs --workflow-only  # release.yml contract (T5)
-node scripts/release/verify-tag-ci.mjs --tag <tag> --tag-commit <sha> --main-tip <main-sha> --is-ancestor 1 --checks-file <checks.json> --runs-file <runs.json> --workflow .github/workflows/release.yml
+node scripts/release/verify-tag-ci.mjs --tag <tag> --tag-commit <sha> --main-tip <main-sha> --is-ancestor 1 --checks-file <checks.json> --runs-file <runs.json> --workflow.github/workflows/release.yml
 node scripts/release/verify-tag-ci.mjs --artifacts-only --pack-dir <pack-dir> --strict-artifacts  # pack artifacts (T4)
 node scripts/release/verify-registry.mjs      # Post-publish registry recheck (read-only; 24h spot-check add --min-age-hours=24)
 node scripts/release/preflight.mjs            # Pre-publish check (check mode)
@@ -373,12 +373,12 @@ Every script ends with a single-line `RELEASE_SUMMARY {...}` JSON (easy CI grep 
 | Constants | Current values | Purpose |
 | ---- | ------ | ---- |
 | `PACKAGE_DIRS` | tokens / ui / og-image | Lockstep version, build, pack manifest, LICENSE-NOTICE, P-series checks scope (all three packages) |
-| `PUBLISH_DIRS` | tokens / ui / og-image | Packages entering the registry in this/current phase: Only packages in the manifest must `private: false` (complete 既有决策 trio) |
+| `PUBLISH_DIRS` | tokens / ui / og-image | Packages entering the registry in this/current phase: Only packages in the manifest must `private: false` (complete existing decision trio) |
 
 Four combinations for P1: Manifest + private → **FAIL** (publish mode) / INFO (check mode); Manifest + non-private → PASS;
-Non-manifest + private → **INFO** (allowed per 既有决策 rules, but no non-manifest packages exist); Non-manifest + non-private → **WARN** (suspected misflip).
+Non-manifest + private → **INFO** (allowed per existing decision rules, but no non-manifest packages exist); Non-manifest + non-private → **WARN** (suspected misflip).
 Current manifest includes three packages, no "non-manifest" samples in the repository, so the latter two combinations are handled by `verify-guards.mjs`
-G4f / G4g use "retract `PUBLISH_DIRS` copy to 该阶段 two-package scope" to continue actual execution, instead of leaving dead code branches.
+G4f / G4g use "retract `PUBLISH_DIRS` copy to this phase two-package scope" to continue actual execution, instead of leaving dead code branches.
 Modify release scope only at `PUBLISH_DIRS` (G4a–G4e will recalculate expectations based on the new manifest).
 
 ---
@@ -395,7 +395,7 @@ Modify release scope only at `PUBLISH_DIRS` (G4a–G4e will recalculate expectat
   Reproduction and evidence can be found in §10.
 - `npm publish --dry-run` will not report `EPRIVATE` due to `private: true` (npm 11.12.1 measured exit 0),
   so "preventing private accidental release" **must rely on explicit preflight checks**, not dry-run.
-- The `0.0.0-stage` placeholder was approved for deletion by the 项目负责人 on **2026-11-06**; the two packages now only contain `2.1.0 / 2.1.1 / 2.1.2`
+- The `0.0.0-stage` placeholder was approved for deletion by the site owner on **2026-11-06**; the two packages now only contain `2.1.0 / 2.1.1 / 2.1.2`
   (see §12.3 for deletion records).
 - The `NPM_TOKEN` in the `npm-publish` environment still exists (lazy, not referenced by workflow),
   retirement date set for review on 2026-12-06 (see §12.5); until then, it is the sole credential for the §6.6 rollback plan.
@@ -427,7 +427,7 @@ Modify release scope only at `PUBLISH_DIRS` (G4a–G4e will recalculate expectat
 - Trigger: `workflow_dispatch` (`dry_run=false`, `confirm_publish=PUBLISH`, `provenance=false`)
 - Commit: `5ccc00b`; Run: <https://github.com/smart-chou/dogeared/actions/runs/42175493474>
 - Published: `@marxchou/dogeared-tokens@2.1.0`, `@marxchou/dogeared-og-image@2.1.0`
-- Unpublished: `@marxchou/dogeared-ui` (maintained `private: true`, 既有决策)
+- Unpublished: `@marxchou/dogeared-ui` (maintained `private: true`, existing decision)
 - Verification:
   - `npm view @marxchou/dogeared-tokens@2.1.0 version` → `2.1.0`
   - `npm view @marxchou/dogeared-og-image@2.1.0 version` → `2.1.0`
@@ -453,7 +453,7 @@ Modify release scope only at `PUBLISH_DIRS` (G4a–G4e will recalculate expectat
 
 ---
 
-## 11. 该阶段 · Migrate to Trusted Publishing (2026-11-06, unreleased)
+## 11. this phase · Migrate to Trusted Publishing (2026-11-06, unreleased)
 
 This release **publishes no versions**; only switches auth from long-lived token to GitHub OIDC, and npm-side operations written as executable steps.
 
@@ -515,13 +515,13 @@ Exit codes: `0` pass / `1` drift (handling column in table below) / `3` less tha
 | `R4/R5` tarball or integrity | CDN unavailable / bytes mismatch integrity | Retry first; if persistent mismatch roll back per §6 (do not recompute integrity locally to accommodate) |
 | `R6` provenance missing | That release did not use OIDC or was re-published with downgrade | Record and bump version; provenance cannot be backfilled |
 | `R9` package outside manifest published | `PUBLISH_DIRS` inconsistent with reality | Either update `PUBLISH_DIRS` + docs, or roll back per §6 |
-| `R10` placeholder targeted by tag | `latest` or a tag points to `0.0.0-stage` | **Immediately** `npm dist-tag add <pkg>@<真实版本> latest` (this is a blocker, not noise) |
+| `R10` placeholder targeted by tag | `latest` or a tag points to `0.0.0-stage` | **Immediately** `npm dist-tag add <pkg>@<actual version> latest` (this is a blocker, not noise) |
 
 ### 12.3 `0.0.0-stage` placeholder (deleted 2026-11-06)
 
 - Original state: `tokens` / `og-image` each had 1 (347 B / 349 B, 2 files, published at `2026-11-06T06:37:40Z`),
   No dist-tag points to them, `stage list` empty (not staged residue), 0 downloads.
-- **项目负责人 approved deletion, executed 2026-11-06**; both packages now only have `2.1.0 / 2.1.1 / 2.1.2`.
+- **site owner approved deletion, executed 2026-11-06**; both packages now only have `2.1.0 / 2.1.1 / 2.1.2`.
   Single version unpublish irreversible, npm requires WebAuthn for every operation:
 
   ```bash
@@ -537,10 +537,10 @@ Exit codes: `0` pass / `1` drift (handling column in table below) / `3` less tha
 
 | Fact | Recheck commands | Expected |
 | ---- | -------- | ---- |
-| Workflow reads no secrets | `grep -n "secrets\." .github/workflows/release.yml` | 0 items |
+| Workflow reads no secrets | `grep -n "secrets\.".github/workflows/release.yml` | 0 items |
 | Repo secrets lack npm token | `gh secret list -R smart-chou/dogeared` | No `NPM_TOKEN` / `NODE_AUTH_TOKEN` |
 | Environment gate still present | `gh api repos/smart-chou/dogeared/environments` | `npm-publish` has `required_reviewers`, `can_admins_bypass=false` |
-| Two packages with provenance present | `pnpm verify:registry` | `R6` PASS（SLSA v1） |
+| Two packages with provenance present | `pnpm verify:registry` | `R6` PASS (SLSA v1) |
 
 ### 12.5 `NPM_TOKEN` Decommissioning task (Review on 2026-12-06; this list is not auto-executed)
 
@@ -573,10 +573,10 @@ The `RELEASE_SUMMARY` line serves as the grepable conclusion line.
 
 ---
 
-## 13. New package first release: Trusted Publisher chicken-and-egg problem (既有决策)
+## 13. New package first release: Trusted Publisher chicken-and-egg problem (existing decision)
 
 `@marxchou/dogeared-ui` is the first new package launched **from scratch** (`@marxchou/dogeared-tokens` and
-`-og-image` used a token to publish `2.1.0` during the 该阶段 era before registering Trusted Publisher). New packages will encounter:
+`-og-image` used a token to publish `2.1.0` during the this phase era before registering Trusted Publisher). New packages will encounter:
 
 > npm only allows **packages already existing on registry** must register Trusted Publisher; but OIDC first release requires existing
 > Trusted Publisher. → The first version cannot be automatically published via OIDC.
@@ -585,22 +585,22 @@ This is not a configuration issue in this repo, but a npm-side established const
 Trusted Publisher configuration is under package settings; GitHub community discussion #176761 documents the same phenomenon).
 Additionally, newly registered Trusted Publishers **must complete a successful publication within 48 hours** to take effect; otherwise, the configuration expires and becomes invalid.
 
-### 13.1 Two viable paths (both require 项目负责人 approval + npm login state)
+### 13.1 Two viable paths (both require site owner approval + npm login state)
 
 | Path | Steps | Whether the first release has provenance | Cost |
 | ---- | ---- | --- | ---- |
-| **A · Placeholder bootstrap (recommended)** | ① Use short-lived token to publishsh `0.0.0-stage` (`--tag stage`, **do not touch `latest`**) → ② Register Trusted Publisher for the package (same as 既有决策's two-package recipe) → ③ `release.yml` dispatch via OIDC to publishsh `2.1.2` → ④ Unpublish placeholder (same as 既有决策 within 72h process) | **Yes** (SLSA v1) | Requires one placeholder publish + one cleanup; registry will briefly show `0.0.0-stage` |
+| **A · Placeholder bootstrap (recommended)** | ① Use short-lived token to publishsh `0.0.0-stage` (`--tag stage`, **do not touch `latest`**) → ② Register Trusted Publisher for the package (same as existing decision's two-package recipe) → ③ `release.yml` dispatch via OIDC to publishsh `2.1.2` → ④ Unpublish placeholder (same as existing decision within 72h process) | **Yes** (SLSA v1) | Requires one placeholder publish + one cleanup; registry will briefly show `0.0.0-stage` |
 | **B · Direct token first release** | ① Publish `2.1.2` with short-lived token → ② Then register Trusted Publisher (subsequent versions use OIDC) | **None** (same as historical state of `2.1.0`/`2.1.1`) | First release lacks provenance; no cleanup needed |
 
 Both paths **cannot** run without authenticated context: `npm trust` and token first publish each require
 "account 2FA present" login state. Local `~/.npmrc` granular token currently invalid
-(`GET /-/whoami` → 401, measured), so this step must be re-logged by 项目负责人 (`npm login --auth-type=web`)
+(`GET /-/whoami` → 401, measured), so this step must be re-logged by site owner (`npm login --auth-type=web`)
 or swap in a fresh granular token.
 
 ### 13.2 Path A concrete commands (copy-paste, first one actually writes registry)
 
 ```bash
-# 0) Prerequisite: npm login state in (npm whoami must return <npm-account>); 项目负责人 approved initial release
+# 0) Prerequisite: npm login state in (npm whoami must return <npm-account>); site owner approved initial release
 npm whoami
 
 # 1) Placeholder version: only to "make package exist", not in latest
@@ -609,7 +609,7 @@ npm version 0.0.0-stage --no-git-tag-version --allow-same-version   # Note: back
 npm publish --tag stage --access public
 git checkout -- package.json                                        # Immediately change version back to 2.1.2
 
-# 2) Register Trusted Publisher (npm >= 11.15.0 is hard requirement, see 既有决策 pitfalls)
+# 2) Register Trusted Publisher (npm >= 11.15.0 is hard requirement, see existing decision pitfalls)
 npx --yes npm@11.15.0 trust github @marxchou/dogeared-ui \
   --file release.yml --repo smart-chou/dogeared --env npm-publish --allow-publish --yes
 npx --yes npm@11.15.0 trust list @marxchou/dogeared-ui     # Expect publish, stage publish
@@ -625,7 +625,7 @@ npm unpublish @marxchou/dogeared-ui@0.0.0-stage
 ### 13.3 Current status (2026-11-07, path B published)
 
 - `packages/ui` has `private: false` + `publishConfig.access=public`; `2.1.2` published with account token,
-  `latest` points to `2.1.2`, clean install passes. **No provenance** (项目负责人 chose path B, explicitly accepted).
+  `latest` points to `2.1.2`, clean install passes. **No provenance** (site owner chose path B, explicitly accepted).
 - Trusted Publisher **still not registered**: `npm trust` returns `403 POST /-/package/@marxchou%2Fdogeared-ui/trust` after WebAuthn;
   npm account 2FA interaction incomplete, not a package permission issue. Before registration completes **do not** pushsh `v2.1.2` tag, also do not use
   `--mode=publish` run release.yml (OIDC first publish will fail).

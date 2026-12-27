@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * a11y gate for /design/atoms — 该阶段.
+ * a11y gate for /design/atoms — this phase.
  *
  * Three layers, all against the production build served by `astro preview`:
  *  1. axe-core (already a devDependency — injected as a script, no new package):

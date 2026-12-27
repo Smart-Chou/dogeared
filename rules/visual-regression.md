@@ -28,7 +28,7 @@ Sample fixtures lack `@font-face`; glyphs from OS font stack (macOS uses Georgia
 e2e/__screenshots__/
 ├── design-atoms/ 72 macOS atomic
 ├── design-atoms-linux/ 72 Linux atomic (CI criteria)
-├── pages/ 42 macOS page-level (non-gate since 既有事项, excludes second segment)
+├── pages/ 42 macOS page-level (non-gate since existing deferred item, excludes second segment)
 ├── pages-linux/ 48 Linux page-level (CI criteria, includes /culture/ second segment 6 shots)
 ├── pages-states/ 36 macOS state-level
 ├── pages-states-linux/ 36 Linux state-level (CI criteria)
@@ -36,21 +36,23 @@ e2e/__screenshots__/
 └── design-organism-linux/ 12 Linux player (CI criteria)
 ```
 
-Total Linux 168 + macOS 162 = **330**. Naming rule `<page>-<theme>-<width>.png` (atomic is `<component>-<theme>-<width>.png`, state-level is `<page>-<state>-<theme>-<width>.png`, player is `player-<state>-<theme>-<width>.png`), fixed by `snapshotPathTemplate` to corresponding project directories. Page-level capped at 3600px and needing to preserve footer (currently only `/culture/`) append continuation `<page>-<theme>-<width>-2.png`; continuation captured in same test, **test count unchanged**. macOS page set from 既有事项 onward no longer a gate (CI only runs Linux, local macOS also fails to pass), so no second segment added.
+Total Linux 168 + macOS 162 = **330**. Naming rule `<page>-<theme>-<width>.png` (atomic is `<component>-<theme>-<width>.png`, state-level is `<page>-<state>-<theme>-<width>.png`, player is `player-<state>-<theme>-<width>.png`), fixed by `snapshotPathTemplate` to corresponding project directories. Page-level capped at 3600px and needing to preserve footer (currently only `/culture/`) append continuation `<page>-<theme>-<width>-2.png`; continuation captured in same test, **test count unchanged**. macOS page set from existing deferred item onward no longer a gate (CI only runs Linux, local macOS also fails to pass), so no second segment added.
 **Each suite counts separately, not merged into one number**: `ci.yml` has `pages 42` / `states 36` / `player 12` each with `grep -qE` hard-asserted counts; `atoms 72` relies only on exit code, no count assertions. Merging into a total, one suite entirely skipped or under-run still shows green.
 
 ## 3. Screenshots must be reproducible: six hard prerequisites
 
-1. **Fixed content**. Page-level and state-level both run on `e2e/fixtures/pages-visual/content/article` (`CONTENT_ARTICLE_BASE` refers to past), no touching private content repo — otherwise adding one article shifts home/archive/popular entirely, gate fails on theme-unrelated changes. Build must be in same CI image as screenshots: Node's `localeCompare` default sort varies with `LANG` (host `zh_CN.UTF-8` puts Chinese tags first, container `C.UTF-8` puts them last), host build makes `/archives/` tag cloud block falsely red.
+1. **Fixed content**. Page-level and state-level both run on `e2e/fixtures/pages-visual/content/article` (`CONTENT_ARTICLE_BASE` refers to past), no touching `src/content/article/` — otherwise adding one article shifts home/archive/popular entirely, gate fails on theme-unrelated changes. Build must be in same CI image as screenshots: Node's `localeCompare` default sort varies with `LANG` (host `zh_CN.UTF-8` puts Chinese tags first, container `C.UTF-8` puts them last), host build makes `/archives/` tag cloud block falsely red.
 2. **Every fixture must carry `upDate`**. Missing falls back to `new Date()`, baseline encodes "generation day" into pixels; `build-pages-baseline.mjs` errors out directly.
-3. **`ARTICLE_REPO_PATH` points to non-existent path**. Otherwise `src/utils/git-date.ts` reads `git log` on dev machine, skips in CI, same source renders different dates on two platforms.
+3. **`ARTICLE_REPO_PATH` points to non-existent path**. Otherwise `src/utils/git-date.ts` reads `git log` from the local repository on a dev machine, skips in CI, same source renders different dates on two platforms.
 4. **All third-party traffic stubbed or blocked**: any request leaving localhost, images respond with 1×1 PNG (R2/CF image resize, random covers, friend avatars), scripts and services aborted (umami, Waline API, hitokoto, CDN-hosted mermaid).
 5. **Self-run JS must be frozen**: home hero's `TypewriterText` is JS timed rotation, `animations: "disabled"` cannot stop it — spec destroys instance and restores first build-time sentence. State-level build adds `scripts/visual/freeze-clock.cjs` to keep "N days ago" out of pixels.
 6. **Lazy-load forced visible, screenshot height capped at 3600 CSS px**: otherwise below-fold `loading="lazy"` images appear intermittently per scroll timing; 19k px long-form full capture neither reviewable nor catches new regressions. Pages needing to preserve footer (`SEGMENTED_PAGES`, currently only `/culture/` heatmap) segmented at 3600px: first segment keeps original name, continuation `-2`, test count unchanged.
 
 <!-- e2e/pages.visual.spec.ts header comment · scripts/visual/build-pages-baseline.mjs · build-state-baseline.mjs -->
 
-## 4. Baseline update standard procedure (both platforms must re-generate)
+## 4. Baseline update standard procedure (CI criteria are the four Linux suites)
+
+**CI criteria are the four Linux suites only** (§1, `maxDiffPixels: 0`). macOS `pages/` (page-level) has been a non-gate since existing deferred item and is not regenerated for copy/text changes (owner decision 2026-12-24); for copy changes update only `e2e/__screenshots__/pages-linux/`. macOS sets that are still maintained locally follow step 2 below; macOS `pages/` is skipped unless the owner explicitly asks.
 
 ```bash
 # 1. Build with fixed content (overwrites dist/; re-run pnpm build for normal preview)
@@ -63,7 +65,7 @@ pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 #    Image tag and @playwright/test version must match; when upgrading playwright, update both places.
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
-  mcr.microsoft.com/playwright:v1.66.0-noble \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
   bash -lc 'npm i -g pnpm@12.10.1 && pnpm install --frozen-lockfile && \
             pnpm exec playwright install --with-deps chromium && \
             node scripts/visual/build-pages-baseline.mjs && \
@@ -76,9 +78,9 @@ pnpm exec playwright test e2e/pages.visual.spec.ts
 State-level swap to `pnpm visual:build:states` + `e2e/pages-states.visual.spec.ts` (`PW_SKIP_PREVIEW=1`, it spins its own static server, does not read `dist/`). Atomic/player same swap to corresponding specs.
 
 - **Manual diff review required before commit**: CI never auto-updates baselines.
-- **Linux suite cannot reuse host `node_modules`**: `rolldown` is native binary, macOS version crashes in Linux container (symptom `✗ empty 构建失败`). Use named volume `-v dogeared-linux-nm:/work/node_modules` to `pnpm install --frozen-lockfile` inside container. Image lacks corepack (`ci.yml` from v1.65.0 measured `corepack: not found`), container uses `npm i -g pnpm@12.10.1` to install pnpm, aligned with `packageManager`; `npm` occasional TLS `ECONNRESET` retry. 
-- Add/remove baseline page: change `e2e/pages.visual.spec.ts`'s `PAGES`, **reappear on both platforms**, and post diff screenshots in PR. `SEGMENTED_PAGES`'s continuation only adds Linux set (macOS set non-gate from 既有事项 onward).
-- `loading` and `filtered-empty` two states **currently not in matrix** (`EntityStatus` only has `ok|empty|error`, filter UI not merged). Generating those two states for `main` would only record `ok` layout as fake states — better missing than fake. <!-- 既有决策 unresolved · scripts/visual/build-state-baseline.mjs -->
+- **Linux suite cannot reuse host `node_modules`**: `rolldown` is native binary, macOS version crashes in Linux container (symptom `✗ empty build failed`). Use named volume `-v dogeared-linux-nm:/work/node_modules` to `pnpm install --frozen-lockfile` inside container. Image lacks corepack (`ci.yml` from v1.65.0 measured `corepack: not found`), container uses `npm i -g pnpm@12.10.1` to install pnpm, aligned with `packageManager`; `npm` occasional TLS `ECONNRESET` retry. 
+- Add/remove baseline page: change `e2e/pages.visual.spec.ts`'s `PAGES`, regenerate the **Linux** set (the CI criterion), and post diff screenshots in PR. macOS `pages/` is a non-gate from existing deferred item onward and is not regenerated; `SEGMENTED_PAGES`'s continuation only adds the Linux set.
+- `loading` and `filtered-empty` two states **currently not in matrix** (`EntityStatus` only has `ok|empty|error`, filter UI not merged). Generating those two states for `main` would only record `ok` layout as fake states — better missing than fake. <!-- existing decision unresolved · scripts/visual/build-state-baseline.mjs -->
 
 ## 4.1 Browser version change inevitably turns entire baseline red (not a regression)
 
@@ -94,7 +96,7 @@ State-level swap to `pnpm visual:build:states` + `e2e/pages-states.visual.spec.t
 **When seeing this all-red pattern, do not hunt in business code.** Order is:
 
 1. Confirm whether browser version changed (compare `package.json`'s `@playwright/test` with workflow image tag)
-2. Version did change → **regenerate baselines on both platforms**, and note in PR "regenerated due to Chrome X→Y font rendering change"
+2. Version did change → **regenerate the Linux suites** (and any macOS set still maintained locally, except non-gate macOS `pages/`), and note in PR "regenerated due to Chrome X→Y font rendering change"
 3. Before regenerating, spot-check 2–3 diff images with vision to confirm differences only at text edges, no shifts, no spacing changes
 
 **Do not relax `maxDiffPixels: 0` to 0.01 to "fix" it.** That would make this gate miss real 1px shifts — exactly why it exists.
@@ -108,11 +110,11 @@ State-level swap to `pnpm visual:build:states` + `e2e/pages-states.visual.spec.t
   run: pnpm exec playwright install --with-deps chromium
 ```
 
-`无障碍 PR 流水线` / `无障碍夜间流水线` have always done this; `ci.yml`'s visual job missed this step once, causing 12 atom docs cases to fail on `browserType.launch` when dependabot upgraded playwright. 
+`a11y PR workflow` / `a11y nightly workflow` have always done this; `ci.yml`'s visual job missed this step once, causing 12 atom docs cases to fail on `browserType.launch` when dependabot upgraded playwright. 
 
 ## 5. Pitfall: old baselines may encode defects
 
-**Most expensive lesson**: 36 state-level baselines all red on current code under 36/36, dimensions identical, full-image diff 1.691%, clustered into 11 vertical bands. Root cause was not "stale baseline" — old baseline treated "`tabler:category` icon missing" bug as correct visual state — icon width 0, right-side elements in same flex container shifted left 15px. After fixing icon, page changed correctly, baseline then correctly turned red. <!-- 既有决策 · pitfalls §1.1 -->
+**Most expensive lesson**: 36 state-level baselines all red on current code under 36/36, dimensions identical, full-image diff 1.691%, clustered into 11 vertical bands. Root cause was not "stale baseline" — old baseline treated "`tabler:category` icon missing" bug as correct visual state — icon width 0, right-side elements in same flex container shifted left 15px. After fixing icon, page changed correctly, baseline then correctly turned red. <!-- existing decision · pitfalls §1.1 -->
 
 Therefore **before regenerating baseline you must answer "is this diff intentional?"**, if you cannot answer, investigate:
 
@@ -138,5 +140,5 @@ Therefore **before regenerating baseline you must answer "is this diff intention
 `e2e/export-audit.spec.ts` (`pnpm audit:a11y`) is another line: denominator comes from `dist/` (when entering a product page it must be audited, no manual routing table), do three things—full-site dark page by page (theme effective + dark surface not bright + 1440 no horizontal overflow), axe WCAG 2.x A/AA page by page (serious/critical = 0, incomplete only record), 4 pages × 2 themes × 3 viewport mobile overflow matrix.
 
 - `AUDIT_SHOTS=1` only writes `test-results/reviews/a11y-audit/screenshots/**`, CI does not write to disk; details fall into `audit-data/{dark-pages,axe,mobile}.jsonl`.
-- Run on `无障碍 PR 流水线` (12 route smoke) and `无障碍夜间流水线` (full strict) respectively.
+- Run on `a11y PR workflow` (12 route smoke) and `a11y nightly workflow` (full strict) respectively.
 - It answers "whether it's right/can it be used", pixel baseline answers "whether it looks changed". The two complement each other and cannot replace each other.

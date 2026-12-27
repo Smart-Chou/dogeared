@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * theme-sync.mjs — 该阶段 Theme upgrade tool (T overwrite / O unchanged)
+ * theme-sync.mjs — this phase Theme upgrade tool (T overwrite / O unchanged)
  *
- * Based on `主题交付规范` §4.1 (T/O/X three path categories) + §6.2 (P3 upgradable / P10 customer zero).
+ * Based on `theme delivery spec` §4.1 (T/O/X three path categories) + §6.2 (P3 upgradable / P10 customer zero).
  * Single source of truth for classification: `site.manifest.json`, compiled and imported by `scripts/gates/verify-overlay.mjs`.
  * Tool does not reimplement glob semantics — mismatch between gate and tool scope is the direct cause of .
  *
@@ -20,7 +20,7 @@
  *  4. apply: write only T-side changes from `<to>` tree into workspace; requires these paths have no local uncommitted changes beforehand.
  *  O side not a single byte written — tool does not modify `site.manifest.json` itself (manifest belongs to O),
  *  post-upgrade `theme.ref` edits require human confirmation (tool only prints NEXT).
- *  5. `--overlay <dir>`: entire directory treated as site overlay (该阶段's `apps/demo`),
+ *  5. `--overlay <dir>`: entire directory treated as site overlay (this phase's `apps/demo`),
  *  all changes under it count as overlay_changed, ignoring manifest rules.
  *
  * Exit codes: 0 = pass / apply succeeded; 1 = contract violation or apply rejected; 2 = parameter or git ref error.

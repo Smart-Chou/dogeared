@@ -27,9 +27,9 @@ import { encryptContent } from "../src/utils/encrypt";
 const ARTICLE = "/article/blog-as-a-product/";
 const PASSWORD = "fixture-pass"; // fake password: only used in this spec
 const WRONG = "wrong-pass";
-const HINT = "测试提示文案";
+const HINT = "Test hint text";
 const CONTEXT = "ctx-fixture1";
-const PLAIN = '<p id="fx-plain">这是解密后的正文。</p>';
+const PLAIN = '<p id="fx-plain">This is the decrypted body.</p>';
 
 const BLOCK = "#encrypted-container-fx1";
 const GATE = "#encrypted-gate-fx1";
@@ -61,7 +61,7 @@ const fixture = buildEncryptedFixture({
 
 /* second encrypted block: different article-level identifier, used to verify cache key and AAD not conflated */
 const CONTEXT2 = "ctx-fixture2";
-const PLAIN2 = '<p id="fx2-plain">第二篇的正文。</p>';
+const PLAIN2 = '<p id="fx2-plain">Body of the second post.</p>';
 const fixture2 = buildEncryptedFixture({
     encryptedData: encryptContent(PLAIN2, PASSWORD, CONTEXT2),
     context: CONTEXT2,
@@ -216,13 +216,13 @@ test.describe("encrypted text unlock · a11y / visual", () => {
 
         await setTheme(page, "dark");
         await expect(page.locator(GATE)).toBeVisible();
-        await expect(page.locator(OPEN_BTN)).toHaveText("输入密码解锁");
+        await expect(page.locator(OPEN_BTN)).toHaveText("Enter password to unlock");
         await expect(page.locator(OUTPUT)).toBeHidden();
         expect(await isOpen(page)).toBe(false);
 
         // B. Open state semantics + Esc / close key / overlay three ways to close + focus restore
         expect(fixture.html).not.toContain(PASSWORD);
-        expect(fixture.html).not.toContain("这是解密后的正文");
+        expect(fixture.html).not.toContain("This is the decrypted body");
     });
 
     test("Close key", async ({ page }) => {
@@ -237,7 +237,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
 
         const labelledby = await dialog.getAttribute("aria-labelledby");
         expect(labelledby).toBeTruthy();
-        await expect(page.locator(`#${labelledby}`)).toHaveText("解锁加密内容");
+        await expect(page.locator(`#${labelledby}`)).toHaveText("Unlock encrypted content");
         await expect(page.locator(INPUT)).toBeFocused();
 
         // Esc
@@ -280,7 +280,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
         await page.click(SUBMIT);
 
         await expect(page.locator(ERROR)).toBeVisible();
-        await expect(page.locator(ERROR)).toHaveText("密码不对，请再试一次。");
+        await expect(page.locator(ERROR)).toHaveText("Wrong password, please try again.");
         await expect(page.locator(ERROR)).toHaveAttribute("role", "alert");
         await expect(page.locator(INPUT)).toHaveAttribute("aria-invalid", "true");
         await expect(page.locator(INPUT)).toBeFocused();
@@ -295,7 +295,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
         // Empty commit has dedicated copy
         await page.fill(INPUT, "");
         await page.click(SUBMIT);
-        await expect(page.locator(ERROR)).toHaveText("请输入密码");
+        await expect(page.locator(ERROR)).toHaveText("Please enter a password");
     });
 
     test("Cache channel: auto-unlock on refresh (sessionStorage, tab scope)", async ({ page }) => {
@@ -305,7 +305,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
         await page.click(SUBMIT);
 
         await expect(page.locator(OUTPUT)).toBeVisible();
-        await expect(page.locator(OUTPUT)).toContainText("这是解密后的正文。");
+        await expect(page.locator(OUTPUT)).toContainText("This is the decrypted body.");
         await expect(page.locator(GATE)).toBeHidden();
         expect(await isOpen(page)).toBe(false);
         expect(
@@ -334,7 +334,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
         // it falls back to the gate state here; when the cache key is independent of the post, it hits directly, and decryption still uses the respective slug as AAD.
         await mountFixture(page, fixture2, OPEN_BTN2);
         await expect(page.locator(OUTPUT2)).toBeVisible({ timeout: 5000 });
-        await expect(page.locator(OUTPUT2)).toContainText("第二篇的正文。");
+        await expect(page.locator(OUTPUT2)).toContainText("Body of the second post.");
         await expect(page.locator("#encrypted-gate-fx2")).toBeHidden();
     });
 
@@ -464,7 +464,7 @@ test("unlock next rejects backslash outbound paths", async ({ page }) => {
 
     await page.locator("[data-paid-unlock-input]").fill("invalid");
     await page.locator("[data-paid-unlock-submit]").click();
-    await expect(page.locator("[data-paid-unlock-status]")).toContainText("激活码无效");
+    await expect(page.locator("[data-paid-unlock-status]")).toContainText("not valid");
     expect(new URL(page.url()).origin).toBe(origin);
     expect(new URL(page.url()).hostname).not.toBe("evil.com");
 
@@ -505,7 +505,7 @@ test("plugin e2e:::encrypted wrapper → output contains styles + dialog + inlin
                         type: "element",
                         tagName: "p",
                         properties: {},
-                        children: [{ type: "text", value: "密文正文" }],
+                        children: [{ type: "text", value: "Ciphertext body" }],
                     },
                 ],
             },
@@ -521,7 +521,7 @@ test("plugin e2e:::encrypted wrapper → output contains styles + dialog + inlin
                         type: "element",
                         tagName: "p",
                         properties: {},
-                        children: [{ type: "text", value: "第二块" }],
+                        children: [{ type: "text", value: "Second block" }],
                     },
                 ],
             },
@@ -543,5 +543,5 @@ test("plugin e2e:::encrypted wrapper → output contains styles + dialog + inlin
     expect(html).toContain("PBKDF2");
     // Plaintext password and plaintext body do not appear in artifacts
     expect(html).not.toContain(PASSWORD);
-    expect(html).not.toContain("密文正文");
+    expect(html).not.toContain("Ciphertext body");
 });

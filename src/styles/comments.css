@@ -1,7 +1,7 @@
 /* =========================================
-   Comments — 该阶段 · Mobile comment drawer (≤640)
+   Comments — this phase · Mobile comment drawer (≤640)
    =========================================
-   One DOM, two breakpoints (same implementation as 该阶段 TOC drawer):
+   One DOM, two breakpoints (same implementation as this phase TOC drawer):
 
      Desktop (≥641): Drawer shell is fully `display: contents` — generates no box model footprint,
                    comments remain inline blocks within the main flow, pixel-perfect with the previous layout;

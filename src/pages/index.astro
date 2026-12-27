@@ -2,12 +2,12 @@
 /**
  * homepage (canonical)
  *
- * 既有决策: dogeared_2 8/4 two-column layout (desktop), mobile single column.
+ * existing decision: dogeared_2 8/4 two-column layout (desktop), mobile single column.
  * `en/index.astro` and `[locale]/index.astro` only handle routing, render this file;
  * locale unified via `Astro.currentLocale`.
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
-// Design token table (该阶段 artifact) previously only on /design/atoms; production page first atom consumption must self-provide.
+// Design token table (this phase artifact) previously only on /design/atoms; production page first atom consumption must self-provide.
 // Loaded only on this page, not BaseLayout (unified global injection).
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/home.css";
@@ -30,10 +30,10 @@ import { sortByPubDate } from "~/utils";
 import { enrichPost } from "~/utils/get-posts-with-meta";
 import { getAllTags, normalizeTag } from "~/utils/article-stats";
 import { filterByLang } from "~/utils/article-url";
-import { t, getLocale, contentLocaleOf, isFallbackContent, type Locale } from "~/utils/i18n";
+import { t, getLocale, articleLangOf, isFallbackContent, type Locale } from "~/utils/i18n";
 import { navHref } from "~/utils/nav";
 
-const loc: Locale = getLocale(Astro.currentLocale || "zh");
+const loc: Locale = getLocale(Astro.currentLocale);
 
 const toMediaItem = (item: (typeof doubanData)[number]) => ({
     url: item.cover || "",
@@ -49,7 +49,7 @@ const moviesItems = doubanData.filter((d) => d.type === "movie").map(toMediaItem
 // Only count/display current language articles (bilingual completion, 2026-10; new language no body → fallback zh)
 const allArticles = filterByLang(
     await getCollection("article", ({ data }) => !data.draft),
-    contentLocaleOf(loc),
+    articleLangOf(loc),
 );
 const sortedArticles = sortByPubDate(allArticles);
 const latestModified =

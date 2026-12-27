@@ -9,7 +9,7 @@ primitives inherit whatever token layer you load.
 > the registry is a registry fact, not a repo fact — check it instead of trusting this file:
 >
 > ```bash
-> npm view @marxchou/dogeared-ui version # 404 = initial release not yet executed (requires 项目负责人 approval)
+> npm view @marxchou/dogeared-ui version # 404 = initial release not yet executed (requires site owner approval)
 > ```
 
 ## Components

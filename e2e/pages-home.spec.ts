@@ -3,10 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * homepage acceptance (既有决策) — 8 page-level criteria for `页面交付规范` §3.0.
+ * homepage acceptance (existing decision) — 8 page-level criteria for `page delivery spec` §3.0.
  *
  * Coverage:
- *  1. Route 200 (`/` and `/en/`)
+ *  1. Route 200 (`/` and `/`)
  *  2. Exactly 1 <h1>
  * 3. light/dark × 390/768/1440 no horizontal overflow
  *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa) dual theme: serious=0 critical=0 incomplete=0
@@ -49,10 +49,7 @@ async function openHome(page: Page, theme: Theme, url = "/"): Promise<void> {
 /* ───────────────────────── 1. Routing ───────────────────────── */
 
 test.describe("routes", () => {
-    for (const [name, url] of [
-        ["zh", "/"],
-        ["en", "/en/"],
-    ] as const) {
+    for (const [name, url] of [["en", "/"]] as const) {
         test(`route-${name} 200`, async ({ page }) => {
             const response = await page.goto(url, { waitUntil: "load" });
             expect(response?.status(), `GET ${url}`).toBe(200);
@@ -65,7 +62,7 @@ test("Homepage word count metric: English displays numbers instead of undefined"
     page,
 }) => {
     await page.setViewportSize({ width: 390, height: 900 });
-    await openHome(page, "light", "/en/");
+    await openHome(page, "light", "/");
 
     const words = await page.locator(".home-hero .hero-stat--words").innerText();
     expect(words).not.toContain("undefined");
@@ -406,7 +403,7 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 `axe could not finish on .home at ${theme}`,
             ).toEqual([]);
             // Full page scan is for logging only: shared Header/Footer has 2 existing issues (outside this card's file scope,
-            // Belongs to 该阶段 / V-01 dark per-page) — dark.pf-trigger-text 3.61:1,
+            // Belongs to this phase / V-01 dark per-page) — dark.pf-trigger-text 3.61:1,
             // Both themes.footer-stats aria-label missing role. Page content red lines are above.
         });
     }
@@ -529,7 +526,7 @@ test("Tab order + focus ring", async ({ page }) => {
         if (probe.inHome) {
             if (ringSamples.length < 6) ringSamples.push(probe);
             // §3.0-5 color requirements apply only to page content delivered by this card;
-            // Header/Footer is shared chrome (global.css's --color-accent), owned by 该阶段 / V-01.
+            // Header/Footer is shared chrome (global.css's --color-accent), owned by this phase / V-01.
             if (probe.ring.color !== ringToken) {
                 pageColorOffenders.push(`${probe.tag} "${probe.label}" ${probe.ring.color}`);
             }
@@ -582,38 +579,17 @@ test("Tab order + focus ring", async ({ page }) => {
     );
 });
 
-test("Language switcher: button focus does not open dropdown; after Enter, Tab can reach", async ({
+test("Header keeps theme toggle as the only locale-independent control once a single locale ships", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openHome(page, "light");
 
-    const button = page.locator(".language-switcher-button");
-    const dropdown = page.locator(".language-switcher-dropdown");
-    const links = page.locator(".language-switcher-link");
-
-    // When button is Tab-focused, dropdown must stay collapsed: otherwise hidden links enter Tab sequence,
-    // "Tab order + focus ring" test case would misjudge focus as landing outside page.
-    await button.focus();
-    await expect(button).toBeFocused();
-    await expect(button).toHaveAttribute("aria-expanded", "false");
-    await page.waitForTimeout(300);
-    await expect(dropdown).toBeHidden();
-    await expect(links.first()).toBeHidden();
-
-    await page.keyboard.press("Tab");
-    await expect(page.locator(".toggle-theme")).toBeFocused();
-
-    await button.focus();
-    await page.keyboard.press("Enter");
-    await expect(button).toHaveAttribute("aria-expanded", "true");
-    await expect(links.first()).toBeVisible();
-    await page.keyboard.press("Tab");
-    await expect(links.first()).toBeFocused();
-
-    await button.focus();
-    await page.keyboard.press("Enter");
-    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".language-switcher")).toHaveCount(0);
+    const toggle = page.locator(".toggle-theme");
+    await expect(toggle).toHaveCount(1);
+    await toggle.focus();
+    await expect(toggle).toBeFocused();
 });
 
 /* ───────────────────────── 6. reduced-motion ───────────────────────── */

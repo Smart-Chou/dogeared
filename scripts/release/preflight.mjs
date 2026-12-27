@@ -59,7 +59,7 @@ checkVersions(c, { packages, tag });
 // Criteria apply only to packages within the "publish list" (lib.mjs's PUBLISH_DIRS):
 //   - In list + private:true → hard failure (publish mode) / INFO (check mode) — private under publish will silently no-op;
 //   - In list + private:false → PASS;
-//   - Out of list + private:true → INFO (per 既有决策, not publishing this stage, private allowed; no longer blocking);
+//   - Out of list + private:true → INFO (per existing decision, not publishing this stage, private allowed; no longer blocking);
 //   - Out of list + private:false → WARN (suspected accidental flip: packages outside the list should not enter registry).
 // Note: "out of list" does not mean ignored—version lockstep / build / pack still checks all three packages in PACKAGE_DIRS.
 for (const dir of PUBLISH_DIRS) {
@@ -118,7 +118,7 @@ for (const p of packages) {
         const body = readFileSync(fp, "utf8");
         if (
             /<[^>\n]*(year|name|copyright holder)[^>\n]*>/i.test(body) ||
-            /\bTODO\b|\bFIXME\b|\bplaceholder\b|<占位>/i.test(body)
+            /\bTODO\b|\bFIXME\b|\bplaceholder\b/i.test(body)
         )
             c.warn(
                 `P2:${p.name}`,
@@ -200,7 +200,7 @@ for (const p of packages) {
     else c.pass(`P3c:${p.name}`, "Packed text lacks local absolute path");
 }
 
-// ---------------------------------------------------------------- P4: publish prohibitions (该阶段 findings)
+// ---------------------------------------------------------------- P4: publish prohibitions (this phase findings)
 for (const p of packages) {
     const exportsMap = p.pkg.exports ?? {};
     const dot = exportsMap["."];
@@ -251,7 +251,7 @@ for (const p of packages) {
             advisory(
                 `P4c:${p.name}`,
                 `engines.node="${range}" does not include current Node ${cur}, consumers hit EBADENGINE on every install (F2)`,
-                'Fix: relax to ">=22" (same decision as 该阶段 F4)',
+                'Fix: relax to ">=22" (same decision as this phase F4)',
             );
         else c.pass(`P4c:${p.name}`, `engines.node="${range}" covers current Node ${cur}`);
     } else {

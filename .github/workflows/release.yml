@@ -1,6 +1,6 @@
 name: Release packages
 
-# 该阶段 · Three packages (@marxchou/dogeared-*) release pipeline. Only sets up the chain; defaults to not actually publishing.
+# this phase · Three packages (@marxchou/dogeared-*) release pipeline. Only sets up the chain; defaults to not actually publishing.
 #
 # Publishing authentication: npm Trusted Publishing (GitHub OIDC), no longer using long-lived NPM_TOKEN.
 # Each package must be registered in npmjs.com's package settings → Trusted Publisher:
@@ -85,7 +85,7 @@ jobs:
             - name: Build packages
               run: node scripts/release/build-packages.mjs
 
-            # Contract gate. 该阶段 has added NOTICE and release chain path into site.manifest.json;
+            # Contract gate. this phase has added NOTICE and release chain path into site.manifest.json;
             # If still red here, the classification has truly drifted; do not cover up with `|| true`.
             - name: Contract gates
               run: pnpm gates:all
@@ -114,7 +114,7 @@ jobs:
                   curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${TAG_COMMIT}&per_page=100" -o "$RUNNER_TEMP/tag-runs.json"
                   node scripts/release/verify-tag-ci.mjs --tag "${RELEASE_TAG}" --tag-commit "$TAG_COMMIT" --main-tip "$MAIN_TIP" --is-ancestor "$ANC" --checks-file "$RUNNER_TEMP/tag-checks.json" --runs-file "$RUNNER_TEMP/tag-runs.json" --workflow .github/workflows/release.yml
 
-            # Check mode: known blockers (该阶段 findings) only WARN, no block; publish mode only hard fails.
+            # Check mode: known blockers (this phase findings) only WARN, no block; publish mode only hard fails.
             - name: Preflight (check mode)
               run: node scripts/release/preflight.mjs --tag "${RELEASE_TAG}"
 

@@ -89,7 +89,7 @@
         "target": "Ancestor items ≥ `--space-6` (24) padded by `padding-block: var(--space-1)` (G6); not allowed to use `::after` to enlarge hit area into separator.",
         "reducedMotion": "Color transition set to 0.",
         "notes": [
-            "No collapse, no truncation: narrow screens may wrap (`flex-wrap: wrap`); collapse needs JS or server viewport guess, 该阶段 we do neither.",
+            "No collapse, no truncation: narrow screens may wrap (`flex-wrap: wrap`); collapse needs JS or server viewport guess, this phase we do neither.",
             "`current` (last item) recorded in \"Other\" column of §5.3 matrix instead of `selected`, enabling verbatim matrix copy.",
             "Implementation does not import Link: self-renders `<a class=\"breadcrumb__link\">`, visual differs from Link nav size (height padded), avoids locking body link font-size in component."
         ]

@@ -2,13 +2,13 @@
 """Executable criteria for A6 / performance budget (G3) — dist layer gate.
 
 Reads build artifacts from `dist/`, aggregates HTML / JS(gz) / CSS(gz) by page type (article / list / page),
-and compares against the budget table. No network or browser dependency — field metrics like LCP/CLS follow the data center spec in 既有决策
+and compares against the budget table. No network or browser dependency — field metrics like LCP/CLS follow the data center spec in existing decision
 and are tested separately (see test-results/reviews/a11y-audit/perf.md), excluded from this gate.
 
  Usage:
   python3 scripts/gates/perf-budget.py <dist> [--json out.json] [--summary out.md] [--scale 0.5]
 
-CI (性能流水线 / ci.yml):
+CI (performance workflow / ci.yml):
   --summary <path> or env var GITHUB_STEP_SUMMARY → appends markdown table to job summary
   --scale <f> or env var PERF_BUDGET_SCALE → scales gate thresholds globally (default 1.0)
                           Exists solely for "negative verification": `PERF_BUDGET_SCALE=0.4` must fail; if unset, it passes.
@@ -36,13 +36,13 @@ BUDGET = {
 
 TARGET = {"article": 100, "list": 100, "page": 100}
 
-# Fixed 5 pages for 既有决策 / A7 (measurement set for lab layer LCP gate). Dist layer does not test LCP, but verifies these 5
+# Fixed 5 pages for existing decision / A7 (measurement set for lab layer LCP gate). Dist layer does not test LCP, but verifies these 5
 # URLs still exist in artifacts — if routes are renamed or content is missing, the lab gate silently loses targets; this reports it early.
 A7_PAGES = [
     "index.html",
     "article/self-hosted-git-platform-guide/index.html",
     "blog/2/index.html",
-    "tags/DOCKER/index.html",
+    "tags/MARKDOWN/index.html",
     "archives/index.html",
 ]
 

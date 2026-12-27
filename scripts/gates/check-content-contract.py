@@ -3,7 +3,7 @@
 
 A2 (check-legacy-keys.py) answers "are there any **known** legacy fields" — it holds a hand-copied
 LEGACY list, so it is blind to "never-before-seen new fields". Scheduled deploys from 2026-11-10 failed continuously
-because of this leak: content repo started writing `series` / `seriesOrder`, production schema is `.strict()`,
+because of this leak: local articles started writing `series` / `seriesOrder`, production schema is `.strict()`,
 astro threw `InvalidContentEntryDataError: Unrecognized keys`, A2's list lacked those two terms,
 CI stayed green, site content frozen .
 
@@ -356,7 +356,7 @@ def main():
     print(f"\nScanned articles: {scanned} | with unknown keys: {len(hits)}")
 
     if scanned == 0 and not args.allow_empty:
-        # Content sync failures often appear as "0 articles"; this false positive is a similar pitfall to 既有决策
+        # Content sync failures often appear as "0 articles"; this false positive is a similar pitfall to existing decision
         print(
             f"[A2b] Gate error: no articles found under {root} (content not synced?)",
             file=sys.stderr,

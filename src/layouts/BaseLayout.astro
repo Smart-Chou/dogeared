@@ -5,7 +5,7 @@ import "~/styles/global.css";
 // old scale (2/4px radius, 30/36px font-size scale, full-width shell). Loaded once here;
 // Generated output is unlayered, taking precedence over the old values in global.css's @layer(variables).
 import "~/styles/tokens/tokens.css";
-// Page-level styles are consolidated into the global style chain (既有决策):
+// Page-level styles are consolidated into the global style chain (existing decision):
 // No longer fetch a fresh CSS copy on page navigation — on slow links, that request was the root cause of content appearing before styles arrived.
 // home.css rules are now all scoped under.home-page; article.css is last, and component rules still follow base styles.
 import "~/styles/home.css";
@@ -21,7 +21,7 @@ import ShortcutHelp from "~/components/Layout/ShortcutHelp.astro";
 import BottomTabs from "~/components/Layout/BottomTabs.astro";
 import SitePlayer from "~/components/UI/organism/SitePlayer.astro";
 import { config } from "~/config";
-import { getLocale, htmlLangOf, t } from "~/utils/i18n";
+import { defaultLocale, getLocale, htmlLangOf, t } from "~/utils/i18n";
 
 interface Props {
     title: string;
@@ -46,7 +46,7 @@ interface Props {
     /**
      * Shell columns. `auto` (default) = wrapper only when `template="doc"` exists or `columns` is explicitly passed;
      * `8-4` / `4-8` = optional 12-col grid columns for 1140 shell (main 8 / sidebar 4),
-     * For direct use by pages refactored for 该阶段; pages without props output byte-for-byte unchanged.
+     * For direct use by pages refactored for this phase; pages without props output byte-for-byte unchanged.
      */
     columns?: "auto" | "8-4" | "4-8";
 }
@@ -63,7 +63,7 @@ const {
     katex = false,
     mermaid = false,
     fullWidth = false,
-    locale = "zh",
+    locale = defaultLocale,
     prevUrl,
     nextUrl,
     noindex = false,
@@ -166,7 +166,7 @@ const lang = htmlLangOf(loc);
             import "~/scripts/a11y-scroll";
             import "~/scripts/anchor-scroll";
             import "~/scripts/tab-nav";
-            // Article view count: Persistent module + on-demand dynamic import (既有决策; module does not re-execute after SPA navigation).
+            // Article view count: Persistent module + on-demand dynamic import (existing decision; module does not re-execute after SPA navigation).
             import "~/scripts/pageview";
             // Reading progress bar : Persistent listener; SPA navigation replaces the element, not the listener.
             import "~/scripts/reading-progress";
@@ -210,7 +210,7 @@ const lang = htmlLangOf(loc);
         grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     }
 
-    /* Optional 12-column grid: Main 8 / Sidebar 4 (use columns="8-4" directly from 该阶段) */
+    /* Optional 12-column grid: Main 8 / Sidebar 4 (use columns="8-4" directly from this phase) */
     .page-wrapper--8-4 {
         grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     }

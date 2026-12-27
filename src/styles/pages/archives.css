@@ -2,14 +2,14 @@
    Archive (/ dogeared_archives_tags_1 + archives_tags_2)
    ------------------------------------------------------------
    Layout: header → 4 KPI cards → 52-week heatmap card → 8/4 two-column layout (timeline + right column).
-   Visual language carries over 该阶段: white card + 1px --color-border-subtle + --shadow-1;
+   Visual language carries over this phase: white card + 1px --color-border-subtle + --shadow-1;
    Section header = terracotta vertical bar + small sans-serif heading + small right-aligned monospace link; metadata is always monospace at 12px.
 
    Constraints:
    - Only consume tokens (semantic layer of the tokens package); 0 hex / rgb() / hsl() in this file.
    - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
    - All rules stay within the `.archives` scope.
-   - Heatmap structure and height placeholder are still owned by src/styles/heatmap.css (min-height 144/130 on 既有决策):
+   - Heatmap structure and height placeholder are still owned by src/styles/heatmap.css (min-height 144/130 on existing decision):
      This file only swaps its color scale to a terracotta palette on this page (overrides custom properties; does not change selectors or cell count).
    - Breakpoints: 1024 (8/4 → single-column + show mobile pill), 768, 450.
    ============================================================ */
@@ -880,7 +880,7 @@
 
 /* ── Breakpoints ─────────────────────────────────────────────────── */
 
-/* 8/4 → single column; mobile capsule enters (seamless with 该阶段 shell breakpoint 1024) */
+/* 8/4 → single column; mobile capsule enters (seamless with this phase shell breakpoint 1024) */
 @media (max-width: 1024px) {
     .archives-columns {
         grid-template-columns: minmax(0, 1fr);
@@ -982,7 +982,7 @@
 }
 
 /* Dark mode `.badge-section` accent-400 on accent-subtle only 4.25:1;
-   This page bumps badge text to accent-300 (5.37:1), leaves 该阶段 shared atom untouched. */
+   This page bumps badge text to accent-300 (5.37:1), leaves this phase shared atom untouched. */
 html[data-theme="dark"] .archives .badge-section {
     color: var(--color-accent-solid-hover);
 }

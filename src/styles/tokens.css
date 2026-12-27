@@ -84,7 +84,7 @@
    ========================================= */
 :root {
     /* The literal fallback is not a "second set of values": `--layout-wide` / `--layout-sidebar` exist only on routes that import
-       `styles/tokens/tokens.css` (the tokens package is imported per-page; the 该阶段 boundary does not touch
+       `styles/tokens/tokens.css` (the tokens package is imported per-page; the this phase boundary does not touch
        `src/pages/**`). Without the fallback, these routes would compute max-width as `auto`. */
     --content-width-max: var(--layout-wide, 1440px);
     --sidebar-width: var(--layout-sidebar, 280px);

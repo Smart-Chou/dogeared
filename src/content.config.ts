@@ -1,7 +1,7 @@
 /**
- * Content model contract v7 (G2 finalized v4 → 该阶段 adds `series` / `seriesOrder`, 既有决策;)
- * adds optional `category`, 既有决策; v7 adds `features` enum value for `reveal`, real fix,
- * compatibility addition, no backfill required; source: rules/content-contract.md, 既有决策)
+ * Content model contract v7 (G2 finalized v4 → this phase adds `series` / `seriesOrder`, existing decision;)
+ * adds optional `category`, existing decision; v7 adds `features` enum value for `reveal`, real fix,
+ * compatibility addition, no backfill required; source: rules/content-contract.md, existing decision)
  */
 import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
@@ -11,7 +11,7 @@ const FEATURE = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap", 
 
 /**
  * Content directory can be overridden : page-level visual baseline must run on **fixed content**,
- * Otherwise, the rendering of private content warehouse article, home/archives/popular, changes overall,
+ * Otherwise, the rendering of local articles, home/archives/popular, changes overall,
  * Visual gate will turn red in places unrelated to the theme. Visual operation uses
  * `CONTENT_ARTICLE_BASE=e2e/fixtures/pages-visual/content/article` build,
  * Regular build/deploy does not set this variable, behavior unchanged.
@@ -26,14 +26,14 @@ export const article = defineCollection({
                 /* ── REQUIRED ───────────────────────────────────────────── */
 
                 // Current 0 articles exceed 60. 60 cap is SERP truncation line; exceeding just looks bad, shouldn't break build.
-                /** Hard constraints only enforce "non-empty". The 60-character limit is a quality spec (SEO/OG truncation), delegated to lint — 既有决策 */
+                /** Hard constraints only enforce "non-empty". The 60-character limit is a quality spec (SEO/OG truncation), delegated to lint — existing decision */
                 title: z.string().min(1),
 
                 /**
                  * Hard constraints 1–200: only guarantee "non-empty and non-breaking".
                  * Soft spec 60–160 delegated to lint — **but that lint script never existed**:
                  * 2026-11-14 verified `git log --all --diff-filter=A -- scripts/lint-frontmatter.mjs` is empty,
-                 * Writing "script is in place" here was wrong (similar to the "claims to exist" in 既有决策). Currently, no one checks 60–160.
+                 * Writing "script is in place" here was wrong (similar to the "claims to exist" in existing decision). Currently, no one checks 60–160.
                  * v2 used min(20), but testing showed 7 posts were only 4–13 chars (reset-network 4, live2d 5,
                  * initialize-cloud-disk 6, vps-command 8, meilisearch 11, php-random-picture 11,
                  * handsome-beautify-record 13) — that was moving content debt into build constraints rather than downgrading to lint.
@@ -116,7 +116,7 @@ export const article = defineCollection({
                 features: z.array(z.enum(FEATURE)).default([]),
 
                 draft: z.boolean().default(false),
-                // Sticky weight (legacy v1 field, 77 articles in content repo have sticky: 0). Used for sorting blog-paths,
+                // Sticky weight (legacy v1 field; local articles may carry sticky: 0). Used for sorting blog-paths,
                 // so it is kept in the schema instead of being deleted during normalization (see scripts/normalize-frontmatter.mjs).
                 sticky: z.number().int().min(0).default(0),
 

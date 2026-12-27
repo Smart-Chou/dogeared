@@ -1,6 +1,6 @@
 ---
 /**
- * DataState — DESIGN.md §5.6.15（molecule，该阶段）
+ * DataState — DESIGN.md §5.6.15 (molecule, this phase)
  *
  * Two data terminal states: `empty` (true empty set) and `error` (fetch failed). Mutually exclusive (G-14).
  * **No loading variant**: all 6 pages fetch at build time, no client loading state (O5).
@@ -40,9 +40,9 @@ const { kind, title, message, icon, code, codeLabel, class: className } = Astro.
 
 const hasAction = Astro.slots.has("default");
 const isError = kind === "error";
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 const resolvedCodeLabel = codeLabel ?? t(loc, "common.reasonCode");
-const codeSeparator = loc === "en" ? ": " : "：";
+const codeSeparator = loc === "en" ? ": " : "\uFF1A";
 ---
 
 {

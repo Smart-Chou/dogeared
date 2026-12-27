@@ -130,7 +130,7 @@
         "reducedMotion": "Not applicable: only color transition (`--duration-fast`).",
         "notes": [
             "Style/component separation is the core fact of this component: `Archive.astro` contains zero `<style>`; behavior and appearance belong to \"component\" and \"archives.css's `.archives` scope\" respectively. So leaving the archive page (e.g., this doc's example area) it becomes a completely unstyled `<p>`.",
-            "Date format hard-coded in `en-US`'s `MM/DD`: Chinese pages also show `11/04`. Localization requires component change (goes to 该阶段) — page CSS can only change style, not copy.",
+            "Date format hard-coded in `en-US`'s `MM/DD`: Chinese pages also show `11/04`. Localization requires component change (goes to this phase) — page CSS can only change style, not copy.",
             "\"Date contrast 4.64 / 5.14\" is `--color-fg-muted` over `--color-bg-canvas` measured values; on hover row bottom becomes `--color-bg-hover`, same gray drops to 4.41 / 4.24 (debt).",
             "Example area looking like \"a line of blue links\" is not a bug: `.archives .archive-title`'s `--color-fg-default` and hover color are both in page CSS, doc page doesn't load it → title falls back to browser default link color, on dark card bottom only 1.81:1, axe therefore reports 4 color-contrast violations on this page in dark theme. On production page the rule applies, readings return to 10.57:1."
         ]

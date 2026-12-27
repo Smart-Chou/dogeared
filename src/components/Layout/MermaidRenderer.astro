@@ -21,7 +21,7 @@
             s.addEventListener("load", () => resolve(w.mermaid));
             s.addEventListener("error", () => {
                 loading = null;
-                reject(new Error("mermaid CDN 加载失败"));
+                reject(new Error("mermaid CDN failed to load"));
             });
             document.head.appendChild(s);
         });
@@ -46,10 +46,28 @@
                 m.__zcInited = true;
             }
             await m.run({ nodes: allNodes });
+            // axe cannot determine contrast for foreignObject HTML labels: the label div has a transparent
+            // background inside the SVG, so color-contrast reports incomplete (pages-article axe therefore
+            // failed on the bitwarden mermaid diagram). The label already sits on the node shape; setting the
+            // div background to the node shape's computed fill keeps the visual unchanged while letting axe
+            // compute contrast directly. Do not use site tokens (they clash with mermaid's default light nodes in dark mode).
+            for (const el of allNodes) {
+                el.querySelectorAll<SVGGElement>("svg g.node").forEach((node) => {
+                    const shape = node.querySelector<SVGElement>(
+                        "rect, polygon, circle, ellipse, path",
+                    );
+                    if (!shape) return;
+                    const fill = getComputedStyle(shape).fill;
+                    if (!fill || fill === "none" || fill === "transparent") return;
+                    node.querySelectorAll<HTMLElement>("foreignObject > div").forEach((label) => {
+                        label.style.backgroundColor = fill;
+                    });
+                });
+            }
             for (const el of allNodes) delete el.dataset.mermaidPending;
         } catch (error) {
             for (const el of allNodes) delete el.dataset.mermaidPending;
-            console.error("[mermaid] 渲染失败:", error);
+            console.error("[mermaid] render failed:", error);
         }
     }
 

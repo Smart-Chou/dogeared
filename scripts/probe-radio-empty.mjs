@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * probe-radio-empty.mjs — Build-time regression probe for "0 stations" (既有决策)
+ * probe-radio-empty.mjs — Build-time regression probe for "0 stations" (existing decision)
  *
  * Guards this contract: **`radioStations = []` is a valid state**. Previously in `radio.ts`
  * `radioDefaultStation = radioStations[0].id` threw on empty array

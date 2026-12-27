@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 该阶段 three-deployment matrix: same source × three env var sets × three builds + artifact assertions (**no deploy**)
+# this phase three-deployment matrix: same source × three env var sets × three builds + artifact assertions (**no deploy**)
 #
 # Why this script: three targets run the same `pnpm build:ci`, the only build-time difference is
 # SITE_URL (canonical / og:url / sitemap all derived from `site`). Each build asserts its own artifacts,

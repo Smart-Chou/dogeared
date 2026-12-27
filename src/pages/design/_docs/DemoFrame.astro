@@ -80,7 +80,7 @@ const { layout = "row", caption } = Astro.props;
         line-height: var(--leading-relaxed);
     }
 
-    /* Minimum hit area for icon links in examples (WCAG 2.2 2.5.8 / axe target-size, 该阶段).
+    /* Minimum hit area for icon links in examples (WCAG 2.2 2.5.8 / axe target-size, this phase).
        Component dimensions come from global article.css (`.author-links a`); the doc page does not load that table,
        so the example area degrades to a bare <a>. It only handles clickable areas, not component visuals. */
     .frame__stage :global(.author-links a) {

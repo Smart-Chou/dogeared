@@ -73,19 +73,19 @@ SITE_URL="https://demo.dogeared.pages.dev" \
   node scripts/create-site.mjs --overlay apps/demo --out /tmp/demo --build --install
 node scripts/gates/verify-deploy-artifacts.mjs /tmp/demo/dist \
   --target cloudflare --expect-site "https://demo.dogeared.pages.dev"
-node 站点身份检查脚本 --mode=dist --dir=/tmp/demo/dist
-node 站点身份检查脚本 --mode=dist --dir=apps/demo
+node site identity check script --mode=dist --dir=/tmp/demo/dist
+node site identity check script --mode=dist --dir=apps/demo
 npx wrangler pages deploy /tmp/demo/dist --project-name dogeared --branch demo --commit-dirty=true
 ```
 
-The four items above correspond one-to-one with the build jobs in `示例站流水线` (same command, same criteria),
+The four items above correspond one-to-one with the build jobs in `demo workflow` (same command, same criteria),
 so local green equals CI green — this is exactly what 's "local and CI consistency" means. The first two assertions validate the artifact contract,
 The third line scans the site identity string in the artifacts, and the fourth line scans the overlay source directory (README is included, so the identity string cannot appear in the description text).
 
 Note that `SITE_URL` must be exactly the same as the branch alias, otherwise the canonical / sitemap will point back to `demo.example.com`.
 Deploy only the `demo` branch; do not touch the `dogeared.pages.dev` production branch and the official site.
 
-The CI entry point is `示例站流水线`: automatic assembly + build + identity scan on main; configured with
+The CI entry point is `demo workflow`: automatic assembly + build + identity scan on main; configured with
 repository secret `CF_PAGES_TOKEN` (Cloudflare API Token, Account → Cloudflare Pages → Edit)
 to deploy to the `demo` branch; if not configured, the build will still pass, and deploy will explicitly warn and skip.
 This secret was configured on 2026-11-06; dispatch run `42204813058` has completed the real deployment,
@@ -93,8 +93,8 @@ alias remains <https://demo.dogeared.pages.dev> (deployment `6ca30ded`).
 
 ## Known Limitations
 
-- **Site identity string cleared (re-tested 该阶段)**: Author nickname / nickname abbreviation / personal domain in `--build --install` artifacts
-  Hit **0** times (criterion `node 站点身份检查脚本 --mode=dist --dir=<dist|overlay>`,
+- **Site identity string cleared (re-tested this phase)**: Author nickname / nickname abbreviation / personal domain in `--build --install` artifacts
+  Hit **0** times (criterion `node site identity check script --mode=dist --dir=<dist|overlay>`,
   same command as CI); `/projects/` has been overwritten by `src/data/entities/projects.ts` in the overlay,
   404 reads line `ping` of `site.url`, and the example value in the design document page has been changed to Demo Author / example.com.
   The line npm scope of published packages still appears in the artifacts (`@marxchou/dogeared-*`, all lowercase), all are package name links,

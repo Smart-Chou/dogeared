@@ -1,12 +1,12 @@
 /**
- * Presentation-layer entity contract (该阶段; only adds devices / games)
+ * Presentation-layer entity contract (this phase; only adds devices / games)
  * ------------------------------------------------------------------
  * Why a separate type layer: presentation pages (projects / skills / devices / games / timeline...) do not go through
  * content collections (`src/content.config.ts` is the article contract; mixing is not allowed); data is hand-written
  * typed files (`src/data/entities/*.ts`). So "where is the schema" must have a definitive answer:
  * It is this file — **type + validation + normalization** all share one source; pages and gates both read from here.
  *
- * Three-state semantics (following the 该阶段 adapter convention):
+ * Three-state semantics (following the this phase adapter convention):
  * ok Data available
  * empty File exists but has no entries (including site explicitly disabled) → Page shows empty state, route returns 200
  * error Invalid data shape (or all entries discarded) → Page shows error state + reason code
@@ -32,7 +32,7 @@ export const ENTITY_FRESHNESS_DAYS = 180;
 /**
  * Language of entity data (`LocalizedText` only contains zh / en fields).
  *
- * ⚠️ 该阶段: Relaxed from `"zh" | "en"` to **any UI language string**. Reason: entity page
+ * ⚠️ this phase: Relaxed from `"zh" | "en"` to **any UI language string**. Reason: entity page
  * `locale` parameters come from `getLocale()`; after registry adds zh-TW / ja / ko / fr, it becomes 6
  * values; expands to 10 (+ de / es / pt-BR / ru) similarly. Meanwhile, `pick()` and each
  * `*Label()` implementation already follow "non-en defaults to zh".
@@ -158,7 +158,7 @@ export interface Skill {
     highlight?: boolean;
     /** v2: related projects (elements must be real `Project.id`); dangling ids cause gate E10 FAIL. */
     relatedProjects?: string[];
-    /** v2: related article slug; article lives in private content repo, gate can only WARN, not FAIL. */
+    /** v2: related article slug; article lives in src/content/article/, gate can only WARN, not FAIL. */
     relatedArticles?: string[];
 }
 
@@ -264,7 +264,7 @@ export interface TimelineEvent {
     /** One sentence stating what happened; no emotion, facts only. */
     detail: LocalizedText;
     kind: TimelineKind;
-    /** Technical name / version / number (untranslated), e.g. `Astro`, `既有决策`. */
+    /** Technical name / version / number (untranslated), e.g. `Astro`, `existing decision`. */
     tags?: string[];
     links?: EntityLink[];
     /** Entry last verified `YYYY-MM-DD`. */
@@ -297,7 +297,7 @@ export interface MusicTrack {
     note: LocalizedText;
     /**
      * Optional preview source: **https absolute URL only**.
-     * Site does not self-host audio (该阶段 boundary), so default = this relation has only external link;
+     * Site does not self-host audio (this phase boundary), so default = this relation has only external link;
      * Presence of this field directly decides whether `<audio>` appears on page — zero requests in closed state rely on it.
      */
     audio?: string;
@@ -372,7 +372,7 @@ const SITE_IMAGE = /^\/[a-z0-9][a-z0-9/_.-]*\.(?:webp|avif|png|jpe?g|svg)$/i;
 /** Icon sprite id (`collection:name` shape); closed-set membership checked by gate, contract zero-dependency. */
 const ICON_ID = /^[a-z0-9][a-z0-9-]*:[a-z0-9][a-z0-9-]*$/;
 
-/** v2 display cap; same source as 实体契约文档 §2.1, changing here requires doc update (gate report quotes these numbers verbatim). */
+/** v2 display cap; same source as entity contract doc §2.1, changing here requires doc update (gate report quotes these numbers verbatim). */
 const CATEGORY_MAX = 24;
 const METRIC_MAX = 6;
 const METRIC_VALUE_MAX = 12;
@@ -863,7 +863,7 @@ export function validateMusicTrack(value: unknown): string[] {
     if (!isLocalizedText(value.note))
         problems.push(`${at("note")} requires zh and en non-empty strings`);
     // Audio sources only accept http(s): relative paths cause `<audio src>` to hit the site's static directory,
-    // effectively becoming "self-hosted audio," conflicting with 该阶段 boundaries.
+    // effectively becoming "self-hosted audio," conflicting with this phase boundaries.
     if (value.audio !== undefined && !isHttpUrl(value.audio))
         problems.push(
             `${at("audio")} Must be an absolute http(s) URL (site does not self-host audio; omit if no source)`,
@@ -1565,7 +1565,7 @@ export function formatSpan(
     const from = isIsoMonth(start) ? start.replace("-", ".") : "";
     const to = isIsoMonth(end) ? end.replace("-", ".") : "";
     if (!from && !to) return "";
-    if (!to) return `${from} — ${locale === "en" ? "now" : "至今"}`;
+    if (!to) return `${from} — now`;
     return from ? `${from} — ${to}` : to;
 }
 

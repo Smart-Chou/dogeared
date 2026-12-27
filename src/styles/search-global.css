@@ -690,7 +690,7 @@ pagefind-modal-header pagefind-input {
 }
 
 /* ============================================
-   First-screen placeholder (既有决策) — static trigger before upgrade
+   First-screen placeholder (existing decision) — static trigger before upgrade
    ============================================ */
 /* Before component upgrade, the modal renders light DOM inline and hides the entire block */
 pagefind-modal:not(:defined),

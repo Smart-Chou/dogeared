@@ -40,7 +40,7 @@ mark.annotation-mark {
     --annotation-mark-line: color-mix(in oklab, var(--palette-accent-300) 65%, transparent);
 }
 
-/* Keyboard-accessible annotation (from 该阶段 onward, mark has tabindex): focus ring uses the global ring token. */
+/* Keyboard-accessible annotation (from this phase onward, mark has tabindex): focus ring uses the global ring token. */
 mark.annotation-mark:focus-visible {
     outline: 2px solid var(--color-ring-focus);
     outline-offset: 2px;

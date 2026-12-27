@@ -218,7 +218,7 @@ for (const c of rendered) {
 }
 
 const summary = {
-    card: "该阶段",
+    card: "this phase",
     generatedAt: new Date().toISOString(),
     registry: {
         base: "2.1.1",

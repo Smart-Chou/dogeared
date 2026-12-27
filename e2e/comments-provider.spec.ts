@@ -10,7 +10,7 @@ import { test, expect, type Page } from "@playwright/test";
  *  3. Same as `provider=twikoo` , and **does not load twikoo.min.js**
  *  4. Contract self-consistency: each provider's `enable` is derived from `comments.provider`, contradiction impossible
  *
- * `giscus` not yet implemented (requires releasing `frame-src 'self'`, see deferred items log 既有事项).
+ * `giscus` not yet implemented (requires releasing `frame-src 'self'`, see deferred items log existing deferred item).
  * **Twikoo does not need this decision**: this project uses npm package + `import("twikoo")`, script bundled by Vite
  * into `'self'`, `script-src` unchanged, only cloud function domain added at `connect-src`.
  *
@@ -24,7 +24,7 @@ import { test, expect, type Page } from "@playwright/test";
  *  - Item 3 "Contract self-consistency" **runs on both artifacts**, asserts "DOM matches provider",
  *  also guarantees `waline.enable` is not hard-coded anywhere;
  *  - Full coverage of both halves requires **two builds + two runs** (see above). CI not yet wired to this spec
- *  (only 6 of 51 existing e2e specs enter workflow, see deferred items log 既有事项),
+ *  (only 6 of 51 existing e2e specs enter workflow, see deferred items log existing deferred item),
  *  so acceptance is manual: run twice on the card and paste both run counts.
  *
  * Earlier approach was "assert red if wrong artifact runs"; in practice that demanded one source tree produce two HTMLs,

@@ -2,7 +2,7 @@
 /**
  * Article footer: tags + copyright
  *
- * Tags now use 该阶段's Tag atom (same chip language as home/archive); `.post-tags-link`
+ * Tags now use this phase's Tag atom (same chip language as home/archive); `.post-tags-link`
  * class retained on link — e2e/article.spec's "article page tag exists" counts by it.
  */
 import { normalizeTag } from "~/utils/article-stats";
@@ -14,8 +14,6 @@ interface Props {
 }
 
 const { tags } = Astro.props;
-const isEn = Astro.url.pathname.startsWith("/en/");
-const tagPrefix = isEn ? "/en" : "";
 ---
 
 <div class="post-footer">
@@ -25,7 +23,7 @@ const tagPrefix = isEn ? "/en" : "";
                 const normalized = normalizeTag(tag);
                 return (
                     <Tag
-                        href={`${tagPrefix}/tags/${normalized}/`}
+                        href={`/tags/${normalized}/`}
                         tone="neutral"
                         size="sm"
                         class="post-tags-link"

@@ -12,8 +12,8 @@ import path from "node:path";
 /**
  * Exit audit (V-01 dark per-page / mobile / axe site-wide)
  *
- * Criteria sources: `页面交付规范` §3 该阶段 ②③, §4 exit mapping (V-01 / line),
- * `阶段拆分说明` §3 Card 14 acceptance:
+ * Criteria sources: `page delivery spec` §3 this phase ②③, §4 exit mapping (V-01 / line),
+ * `phase split spec` §3 Card 14 acceptance:
  *  1. Site-wide pages dark per-page check (theme actually effective + dark surfaces not light + 1440 no horizontal overflow)
  *  2. axe (WCAG 2.x A/AA) per-page: serious/critical = 0; incomplete only recorded not counted as red
  *  3. 4 pages × 2 themes × 3 viewports mobile matrix: 390/768/1440 no horizontal overflow
@@ -123,7 +123,7 @@ const PAGES = (ONLY.length ? ONLY : ALL_PAGES).slice(0, LIMIT > 0 ? LIMIT : unde
 /** V-01 screenshots: at least one per page family; template coverage over page count coverage. */
 const SHOT_ROUTES = [
     "/",
-    "/en/",
+    "/",
     "/ja/",
     "/ru/",
     "/blog/1/",
@@ -197,6 +197,16 @@ async function openAs(page: Page, route: string, theme: Theme, width: number, he
             await new Promise<void>((resolve) =>
                 requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
             );
+            // Settle theme-switch transitions/animations before axe samples (e.g. Tag.astro
+            // background-color transition 150ms, sampled mid-flight as a blended background).
+            // Infinite animations cannot finish; ignore them.
+            for (const animation of document.getAnimations()) {
+                try {
+                    animation.finish();
+                } catch {
+                    /* infinite animation: cannot finish */
+                }
+            }
         },
         { value: theme },
     );

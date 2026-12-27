@@ -129,7 +129,7 @@
         ]
     },
     "forbidden": [
-        "Expecting styles outside article page (styles under `article.css` `.author` scope, 既有决策).",
+        "Expecting styles outside article page (styles under `article.css` `.author` scope, existing decision).",
         "Custom props (components do not accept props; changing it requires changing `~/config`).",
         "Treat avatar `alt` as accessible name (adjacent heading already provides author name; keep avatar decorative `alt=\"\"`).",
         "Two Author components on the same page (duplicate rows of social links).",

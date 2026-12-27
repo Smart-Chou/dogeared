@@ -27,13 +27,13 @@ const MAX_LABEL_LENGTH = 80;
  * rehype phase can't get frontmatter.lang: write zh fallback first, then inline script switches
  * `<html lang>` to zh/en; other template languages same fallback to zh as `contentLocaleOf()`.
  */
-function readTaskListFallback(locale: "zh" | "en"): string {
+function readTaskListFallback(locale: "en"): string {
     const file = join(process.cwd(), "src/data/i18n", `${locale}.json`);
     return JSON.parse(readFileSync(file, "utf8")).plugin.taskListFallback as string;
 }
 
-const FALLBACK_LABEL = readTaskListFallback("zh");
-const FALLBACK_SCRIPT = `(function(){var l=(document.documentElement.lang||"").toLowerCase();var v=l.indexOf("en")===0?${JSON.stringify(readTaskListFallback("en")).replace(/</g, "\\u003c")}:${JSON.stringify(FALLBACK_LABEL).replace(/</g, "\\u003c")};var n=document.querySelectorAll("[data-task-list-fallback]");for(var i=0;i<n.length;i++)n[i].setAttribute("aria-label",v)})();`;
+const FALLBACK_LABEL = readTaskListFallback("en");
+const FALLBACK_SCRIPT = `(function(){var n=document.querySelectorAll("[data-task-list-fallback]");for(var i=0;i<n.length;i++)n[i].setAttribute("aria-label",${JSON.stringify(FALLBACK_LABEL).replace(/</g, "\\u003c")})})();`;
 
 function classNames(node: HastNode): string[] {
     const raw = node.properties?.className;

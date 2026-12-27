@@ -6,7 +6,7 @@
    duplicating would cause them to drift apart during future changes). This assumes the root elements of both pages
    must include `.entities` (`.entities--devices` / `.entities--games`).
 
-   Layout (since 该阶段, only devices remain; `.game-*` from the game page has been migrated into `pages/games.css`):
+   Layout (since this phase, only devices remain; `.game-*` from the game page has been migrated into `pages/games.css`):
    - Device = spec sheet (device-card): index / name / category·span / status → spec short tag → one-liner.
      Two-column grid; single items span the full row (prevents placing a 352px card in a 1200px grid).
 

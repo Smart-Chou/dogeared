@@ -3,7 +3,7 @@
  * /design/components/annotations/ — Annotation data layer + highlight rendering foundation · internal demo page
  *
  * This is an **internal demo page**, not a product page:
- *   · This card **does not hook article body selection** (the toolbar and article highlight layer are 该阶段); the
+ *   · This card **does not hook article body selection** (the toolbar and article highlight layer are this phase); the
  *     "Add highlight" buttons only feed fixed fixture text to the data layer, to prove the
  *     "write → render → still there on refresh → erasable" chain works;
  *   · Body copy is a hard-coded fixture (`data-annotation-text`); the script only reads it, and `textContent`
@@ -75,7 +75,7 @@ const CONTRACT = [
     },
     {
         label: "Out of scope",
-        value: "No article selection, no toolbar, no sidebar, no sync (该阶段)",
+        value: "No article selection, no toolbar, no sidebar, no sync (this phase)",
     },
 ];
 ---
@@ -90,14 +90,14 @@ const CONTRACT = [
     </head>
     <body>
         <header class="page-head">
-            <p class="page-kicker">Design system · internal demo · 该阶段</p>
+            <p class="page-kicker">Design system · internal demo · this phase</p>
             <h1 class="page-title">Annotation data layer and highlight rendering</h1>
             <p class="page-lead">
                 A piece of text, an offset range, one localStorage record — write it, render it,
                 reload and it is still there, clear it and it is gone. This page only proves that
                 chain and the single render state <code class="tok">mark.annotation-mark</code>:
                 <strong>article selection is not wired yet</strong>; the toolbar over the body
-                arrives in 该阶段.
+                arrives in this phase.
             </p>
             <nav class="page-nav" aria-label="Related pages">
                 <a href="/design/">Documentation home</a>

@@ -1,7 +1,7 @@
 /**
  * Radio data (sole data source for SitePlayer).
  *
- * Spec requires "source must be data; hard-coded URL inside component is a violation" (播放器规格 §1.4).
+ * Spec requires "source must be data; hard-coded URL inside component is a violation" (player spec §1.4).
  * This is that data: add a station by editing only this file; no literal URLs appear in components or scripts.
  *
  * `live: true` = infinite stream (no duration, not seekable). Player therefore **does not render progress bar**
@@ -11,7 +11,7 @@
  * or temporarily no licensed stations). At this point `astro build` must still succeed: `/radio/` renders
  * empty state, 0 `site-player` nodes site-wide, player chunk never requested.
  * Therefore, **any derived value exported from this file must not dereference an empty array** (`radioStations[0].id` was once in
- * Throw `TypeError` on empty array, causing the entire site build to fail during the config module phase — 既有决策.
+ * Throw `TypeError` on empty array, causing the entire site build to fail during the config module phase — existing decision.
  *
  * Build-time preview empty state: `PUBLIC_RADIO_STATE=empty pnpm build` (same build-time hook as games / culture
  * dataset unchanged, used only for acceptance and screenshots). Regression probe: `pnpm probe:radio-empty`.
@@ -42,7 +42,7 @@ const ALL_STATIONS: RadioStation[] = [
         id: "radioparadise",
         name: "Radio Paradise",
         detail: "Human-curated · Main Mix",
-        note: "人工策展、无广告，公开的 128 kbps 流本来就是给这类播放器用的。",
+        note: "Human-curated and ad-free; the public 128 kbps stream is meant for players like this one.",
         noteEn: "Human-curated and ad-free; the public 128 kbps stream is meant for players like this one.",
         url: "https://stream.radioparadise.com/mp3-128",
         home: "https://radioparadise.com/music/what-is-playing",
@@ -62,11 +62,11 @@ export const radioStations: RadioStation[] =
  */
 export const radioHasStations = radioStations.length > 0;
 
-// Nightride FM removed (既有决策): no authorization text found for that station
+// Nightride FM removed (existing decision): no authorization text found for that station
 //  — /terms, /tos, /terms-of-use, /about all return same 31,011-byte homepage,
 // old terms page nightridefm.creator-spring.com/terms-of-use now HTTP 410 Gone.
 // "Stream reachable" ≠ "licensed to play", so not in data source; CSP also narrowed to only RP origin.
-// To add a new station: first log an approval in 决策记录 (origin must be exact; no `*` or broad `https:`).
+// To add a new station: first log an approval in decision log (origin must be exact; no `*` or broad `https:`).
 
 /**
  * Default station id; **empty list yields `null`** (not `undefined`, not non-null assertion).

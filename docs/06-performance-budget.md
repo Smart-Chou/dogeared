@@ -56,7 +56,7 @@ This is a ratchet convention: <!-- perf-budget.py:29-30 -->
 
 - If optimization reduces artifact size → **allowed** to lower `BUDGET` within the same commit, locking in gains
 - If artifact size increases and it's not an optimization → investigate root cause first; do not raise thresholds directly
-- If raising is truly necessary (e.g., official library adds features) → must document in 决策记录 as 决策编号, explaining why and impact in KB
+- If raising is truly necessary (e.g., official library adds features) → must document in decision log as decision number, explaining why and impact in KB
 
 **Raising a threshold is a one-time, recorded, persuasive action; not a means to make CI green.**
 
@@ -109,7 +109,7 @@ A7_PAGES = [
 ]
 ```
 
-The dist layer does not measure LCP (on-site metrics follow server room standards per 既有决策), but verifies whether these 5 URLs still exist in the artifacts. <!-- perf-budget.py:39-47 -->
+The dist layer does not measure LCP (on-site metrics follow server room standards per existing decision), but verifies whether these 5 URLs still exist in the artifacts. <!-- perf-budget.py:39-47 -->
 
 Rationale: Lab-layer LCP gates test these 5 pages. If route names change or content checks fail causing them to disappear, the LCP gate would **silently lose its targets** — testing 0 pages also results in "pass". This step reports such issues early.
 
@@ -131,8 +131,8 @@ Exit codes: `0` all within budget / `1` some over budget / `2` usage error or di
 
 ## 10. What to do when it fails
 
-1. Check which page and metric exceeded limits: the `超支页面` table lists exactly which `html / js / css` item failed
-2. First confirm it's not a **missing reference** masquerading as over-budget (`missing` non-empty will separately flag `引用缺失(N)`)
+1. Check which page and metric exceeded limits: the `Pages over budget` table lists exactly which `html / js / css` item failed
+2. First confirm it's not a **missing reference** masquerading as over-budget (`missing` non-empty will separately flag `missing refs (N)`)
 3. Determine if it's "introduced by this change" or "already on the edge" – check git history for that page's previous values.
 4. If introduced → revert; if on the edge → decide to optimize or allocate budget, if allocating budget, write D number
 

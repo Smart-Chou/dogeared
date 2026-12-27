@@ -9,11 +9,11 @@ See [`docs/upgrade.md`](docs/upgrade.md) for upgrade steps; see [`docs/overlay-c
 
 ## [Unreleased]
 
-(该阶段: Public release npm / Changesets, `🔧` six components de-configuraged, sub-path deployment, 12 ✅ primitive migrations, all not started.)
+(this phase: Public release npm / Changesets, `🔧` six components de-configuraged, sub-path deployment, 12 ✅ primitive migrations, all not started.)
 
-### Added (该阶段 · Consumer maintenance surface)
+### Added (this phase · Consumer maintenance surface)
 
-- `docs/npm-consumer.md` adds `2.1.x → 下一 minor` upgrade steps (§5), three rollback methods (§6),
+- `docs/npm-consumer.md` adds `2.1.x → next minor` upgrade steps (§5), three rollback methods (§6),
   Node 22/24 × macOS/Linux consumer matrix (§7); version number refreshed to `2.1.2`.
 - `scripts/release/consumer-probe.mjs` (single-cell lifecycle probe: install → upgrade → minor preview → pin rollback → lockfile rollback,
   each step `astro build` + artifact assertion), `scripts/release/prepare-next-minor-fixture.mjs` (local next minor
@@ -23,7 +23,7 @@ See [`docs/upgrade.md`](docs/upgrade.md) for upgrade steps; see [`docs/overlay-c
 
 ---
 
-## [2.1.0] — 2026-11-05 · Dual-repo productization (该阶段)
+## [2.1.0] — 2026-11-05 · Dual-repo productization (this phase)
 
 The theme transforms from "a buildable site" to "an installable, overridable, upgradable theme." **Site-side upgrades to this version require no changes to overlay files** (O side 0 changes, see `node scripts/gates/verify-theme-readiness.mjs P3`).
 
@@ -31,12 +31,12 @@ The theme transforms from "a buildable site" to "an installable, overridable, up
 
 - **pnpm workspace + three internal packages** (`private: true`, not published):
   - `packages/tokens` — Design token source of truth `tokens.json` → artifacts `tokens.css` (byte-by-byte validation) + primitives/palette `variables.css` + `build-tokens.mjs` (with `--check`). Zero runtime dependencies.
-  - `packages/ui` — Zero-dependency primitives: `Badge` , `Button` . Other primitives remain in 该阶段.
+  - `packages/ui` — Zero-dependency primitives: `Badge` , `Button` . Other primitives remain in this phase.
   - `packages/og-image` — `createOgImageRoute(options)` route factory: outputs 1200×630 PNGs; article lists/site identity/palette/fonts are all injected by the theme side, with 0 package-internal `~/` references.
 - **Package assembly contract and gates**: `site.manifest.json` (T/O/X three path types sole source of truth), `scripts/gates/verify-overlay.mjs` (O0–O7), `scripts/gates/verify-package-boundary.mjs` (W0 + B1–B4), `docs/package-boundary.md`, `docs/overlay-contract.md`.
 - **Upgrade tool** `scripts/theme-sync.mjs`: `--dry-run` / `--apply` / `--list theme|overlay|exclude`; categorized by checklist, O-side and unclassified changes exit 1.
 - **Assembler** `scripts/create-site.mjs` + demo site `apps/demo` (overlay field integrity validation and gate share the same criteria).
-- **Three-target deployment matrix**: `scripts/deploy-matrix.sh` (GH Pages / Cloudflare Pages / Vercel, each injecting `SITE_URL` build + artifact assertion), `scripts/gates/verify-deploy-artifacts.mjs`, `public/_redirects`, `部署矩阵流水线`, `docs/deploy-matrix.md`.
+- **Three-target deployment matrix**: `scripts/deploy-matrix.sh` (GH Pages / Cloudflare Pages / Vercel, each injecting `SITE_URL` build + artifact assertion), `scripts/gates/verify-deploy-artifacts.mjs`, `public/_redirects`, `deploy-matrix workflow`, `docs/deploy-matrix.md`.
 - **Exit gates** `scripts/gates/verify-theme-readiness.mjs` (P1 installable / P2 configurable / P3 upgradable / P7 quality / P10 customer zero) and `pnpm gates:readiness`.
 - **This document** `docs/upgrade.md`: upgrade flow, timing metrics, drill reproduction, known limitations, and troubleshooting.
 
@@ -77,7 +77,7 @@ bash scripts/deploy-matrix.sh                 # Three-target matrix (GH Pages / 
 
 ## [2.0.0] — 2026-11-05 · Baseline
 
-The site/theme same-tree state at the end of 该阶段 serves as the upgrade starting point for 该阶段. Tag `v2.0.0` lands on 该阶段 (`theme-sync` requires a reproducible classification baseline), thus it **includes** the package skeletons from 早期阶段: the interval from `v2.0.0` to `v2.1.0` is 早期阶段.
+The site/theme same-tree state at the end of this phase serves as the upgrade starting point for this phase. Tag `v2.0.0` lands on this phase (`theme-sync` requires a reproducible classification baseline), thus it **includes** the package skeletons from early phase: the interval from `v2.0.0` to `v2.1.0` is early phase.
 
 Content: Astro 7 site (476 HTML files, 95 routes, zh/en bilingual), `/design/` component & atom documentation site, 14 gate scripts, 24 Playwright specs + 144 visual baselines, OG image generation, Pagefind search, Waline comments, PWA.
 

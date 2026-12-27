@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A2 criterion: check if the content repository still contains "old fields unrecognized by the new schema".
+"""A2 criterion: check if the local articles still contain "old fields unrecognized by the new schema".
 
 Why not use grep: when writing to Markdown tables, `|` must be escaped to `\\|`,
 copying the command directly results in "search literal sticky|mermaid" → 0 files matched → false positive.
@@ -18,8 +18,8 @@ from content_inventory import parse_frontmatter  # noqa: E402
 # Keys not present in the new schema. features carries values; key names should not appear.
 LEGACY = {
     # sticky has been folded into v2 content schema (used for sticky sorting), no longer a leftover key
-    # series folded into schema from 该阶段 , likewise removed from leftovers; `seriesOrder` is its paired field
-    # category folded into schema from 该阶段 , likewise removed from leftovers
+    # series folded into schema from this phase , likewise removed from leftovers; `seriesOrder` is its paired field
+    # category folded into schema from this phase , likewise removed from leftovers
     "mermaid", "mathjax", "katex", "plantuml", "chart", "markmap",
     "tabs", "fancybox", "reveal", "paid",
     "type", "palette", "rendering", "references",

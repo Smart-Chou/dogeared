@@ -23,7 +23,7 @@
  *  node scripts/report-data-freshness.mjs --json # Machine-readable (for future gate)
  *   node scripts/report-data-freshness.mjs --dir src/data --status-file .cache/x.jsonl
  *
- * Exit code is always 0 (even on its own errors): visibility tool, not a gate. Whether to escalate to blocking is up to the 项目负责人.
+ * Exit code is always 0 (even on its own errors): visibility tool, not a gate. Whether to escalate to blocking is up to the site owner.
  */
 
 import { execFile } from "node:child_process";
@@ -366,7 +366,7 @@ rows.sort((a, b) => GRADE_ORDER[a.grade] - GRADE_ORDER[b.grade] || b.ageDays - a
 const counts = { STALE: 0, WARN: 0, OK: 0 };
 for (const row of rows) counts[row.grade] += 1;
 const staticCount = rows.filter((r) => r.static).length;
-// CI refreshes 既有决策 on every commit, so failures can also show as "just now". Freshness ≠ fetch health.
+// CI refreshes existing decision on every commit, so failures can also show as "just now". Freshness ≠ fetch health.
 // CI refreshes git time on every commit, so failures can also show as "just now". Freshness does not indicate fetch health.
 const buildCounts = { ok: 0, skipped: 0, empty: 0, failed: 0, static: 0, unknown: 0 };
 for (const row of rows) buildCounts[row.buildKind] = (buildCounts[row.buildKind] || 0) + 1;

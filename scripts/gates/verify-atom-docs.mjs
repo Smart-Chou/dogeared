@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * verify-atom-docs.mjs — 该阶段 component documentation gate
+ * verify-atom-docs.mjs — this phase component documentation gate
  *
- * Determine 设计交付说明 §5 item 5 (15 atom documentation pages: props/slots/states/a11y/example)
- * Acceptance terms for 该阶段 card. Pure node + repository files, no browser needed:
+ * Determine design delivery spec §5 item 5 (15 atom documentation pages: props/slots/states/a11y/example)
+ * Acceptance terms for this phase card. Pure node + repository files, no browser needed:
  *
  * D1 15 document data points are in (src/pages/design/_docs/data/<slug>.json)
  *  D2 All seven fields present and non-empty: purpose/when not to use, Props, Slots, States, a11y, token allowlist, example
@@ -373,7 +373,7 @@ if (wantDist && existsSync(distDir)) {
 /* ───────────────────────── Output ───────────────────────── */
 
 let failed = 0;
-console.log("\nComponent docs gate (设计交付说明 §5 #5)\n");
+console.log("\nComponent docs gate (design delivery spec §5 #5)\n");
 for (const result of results) {
     const mark = result.ok ? "PASS" : "FAIL";
     if (!result.ok) failed += 1;

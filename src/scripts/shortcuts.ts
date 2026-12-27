@@ -4,7 +4,7 @@
  * It is `import()` only on the first press of `?` / `Ctrl-Cmd + /` (see ShortcutHelp.astro's persistent listener),
  * In the closed state, it downloads neither this chunk nor the overlay base.
  *
- * 该阶段, close broadcast `[data-overlay="shortcuts"]`, focus restore all handled by base; dialog native provides
+ * this phase, close broadcast `[data-overlay="shortcuts"]`, focus restore all handled by base; dialog native provides
  * `aria-modal`, close broadcast `ovl:close`, and focus restoration are all handled by the base; dialog natively provides
  * Esc / Tab cycling / `::backdrop`; this module only handles open/close, scroll lock, and initial focus.
  */

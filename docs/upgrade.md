@@ -8,7 +8,7 @@
 > `v2.1.0`. Only consumes npm package, no theme fork — readers see [`npm-consumer.md`](./npm-consumer.md)
 > — Package-level upgrade & rollback (incl. Node 22/24 × macOS/Linux matrix) in that post's §5–§7.
 >
-> Basis: `主题交付规范` §3.5 (version rules), §4 (overlay contract), §6.2–§6.4 (exit criteria & drills).
+> Basis: `theme delivery spec` §3.5 (version rules), §4 (overlay contract), §6.2–§6.4 (exit criteria & drills).
 > Related docs: `docs/overlay-contract.md` (T/O/X contract body), `docs/package-boundary.md` (three-package boundaries), `docs/deploy-matrix.md` (three-target deploy).
 
 ---
@@ -24,7 +24,7 @@ node scripts/gates/check-tokens.mjs && python3 scripts/gates/perf-budget.py dist
 git diff --stat -- src/config src/content src/data src/assets public/assets/note public/images   # ⑥ Must be 0 lines
 ```
 
-Any step red → `git reset --hard upgrade/rollback-<时间戳>` return (`node_modules` no rollback needed, just reinstall).
+Any step red → `git reset --hard upgrade/rollback-<timestamp>` return (`node_modules` no rollback needed, just reinstall).
 
 **Criteria**: `overlay_changed=0`, build exit 0, `check-tokens` 10/10, `perf-budget` 0 pages over-budget, O side `git diff` 0 lines, wall-clock ≤ 30 min.
 
@@ -57,9 +57,9 @@ Category truth has **exactly one source**: root `site.manifest.json`. `verify-ov
 
 | Category | Meaning | Upgrade behavior | Typical paths |
 |---|---|---|---|
-| **T · theme** | Theme code, full replace | `theme-sync --apply` overlay | `src/{components,layouts,pages,styles,utils,scripts,integrations}/**`、`packages/**`、`scripts/gates/**`、`astro.config.mjs`、`package.json`、`pnpm-lock.yaml`、`.github/workflows/*.yml`、`docs/{DESIGN,upgrade,…}.*` |
+| **T · theme** | Theme code, full replace | `theme-sync --apply` overlay | `src/{components,layouts,pages,styles,utils,scripts,integrations}/**`, `packages/**`, `scripts/gates/**`, `astro.config.mjs`, `package.json`, `pnpm-lock.yaml`, `.github/workflows/*.yml`, `docs/{DESIGN,upgrade,…}.*` |
 | **O · overlay** | Site identity/content/data/assets | **Never touch** | `src/config/{site,feature,ui,services}.ts`, `src/content/**`, `src/data/**` (except `i18n/`), `src/assets/**`, `public/assets/note/**`, `public/images/**`, `vercel.json`, `public/_headers`, `site.manifest.json`, `apps/demo/**`, `CHANGELOG.md` |
-| **X · Excluded** | Build/cache/review artifacts | Unchanged | `dist/`、`node_modules/`、`.astro/`、`test-results/reviews/**`、`AI 辅助配置` |
+| **X · Excluded** | Build/cache/review artifacts | Unchanged | `dist/`, `node_modules/`, `.astro/`, `test-results/reviews/**`, `AI config` |
 
 Two self-checks:
 
@@ -106,7 +106,7 @@ Watch four numbers in output:
 |---|---|---|
 | `theme_changed` | `>0` | `0` = no theme changes between two refs (wrong ref selected) |
 | `overlay_changed` | **`0`** | `>0` = this 'upgrade' also modifies site data → refuse to continue (see §7.3) |
-| `unclassified_changed` | **`0`** | `>0` = manifest missing rules , add `site.manifest.json` first |
+| `unclassified_changed` | **`0`** | `>0` = manifest missing rules, add `site.manifest.json` first |
 | `exclude_changed` | Any | X-side changes only reported, not blocked |
 
 ### 4.3 Apply
@@ -150,12 +150,12 @@ Run `node scripts/gates/verify-theme-readiness.mjs P10` again: it requires "site
 ### 4.6 Rollback
 
 ```bash
-git reset --hard upgrade/rollback-<时间戳>
+git reset --hard upgrade/rollback-<timestamp>
 git status --porcelain     # Must be 0 lines
 pnpm install --frozen-lockfile
 ```
 
-`dist/`, `node_modules/` are X class, not in git; rebuild after reset. **Don't** use `git clean -fd src` to wrap up — `src/content/article/` & `src/assets/` partial dirs live in `.gitignore`, `clean` would delete 87 posts (local overlay) as garbage.
+`dist/`, `node_modules/` are X class, not in git; rebuild after reset. **Don't** use `git clean -fd src` to wrap up — local articles in `src/content/article/` are tracked, while personal image directories under `src/assets/` remain in `.gitignore`, and `clean` would delete untracked local assets as garbage.
 
 ---
 
@@ -172,12 +172,12 @@ node scripts/gates/verify-theme-readiness.mjs --all --work /tmp/x --keep   # Swa
 | **P1 installable** | Fresh out dir assembly `apps/demo` + **real** `pnpm install --frozen-lockfile` + `astro build`, wall-clock ≤ 30:00, `dist` HTML ≥ 8 | PASS · 118 HTML · node_modules real install |
 | **P2 configurable** | Re-assemble build after changing overlay copy's `site.ts` title/domain: `git status --porcelain -- src/components packages` blank lines, new title appears in `dist/index.html` | PASS · theme side 0 lines · new title hits 11 times |
 | **P3 upgradable** | ① dry-run prints `theme_changed>0 overlay_changed=0 unclassified_changed=0`; ② clean clone `install + --apply + build:ci + check-tokens + perf-budget + verify-overlay` all exit 0, wall-clock ≤ 30:00, O side `git diff` 0 lines, drill copy into artifact; ③ `git reset --hard` workspace 0 lines | PASS · `theme_changed=3 overlay_changed=0` · O side 0 lines · rollback 0 lines |
-| **P7 quality** | clean clone (`git clone --depth 1 file://<repo>`, 0 posts) `install + build:ci + verify-overlay + verify-package-boundary + check-tokens + perf-budget` all exit 0 | PASS · 0 posts · 110 HTML · 4 gates all green |
+| **P7 quality** | clean clone (`git clone --depth 1 file://<repo>`, tracked local articles) `install + build:ci + verify-overlay + verify-package-boundary + check-tokens + perf-budget` all exit 0 | PASS · local articles · 4 gates all green |
 | **P10 Client Zero** | `theme.ref` (release tag) exists; `git diff <ref>..HEAD` T side 0 changes; every T file in assembly artifact **byte-identical** to that tag's blob (exception: `package.json` rewritten by assembly by design name/description; baseline-layer `theme-template/{src,public}` covered same-name T files compared to that layer's own blob; symlinks not content-compared) | PASS · compared=453 mismatch=0 |
 
-> Wall clock not part of the verdict: multiple local runs per item land in **25s–2m13s** (longest was P1 assembly+install+build), verdict always **≤30:00**. Exact numbers from `test-results/reviews/readiness/report.md` raw output — single-run seconds aren't the baseline .
+> Wall clock not part of the verdict: multiple local runs per item land in **25s–2m13s** (longest was P1 assembly+install+build), verdict always **≤30:00**. Exact numbers from `test-results/reviews/readiness/report.md` raw output — single-run seconds aren't the baseline.
 
-**Timing Metric** (P1/P3 both use a 30-minute criterion, ): Always "no `node_modules` narrow environment → install dependencies → build"; do not include time spent in the hot cache directory. Local `pnpm` store is pre-warmed, so install takes only seconds; retest using the same metric on other machines, do not use others' durations as a baseline.
+**Timing Metric** (P1/P3 both use a 30-minute criterion): Always "no `node_modules` narrow environment → install dependencies → build"; do not include time spent in the hot cache directory. Local `pnpm` store is pre-warmed, so install takes only seconds; retest using the same metric on other machines, do not use others' durations as a baseline.
 
 Gate **does not enter** `ci.yml`: The sum of five items is in minutes and requires two clones, making it an exit/release criterion, not a PR-level check (see `pnpm gates:all` for PR gate).
 
@@ -222,7 +222,7 @@ Actual results (2026-11-05, local Node 22.22.0 / pnpm 12.10.1):
 
 | Step | Results (local 2026-11-05) |
 |---|---|
-| dry-run | `theme_changed=3 overlay_changed=0 unclassified_changed=0`（`tokens.json` + `tokens.css` + `HeroMasthead.astro`） |
+| dry-run | `theme_changed=3 overlay_changed=0 unclassified_changed=0` (`tokens.json` + `tokens.css` + `HeroMasthead.astro`) |
 | install | `pnpm install --frozen-lockfile` **2.2s** (store pre-warmed) |
 | apply | `applied written=3 removed=0`, wall clock **1.3s** |
 | Build | clean clone (0 articles) `dist` **110** HTML, `build:ci` **25.3s** (astro 18.7s) |
@@ -233,9 +233,9 @@ Actual results (2026-11-05, local Node 22.22.0 / pnpm 12.10.1):
 | Rollback | After `reset --hard drill/pre-upgrade`: `git status --porcelain` 0 lines, `git diff` 0 lines |
 
 > The same criterion re-run in the exit gate (`verify-theme-readiness P3`) three times: 69.8s / 37.6s / 33.5s (`build:ci` 65.2s → 27.7s).
-> Variations between runs on the same machine with the same command stem from disk and load : 4 local runs fall between 25s–2m13s. The criterion is **≤30:00**; we do not narrow the budget due to a single fast run, nor expand it due to a single slow run.
+> Variations between runs on the same machine with the same command stem from disk and load: 4 local runs fall between 25s–2m13s. The criterion is **≤30:00**; we do not narrow the budget due to a single fast run, nor expand it due to a single slow run.
 
-> The drill is performed in an **independent clone** (`git clone --branch drill/pre-upgrade file://<repo>`), not on the main workspace: the main workspace has 89 articles (4 drafts, rendering 85 pages) in `.gitignore`, and any `reset/clean` might cause collateral damage. Clone with 0 articles → builds 110 pages; main workspace with the same command is **748 pages** (476 pages + 272 `/tag/*` stubs, stubs introduced by 该阶段). The page count difference stems from content and stubs, not the upgrade.
+> The drill is performed in an **independent clone** (`git clone --branch drill/pre-upgrade file://<repo>`), not on the main workspace: the main workspace has 89 articles (4 drafts, rendering 85 pages) in `.gitignore`, and any `reset/clean` might cause collateral damage. Clone with 0 articles → builds 110 pages; main workspace with the same command is **748 pages** (476 pages + 272 `/tag/*` stubs, stubs introduced by this phase). The page count difference stems from content and stubs, not the upgrade.
 
 **Keep drill refs**: `verify-theme-readiness P3` relies on `drill/pre-upgrade` + `drill/v2.1.0` to re-run the same criterion. Deleting them is equivalent to deleting exit evidence (`git tag -d drill/pre-upgrade && git branch -D drill/v2.1.0`).
 
@@ -250,7 +250,7 @@ grep -rc "import.meta.env.BASE_URL" src astro.config.mjs | grep -v ":0"   # No o
 grep -rn 'href="/' src --include=*.astro | wc -l                          # 46 locations (retested 2026-11-05)
 ```
 
-`user.github.io/repo/` Sub-path deployments will inevitably 404 today. To support this, 46 instances of `href="/…"` + 4 CSS `url("/…")` must be migrated to `BASE_URL`, which is 该阶段 (项目负责人 decision 既有决策①: "该阶段 only supports root path + documentation").
+`user.github.io/repo/` Sub-path deployments will inevitably 404 today. To support this, 46 instances of `href="/…"` + 4 CSS `url("/…")` must be migrated to `BASE_URL`, which is this phase (site owner decision existing decision 1: "this phase only supports root path + documentation").
 
 ### 7.2 GitHub Pages lacks 301 redirects and custom headers
 
@@ -271,11 +271,11 @@ These are not "upgrades breaking the site," but rather the **release action itse
 
 - When validating the "upgrade mechanism," use a **pure T range** (`drill/pre-upgrade → drill/v2.1.0` of §6); `overlay_changed` must be 0;
 - When upgrading across major versions, **commit** `CHANGELOG.md` / `site.manifest.json` changes separately (`chore(release):`); do not mix them into the same `theme-sync --apply` commit;
-- Whether to reclassify `CHANGELOG.md` as T (release records follow the theme; the wording of §3.5 actually supports this) is deferred to the 决策记录 — 该阶段 will not change the contract.
+- Whether to reclassify `CHANGELOG.md` as T (release records follow the theme; the wording of §3.5 actually supports this) is deferred to the decision log — this phase will not change the contract.
 
-### 7.4 Clean clones lack posts and some images
+### 7.4 Clean clones lack some images
 
-`.gitignore` contains `src/content/article/` and `src/assets/{note,coverimage,…}/`. A clean clone results in 0 posts, but `build:ci` still exits 0 (110 pages, list pages show empty state; P7 is the criterion). Posts are checked out from the content repo and are not part of this repo.
+`.gitignore` still contains some local personal asset directories such as `src/assets/{note,coverimage,…}/`. Articles in `src/content/article/` are tracked in this repository and are the deployment source; a clean clone builds with the committed local articles, while missing ignored personal images are expected to be absent.
 
 ### 7.5 OG image fonts are loaded via network
 
@@ -288,11 +288,11 @@ The route factory in `packages/og-image` accepts `fonts` overrides; if not provi
 | Symptom | Reason | Fix |
 |---|---|---|
 | `pnpm: command not found` | PATH does not include nvm/homebrew bin | `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"`; `verify-theme-readiness` will automatically scan nvm as a fallback and error explicitly if not found |
-| `git ref 不存在：v2.1.0` | Target tag not created | `git tag v2.1.0 <release commit>`; `git tag -l` checks existing tags |
+| `git ref does not exist: v2.1.0` | Target tag not created | `git tag v2.1.0 <release commit>`; `git tag -l` checks existing tags |
 | `overlay_changed>0` | O-side changes in the range (config/content/data changes, or release metadata, see §7.3) | Split O-side changes into independent commits; run upgrade on T-side only |
 | `unclassified_changed>0` | New files not categorized  | Add `rules`/`overrides` to `site.manifest.json`, then run `verify-overlay` |
-| `拒绝应用：以下 T 路径有未提交改动` | Dirty workspace | Commit `git stash` or first commit; tools will not overwrite uncommitted T files |
-| `theme.version ≠ 根 package.json version` | Versions not in lockstep | Four `package.json` (root + three packages) + `site.manifest.json` changed together |
+| `Refusing to apply: the following T paths have uncommitted changes, commit / stash before upgrade` | Dirty workspace | Commit `git stash` or first commit; tools will not overwrite uncommitted T files |
+| `theme.version=… ≠ root package.json version=…` | Versions not in lockstep | Four `package.json` (root + three packages) + `site.manifest.json` changed together |
 | P1/P3 Exceeds 30 minutes | Network / font download / cold store | Warm up store with `pnpm install` first, then re-test at fixed scale; record actual numbers in this section, do not relax budget |
 | P10 reports 'theme files modified after <tag>' | Modified T files after release | Either roll back those T changes or bump minor and re-tag — this is exactly the 'private fork drift' P10 prevents |
 

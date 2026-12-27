@@ -20,7 +20,7 @@
  *  3. Focus returns to thumbnail on close: fancybox's `placeFocusBack` (default true) focuses back
  * The current slide's triggerEl, i.e., the clicked `<a>`; this file does not change this path.
  * 4. reduced-motion: Check once during bind to disable fade/zoom/show/hide and carousel transitions,
- * combined with CSS animation/transition:none, ensuring zero running animations inside the lightbox (same logic for 该阶段 modal).
+ * combined with CSS animation/transition:none, ensuring zero running animations inside the lightbox (same logic for this phase modal).
  *
  * The thumbnail bar's horizontal scroll uses `type:"scrollable"` + CSS to override it into a native `overflow-x:auto`
  *  to horizontal strip (default scrollable is vertical sidebar). fancybox 6.1.15 Thumbs calculates
@@ -107,7 +107,7 @@ function decorateDialog(api: LightboxApi): void {
         const selected = slides.find((slide) => slide.classList.contains("is-selected"));
         const index = Number(selected?.getAttribute("index") ?? 0);
         const total = document.querySelectorAll(TRIGGER).length;
-        const caption = albumTitle() || (isZh() ? "相册大图" : "Photo");
+        const caption = albumTitle() || "Photo";
         for (const target of targets) {
             target.setAttribute(
                 "aria-label",

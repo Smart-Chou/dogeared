@@ -5,7 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { startStaticServer, type StaticServer } from "./_support/static-server";
 
 /**
- * State-level visual baselines — 该阶段 / §7.2.
+ * State-level visual baselines — this phase / §7.2.
  *
  * The page-level suite (`pages.visual.spec.ts`) only ever screenshots the `ok` branch. The
  * three entity pages each have a user-visible **empty** and **error** branch as well, and
@@ -21,7 +21,7 @@ import { startStaticServer, type StaticServer } from "./_support/static-server";
  * `EntityStatus` is `ok | empty | error` (`src/types/entities.ts`) — the contract defines no
  * `loading` value and the three templates have no loading branch, so there is no loading state
  * here to screenshot. §7.2 also lists `loading` and `filtered-empty`: both need code that lives
- * on the unmerged `visual-baseline` branch (既有决策 "pending"). Regenerating against
+ * on the unmerged `visual-baseline` branch (existing decision "pending"). Regenerating against
  * `main` would record the `ok` layout under those names, which is why they are absent instead
  * of faked. When that branch lands: add the state to `STATES` below, extend `STATES` in
  * `scripts/visual/build-state-baseline.mjs`, and regenerate — the matrix is derived, not

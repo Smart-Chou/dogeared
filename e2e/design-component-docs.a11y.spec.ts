@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * a11y + structure gate for the 22 legacy UI docs pages — 该阶段 (11 pages) + (11 pages).
+ * a11y + structure gate for the 22 legacy UI docs pages — this phase (11 pages) + (11 pages).
  *
  * Same criteria as `design-atom-docs.a11y.spec.ts`, but **example area exception**:
  *

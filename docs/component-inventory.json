@@ -11,7 +11,7 @@
         "total": 51
     },
     "slug_rules": {
-        "atom": "atom/molecule keeps short names: button / card / pagination (15 entries = 12 from 该阶段 + 3 from 该阶段)",
+        "atom": "atom/molecule keeps short names: button / card / pagination (15 entries = 12 from this phase + 3 from this phase)",
         "ui": "When legacy UI shares a name with an atom, add the `ui-` prefix: ui-button / ui-card; otherwise same rules as atoms",
         "layout": "Pure slot containers under UI/ with no props / state / styles are excluded from the UI doc denominator, marked status=excluded with a reason",
         "doc_url": {

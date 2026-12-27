@@ -6,8 +6,8 @@ import path from "node:path";
 /**
  * Essays / Kudos acceptance
  *
- * Coverage (page-level criteria for `页面交付规范` §3.0 + card-specific):
- *  1. Route 200: `/talks/`, `/en/talks/`, `/donate/`, `/en/donate/`
+ * Coverage (page-level criteria for `page delivery spec` §3.0 + card-specific):
+ *  1. Route 200: `/talks/`, `/talks/`, `/donate/`, `/donate/`
  * 2. Exactly 1 <h1>; title hierarchy doesn't skip (both pages, dual languages)
  *  3. light/dark × 390/768/1440: no horizontal overflow
  *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
@@ -29,8 +29,8 @@ const THEMES = ["light", "dark"] as const;
 const VIEWPORTS = [390, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
-const TALKS = { key: "talks", url: "/talks/", en: "/en/talks/", shell: ".talks" } as const;
-const DONATE = { key: "donate", url: "/donate/", en: "/en/donate/", shell: ".donations" } as const;
+const TALKS = { key: "talks", url: "/talks/", shell: ".talks" } as const;
+const DONATE = { key: "donate", url: "/donate/", shell: ".donations" } as const;
 const PAGES = [TALKS, DONATE] as const;
 
 const EVIDENCE_DIR =
@@ -60,10 +60,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
 
 test.describe("routes", () => {
     for (const page_ of PAGES) {
-        for (const [lang, url] of [
-            ["zh", page_.url],
-            ["en", page_.en],
-        ] as const) {
+        for (const [lang, url] of [["en", page_.url]] as const) {
             test(`route 200 ${page_.key} ${lang}`, async ({ page }) => {
                 const response = await page.goto(url, { waitUntil: "load" });
                 expect(response?.status(), `GET ${url}`).toBe(200);
@@ -84,7 +81,7 @@ test.describe("routes", () => {
             "data-talks-status",
             "data-talks-total",
         ]);
-        const talksEn = await read(TALKS.en, TALKS.shell, [
+        const talksEn = await read(TALKS.url, TALKS.shell, [
             "data-talks-status",
             "data-talks-total",
         ]);
@@ -96,7 +93,7 @@ test.describe("routes", () => {
             "data-donate-total",
             "data-donate-accounts",
         ]);
-        const donateEn = await read(DONATE.en, DONATE.shell, [
+        const donateEn = await read(DONATE.url, DONATE.shell, [
             "data-donate-status",
             "data-donate-total",
             "data-donate-accounts",
@@ -110,7 +107,7 @@ test.describe("routes", () => {
 
 test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async ({ page }) => {
     for (const page_ of PAGES) {
-        for (const url of [page_.url, page_.en]) {
+        for (const url of [page_.url]) {
             await page.goto(url, { waitUntil: "load" });
             const headings = await page.evaluate((sel) => {
                 const root = document.querySelector(sel) ?? document;
@@ -141,7 +138,7 @@ test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async
 /* ───────────────────────── 3. Horizontal Overflow ───────────────────────── */
 
 for (const page_ of PAGES) {
-    test(`overflow ${page_.key}（light/dark × 390/768/1440）`, async ({ page }) => {
+    test(`overflow ${page_.key} (light/dark x 390/768/1440)`, async ({ page }) => {
         for (const theme of THEMES) {
             for (const width of VIEWPORTS) {
                 await page.setViewportSize({ width, height: 900 });
@@ -614,7 +611,7 @@ test("All icons from closed set: 0 fallback? in page body", async ({ page }) => 
     }
 });
 
-/* ───────────────── 9c. 该阶段 Sponsorship Page Structure Contract (...) ───────────────── */
+/* ───────────────── 9c. this phase Sponsorship Page Structure Contract (...) ───────────────── */
 
 test("Container properties complete, exactly one h1.donations-title#donate-title", async ({
     page,
@@ -683,7 +680,7 @@ test("3-column payment cards, QR codes have alt/src, PayPal external links use h
 
     expect(cards.tracks, "≥1024 must be 3 columns").toBe(3);
     expect(cards.cards).toHaveLength(3);
-    expect(cards.cards.map((card) => card.name)).toEqual(["微信支付", "支付宝", "PayPal"]);
+    expect(cards.cards.map((card) => card.name)).toEqual(["WeChat Pay", "Alipay", "PayPal"]);
 
     for (const card of cards.cards) {
         expect(card.src, `${card.name}: code image must have src`).toBeTruthy();
@@ -723,7 +720,7 @@ test("Annual Ledger = table + caption + th[scope], with zero amount and zero pro
 
     const text = await ledger.innerText();
     // No real data → do not render amounts, do not render progress overlays, do not write 0, do not copy numbers from design mockups
-    expect(text, "ledger must not contain amounts").not.toMatch(/[¥￥$]\s?\d/);
+    expect(text, "ledger must not contain amounts").not.toMatch(/[\u00A5\uFFE5$]\s?\d/);
     expect(text, "ledger must not contain percentage progress").not.toMatch(/\d\s?%/);
     expect(text).not.toContain("1,420");
     expect(text).not.toContain("68%");
@@ -759,13 +756,13 @@ test("Contributors count = total, Q&A has 3 non-empty entries, Acknowledgments a
         expect(item.q.length, "question must not be empty").toBeGreaterThan(4);
         expect(item.a.length, "answer must not be empty").toBeGreaterThan(20);
         expect(item.foot.length, "footnote must not be empty").toBeGreaterThan(4);
-        expect(item.q).not.toContain("待补充");
-        expect(item.a).not.toContain("待补充");
+        expect(item.q).not.toContain("TBD");
+        expect(item.a).not.toContain("TBD");
     }
     expect(faq.map((item) => item.q)).toEqual([
-        "赞助款项会用到哪里？",
-        "赞助后如何登上芳名录？",
-        "可以完全保持匿名吗？",
+        "Where does the money go?",
+        "How do I get onto the supporters list?",
+        "Can I stay completely anonymous?",
     ]);
 
     await expect(page.locator(`${DONATE.shell} .donations-thanks`)).toHaveCount(1);
@@ -773,26 +770,21 @@ test("Contributors count = total, Q&A has 3 non-empty entries, Acknowledgments a
 
 test("G-08: 0 placeholder fake data in page body (including 4 cleared names)", async ({ page }) => {
     const patterns = [
-        "示例",
-        "样例",
+        "Example",
         "sample-",
         "placeholder",
         "Lorem",
-        "待替换",
-        "待补充",
-        "seed（",
+        "TBD",
+        "TBC",
+        "seed(",
         "TODO",
         "FIXME",
-        "张三",
-        "李四",
-        "王五",
-        "赵六",
-        "吴十",
-        "郑十一",
-        "测试用户",
+        "John Doe",
+        "Jane Doe",
+        "test user",
     ];
 
-    for (const url of [DONATE.url, DONATE.en]) {
+    for (const url of [DONATE.url]) {
         await page.goto(url, { waitUntil: "load" });
         const html = (await page.locator(DONATE.shell).innerHTML()).toLowerCase();
         const hits = patterns.filter((pattern) => html.includes(pattern.toLowerCase()));
@@ -871,7 +863,7 @@ test("Mobile (375 / 390): Payment cards and Q&A in single column, Ledger cardifi
     }
 });
 
-/* ───────────────── 9d. 该阶段 Essay Page Structure Contract (...) ───────────────── */
+/* ───────────────── 9d. this phase Essay Page Structure Contract (...) ───────────────── */
 
 test("Container properties complete, exactly one h1.talks-title#talks-title", async ({ page }) => {
     const response = await page.goto(TALKS.url, { waitUntil: "load" });
@@ -912,7 +904,7 @@ test("Hero chip — count always present; tag count / latest time rendered condi
     expect(probe.chips.length, "Count chip always present").toBeGreaterThanOrEqual(1);
     expect(probe.chips[0]?.text, "First chip is count").toContain(String(total));
 
-    const tagChips = probe.chips.filter((chip) => /\d+\s*(个话题|topics)/.test(chip.text));
+    const tagChips = probe.chips.filter((chip) => /\d+\s*topics/.test(chip.text));
     expect(tagChips.length, "Tag count chip only when tags>0").toBe(probe.topics > 0 ? 1 : 0);
 
     const newestChips = probe.chips.filter((chip) => /\d{4}/.test(chip.text));
@@ -1182,11 +1174,11 @@ function expectAttr(html: string, name: string, value: string, label = `${name}=
 }
 
 for (const state of ["empty", "error"] as const) {
-    test(`Notes ${state} state: full page builds successfully, page main body still present (zh + en)`, async () => {
+    test(`Notes ${state} state: full page builds successfully, page main body still present`, async () => {
         test.setTimeout(600_000);
         const outDir = buildFixture("talks", state);
 
-        for (const route of ["talks", "en/talks"]) {
+        for (const route of ["talks"]) {
             const html = readBuilt(outDir, route);
             expectAttr(html, "data-talks-status", state, `${route}: status must be ${state}`);
             expect(html, `${route}: Not a single note may render`).not.toContain(
@@ -1198,7 +1190,7 @@ for (const state of ["empty", "error"] as const) {
         const zh = readBuilt(outDir, "talks");
         if (state === "empty") {
             expect(zh, "Empty state block").toContain("data-talks-empty");
-            expect(zh, "Empty state copy").toContain("还没有随笔");
+            expect(zh, "Empty state copy").toContain("No talks yet");
             expect(zh, "Empty state does not render topic cloud").not.toContain("talks-topics");
             expect(zh, "Empty state does not render filter bar").not.toContain("talks-filters");
         } else {
@@ -1215,11 +1207,11 @@ for (const state of ["empty", "error"] as const) {
         );
     });
 
-    test(`Appreciation ${state} state: full page builds successfully, zero code images when payment methods = 0 (zh + en)`, async () => {
+    test(`Appreciation ${state} state: full page builds successfully, zero code images when payment methods = 0`, async () => {
         test.setTimeout(600_000);
         const outDir = buildFixture("donate", state);
 
-        for (const route of ["donate", "en/donate"]) {
+        for (const route of ["donate"]) {
             const html = readBuilt(outDir, route);
             expectAttr(html, "data-donate-status", state, `${route}: status must be ${state}`);
             expectAttr(html, "data-donate-accounts", "0", `${route}: no payment methods injected`);
@@ -1242,7 +1234,7 @@ for (const state of ["empty", "error"] as const) {
         const zh = readBuilt(outDir, "donate");
         if (state === "empty") {
             expect(zh, "Empty state block").toContain("data-donate-empty");
-            expect(zh, "Empty state copy").toContain("还没有赞赏记录");
+            expect(zh, "Empty state copy").toContain("No donation records yet");
             expect(zh, "Prompt for unconfigured payment method").toContain(
                 "data-donate-no-methods",
             );
@@ -1266,7 +1258,7 @@ test("Appreciation no-accounts state (fifth state): build succeeds, 0 code image
     test.setTimeout(600_000);
     const outDir = buildFixture("donate", "no-accounts");
 
-    for (const route of ["donate", "en/donate"]) {
+    for (const route of ["donate"]) {
         const html = readBuilt(outDir, route);
         // Current fixture also empties ledger → status=empty, accounts=0 ( explicitly states this constraint)
         expectAttr(html, "data-donate-status", "empty", `${route}: no-accounts status`);
@@ -1303,7 +1295,7 @@ for (const page_ of PAGES) {
             { name: `${page_.key}-light-1440.png`, theme: "light" as Theme, width: 1440 },
             { name: `${page_.key}-dark-1440.png`, theme: "dark" as Theme, width: 1440 },
             { name: `${page_.key}-light-390.png`, theme: "light" as Theme, width: 390 },
-            // 该阶段 onward both pages require 375 evidence ( mobile minimum)
+            // this phase onward both pages require 375 evidence ( mobile minimum)
             { name: `${page_.key}-light-375.png`, theme: "light" as Theme, width: 375 },
         ];
 

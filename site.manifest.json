@@ -1,6 +1,6 @@
 {
     "manifestVersion": 1,
-    "$comment": "站点 overlay 清单：T = 主题代码（升级时整体替换）；O = 站点 overlay（升级永不触碰）；X = 排除（构建产物、缓存与非主题文件）。判据：node scripts/gates/verify-overlay.mjs --report → unclassified=0。契约：docs/overlay-contract.md。",
+    "$comment": "Site overlay manifest: T = theme code (replaced wholesale on upgrade); O = site overlay (never touched on upgrade); X = excluded (build artifacts, cache, and non-theme files). Criteria: node scripts/gates/verify-overlay.mjs --report → unclassified=0. Contract: docs/overlay-contract.md.",
     "theme": {
         "name": "dogeared",
         "package": "dogeared",
@@ -9,19 +9,14 @@
         "repository": "https://github.com/smart-chou/dogeared"
     },
     "planBaseline": {
-        "files": 770,
-        "source": "公开导出基线"
+        "files": 735,
+        "source": "public export baseline"
     },
     "changeLog": [
         {
-            "decision": "public-2026-12-25",
-            "date": "2026-12-25",
-            "summary": "公开源码导出：补齐 overlay 基线、公开清单与可运行门禁。"
-        },
-        {
-            "decision": "public-2026-12-25-readme-zh",
-            "date": "2026-12-25",
-            "summary": "补充 README_zh.md 的 T 分类，保持主题文档覆盖完整。"
+            "decision": "public-2026-12-27",
+            "date": "2026-12-27",
+            "summary": "Public source export: complete the overlay baseline, public manifest, and runnable gates."
         }
     ],
     "classes": {
@@ -82,7 +77,6 @@
                 ".gitignore",
                 ".env.example",
                 "README.md",
-                "README_zh.md",
                 "CONTRIBUTING.md",
                 "AGENTS.md",
                 "rules/**",
@@ -160,10 +154,6 @@
         },
         {
             "path": "src/styles/global.css",
-            "class": "T"
-        },
-        {
-            "path": "src/data/i18n/zh.json",
             "class": "T"
         },
         {

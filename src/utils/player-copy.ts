@@ -5,14 +5,14 @@ import { getLocale, t } from "~/utils/i18n";
  *
  * Why this layer:
  *  1. Player static copy must come from i18n dictionary, not hard-coded in component (G1); see
- *  `决策记录`'s 既有决策.
+ *  `decision log`'s existing decision.
  *  2. **Cannot import dictionary in client chunk** (`src/scripts/site-player.ts` is lazy-loaded on-demand
  *  import block, stuffing 10 dictionaries would blow the 4KB gz budget registered by §7), so copy
  *  resolved server-side, written as 13+1 key JSON onto page mount marker, script reads.
  *  3. Same idea as `music-player.ts`'s `data-copy-*` (page provides copy, module locale-agnostic), just all 14 keys at once, saves 14 attrs.
  *  unrelated), just supplies all 14 keys here at once, saving 14 attributes.
  *
- * Key set matches item 9 of `播放器规格` §7; `seek` currently has no consumers
+ * Key set matches item 9 of `player spec` §7; `seek` currently has no consumers
  * (live streams do not render a progress bar), reserved for future on-demand sources.
  *
  * Runs only on the server (build time): referenced by `SitePlayerCopy.astro`'s frontmatter,

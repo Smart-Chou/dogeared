@@ -1,7 +1,7 @@
 {
     "name": "dogeared",
     "version": "2.1.2",
-    "description": "Dogeared — a warm editorial blog theme for Astro: Pagefind search, optional Waline comments, PWA, zh-CN/en i18n.",
+    "description": "Dogeared — a warm editorial blog theme for Astro: Pagefind search, optional Waline comments, PWA, English i18n.",
     "type": "module",
     "private": true,
     "scripts": {
@@ -17,7 +17,7 @@
         "type-check": "tsc --noEmit",
         "new-post": "bash scripts/new-post.sh",
         "preinstall": "npx only-allow pnpm",
-        "fetch:all": "pnpm run talks & pnpm run douban & pnpm run friends & pnpm run bangumi & pnpm run popular & pnpm run stats & pnpm run icons",
+        "fetch:all": "pnpm run talks && pnpm run douban && pnpm run friends && pnpm run bangumi && pnpm run popular && pnpm run stats && pnpm run icons",
         "icons": "node scripts/generate-icons.js",
         "talks": "node scripts/fetch-talks.mjs",
         "douban": "node scripts/fetch-douban.mjs",
@@ -73,7 +73,7 @@
         "test:visual:states": "PW_SKIP_PREVIEW=1 playwright test e2e/pages-states.visual.spec.ts",
         "test:visual:organism": "playwright test e2e/pages-radio.visual.spec.ts",
         "audit:a11y": "playwright test e2e/export-audit.spec.ts",
-        "audit:a11y:smoke": "AUDIT_BASELINE=0 AUDIT_ROUTES='/ /en/ /blog/1/ /archives/ /tags/ /culture/ /bangumi/ /douban/ /cookies/ /radio/ /design/components/author/ /404.html' playwright test e2e/export-audit.spec.ts",
+        "audit:a11y:smoke": "AUDIT_BASELINE=0 AUDIT_ROUTES='/ /blog/1/ /archives/ /tags/ /culture/ /bangumi/ /douban/ /cookies/ /radio/ /design/components/author/ /404.html' playwright test e2e/export-audit.spec.ts",
         "icons:check": "node scripts/generate-icons.js --check",
         "copy:vendor-css": "node scripts/copy-vendor-css.mjs"
     },
@@ -88,7 +88,7 @@
         "@fancyapps/ui": "^6.1.15",
         "@pagefind/component-ui": "^1.6.0",
         "@swup/astro": "^1.8.0",
-        "@waline/client": "^3.17.0",
+        "@waline/client": "^3.18.0",
         "astro": "^7.5.2",
         "astro-expressive-code": "^0.44.4",
         "astro-icon": "^1.2.0",
@@ -123,7 +123,7 @@
         "@changesets/cli": "^3.2.0",
         "@iconify-json/logos": "^1.2.21",
         "@iconify-json/mingcute": "^1.2.10",
-        "@iconify-json/tabler": "^1.2.52",
+        "@iconify-json/tabler": "^1.2.53",
         "@iconify/utils": "^3.1.8",
         "@playwright/test": "1.66.1",
         "@types/hast": "^3.0.5",
@@ -135,7 +135,7 @@
         "prettier-plugin-astro": "^0.14.1",
         "standard-version": "^9.5.0",
         "typescript": "^5.9.3",
-        "vite": "^8.4.4",
+        "vite": "^8.4.5",
         "vite-plugin-pwa": "^2.0.0",
         "vitest": "^5.1.2",
         "yaml": "2.9.1"

@@ -2,15 +2,15 @@
 /**
  * verify-doc-drift.mjs — DESIGN.md §5.6 ↔ Component Doc Data Drift Gate
  *
- * Determine `页面交付规范` §7.2 / §3 该阶段:
+ * Determine `page delivery spec` §7.2 / §3 this phase:
  * Change DESIGN.md §5.6 (props / states / contrast) without syncing `_docs/data/*.json` → red;
- * This card only validates **machine-decidable parts**: contrast numbers and token names; does not validate copy semantics (semantics via 该阶段 review).
+ * This card only validates **machine-decidable parts**: contrast numbers and token names; does not validate copy semantics (semantics via this phase review).
  *
  * Criterion
  *  D1 spec parseable: each JSON's `spec` points to DESIGN.md's §5.6.N, and subsection titles match `name`
  *  D2 source consistent: `data.source` file exists, and directory level (atom / molecule) matches `layer`
  *  D3 contrast numbers: every light / dark number must be in §5.6.13-B table's measured column (incl. "≥" threshold values via threshold column);
- *  "—"/"N/A" are explicit exemptions; values tagged with decision ID (决策编号) not booked in §5.6.13-B, listed separately as exemptions
+ *  "—"/"N/A" are explicit exemptions; values tagged with decision ID (decision number) not booked in §5.6.13-B, listed separately as exemptions
  *  D4 token names: JSON token allowlist must be findable in corresponding §5.6 subsection (supports `--space-1 / 3 / 4`
  *  compact syntax and `--color-status-{info|success}-{bg|fg}` brace expansion); known gaps frozen in FROZEN_TOKEN_GAPS,
  *  new gap → red, gap resolved → print "can tighten"
@@ -42,7 +42,7 @@ const DATA_DIR_REL = "src/pages/design/_docs/data";
 
 /**
  * 2026-11-04 actual token name gap (JSON wrote, DESIGN.md section didn't write verbatim).
- * These are 该阶段 rewrite 23 documents while adding DESIGN.md work; this card border is not allowed to modify DESIGN.md.
+ * These are this phase rewrite 23 documents while adding DESIGN.md work; this card border is not allowed to modify DESIGN.md.
  * Only decrease, not increase: adding one will FAIL; after resolution, delete from this table (script will prompt).
  */
 const FROZEN_TOKEN_GAPS = {
@@ -56,7 +56,7 @@ const FROZEN_TOKEN_GAPS = {
     "tag.json": ["--color-fg-muted", "--font-sans", "--ease-standard"],
 };
 
-/** Mark the contrast row with decision number (value from 决策记录, not in §5.6.13-B table). Freeze 1 row. */
+/** Mark the contrast row with decision number (value from decision log, not in §5.6.13-B table). Freeze 1 row. */
 const FROZEN_DECISION_ROWS = 1;
 
 /**
@@ -233,7 +233,7 @@ for (const file of dataFiles) {
     let contrastRows = 0;
     for (const row of data.a11y?.contrast ?? []) {
         contrastRows += 1;
-        if (/以既有决策为准/.test(row.threshold ?? "")) {
+        if (/existing decision/.test(row.threshold ?? "")) {
             decisionRows.push(`${file}: [${row.pair}] (${row.threshold})`);
             continue;
         }
@@ -243,10 +243,7 @@ for (const file of dataFiles) {
                 numberProblems.push(`${file}: [${row.pair}] ${key} is empty`);
                 continue;
             }
-            if (
-                /[—–]|不适用|未单独测量|not applicable|not measured separately/i.test(raw) &&
-                !/\d/.test(raw)
-            )
+            if (/[—–]|not applicable|not measured separately/i.test(raw) && !/\d/.test(raw))
                 continue;
             const numbers = raw.match(/\d+\.\d+/g) ?? [];
             const isThreshold = /[≥≤<>]/.test(raw);
@@ -365,7 +362,7 @@ if (sectionOnly.length) {
 }
 if (decisionRows.length) {
     console.log("");
-    console.log("Decision-number exemptions (values from 决策记录, not in §5.6.13-B):");
+    console.log("Decision-number exemptions (values from decision log, not in §5.6.13-B):");
     for (const row of decisionRows) console.log(`  · ${row}`);
 }
 

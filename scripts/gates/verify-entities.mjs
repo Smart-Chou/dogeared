@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * verify-entities.mjs — Presentation Layer Entity Contract Gate (该阶段; extended to devices / games)
+ * verify-entities.mjs — Presentation Layer Entity Contract Gate (this phase; extended to devices / games)
  *
  * Usage
  *  node scripts/gates/verify-entities.mjs # validate
@@ -23,7 +23,7 @@
  *  then layer each spec's built-in `negatives()` value-level bad samples; legacy data must be judged stale and not fail
  *  E9 optional field negative self-check (gate-generated): type error / enum out of range / regex / numeric overflow / cross-field contradiction,
  *  samples assembled from `sample()` + `optionalFields` declarations; no hard-coded samples in gate
- *  E10 referential integrity: `Skill.relatedProjects ⊂ projects.id` dangling = FAIL; `relatedArticles` content repo unavailable → WARN
+ *  E10 referential integrity: `Skill.relatedProjects ⊂ projects.id` dangling = FAIL; `relatedArticles` local articles unavailable → WARN
  *  E11 real data `dropped = 0` hard assertion (per entity into `--json` and report header)
  *
  * E8 why data-driven (co-signed): old version hard-coded bad samples in two validators; new entity passed even if
@@ -59,7 +59,7 @@ const ENTITIES = [
         dataExport: "projects",
         metaExport: "projectsMeta",
         specExport: "projectSpec",
-        pages: ["src/pages/projects/index.astro", "src/pages/en/projects/index.astro"],
+        pages: ["src/pages/projects/index.astro"],
         nav: "/projects/",
     },
     {
@@ -69,7 +69,7 @@ const ENTITIES = [
         dataExport: "skills",
         metaExport: "skillsMeta",
         specExport: "skillGroupSpec",
-        pages: ["src/pages/skills/index.astro", "src/pages/en/skills/index.astro"],
+        pages: ["src/pages/skills/index.astro"],
         nav: "/skills/",
     },
     {
@@ -79,7 +79,7 @@ const ENTITIES = [
         dataExport: "devices",
         metaExport: "devicesMeta",
         specExport: "deviceSpec",
-        pages: ["src/pages/devices/index.astro", "src/pages/en/devices/index.astro"],
+        pages: ["src/pages/devices/index.astro"],
         nav: "/devices/",
     },
     {
@@ -89,7 +89,7 @@ const ENTITIES = [
         dataExport: "games",
         metaExport: "gamesMeta",
         specExport: "gameSpec",
-        pages: ["src/pages/games/index.astro", "src/pages/en/games/index.astro"],
+        pages: ["src/pages/games/index.astro"],
         nav: "/games/",
     },
     {
@@ -99,7 +99,7 @@ const ENTITIES = [
         dataExport: "timeline",
         metaExport: "timelineMeta",
         specExport: "timelineSpec",
-        pages: ["src/pages/timeline/index.astro", "src/pages/en/timeline/index.astro"],
+        pages: ["src/pages/timeline/index.astro"],
         nav: "/timeline/",
     },
     {
@@ -109,7 +109,7 @@ const ENTITIES = [
         dataExport: "music",
         metaExport: "musicMeta",
         specExport: "musicSpec",
-        pages: ["src/pages/music/index.astro", "src/pages/en/music/index.astro"],
+        pages: ["src/pages/music/index.astro"],
         nav: "/music/",
     },
     {
@@ -119,7 +119,7 @@ const ENTITIES = [
         dataExport: "albums",
         metaExport: "albumsMeta",
         specExport: "albumSpec",
-        pages: ["src/pages/albums/index.astro", "src/pages/en/albums/index.astro"],
+        pages: ["src/pages/albums/index.astro"],
         nav: "/albums/",
     },
 ];
@@ -333,7 +333,7 @@ function checkContractVersion(contract) {
         actual === EXPECTED_CONTRACT_VERSION
             ? []
             : [
-                  `Version ${actual} ≠ ${EXPECTED_CONTRACT_VERSION}: align entities.ts with 实体契约文档 §2.3 first`,
+                  `Version ${actual} ≠ ${EXPECTED_CONTRACT_VERSION}: align entities.ts with entity contract doc §2.3 first`,
               ],
     );
 }
@@ -597,7 +597,7 @@ function checkSkillRefs(groups, projectIds, articleSlugs) {
             for (const slug of item.relatedArticles ?? []) {
                 if (articleSlugs === null)
                     warnings.push(
-                        `${where}.relatedArticles not validated (content repo unavailable)`,
+                        `${where}.relatedArticles not validated (local articles unavailable)`,
                     );
                 else if (!articleSlugs.has(slug))
                     warnings.push(`${where}.relatedArticles points to missing article:${slug}`);
@@ -611,7 +611,7 @@ function checkReferences(modules) {
     const problems = [];
     const projects = modules.get("projects")?.projects ?? [];
     const projectIds = new Set(projects.map((project) => project.id));
-    const dir = path.join(repoRoot, "src/content/article"); // Private content in.gitignore
+    const dir = path.join(repoRoot, "src/content/article");
     const files = existsSync(dir) ? readdirSync(dir).filter((file) => /\.mdx?$/.test(file)) : [];
     const articleSlugs =
         files.length > 0 ? new Set(files.map((file) => file.replace(/\.mdx?$/, ""))) : null;
@@ -640,7 +640,7 @@ function checkReferences(modules) {
 
     const source =
         articleSlugs === null
-            ? "Content repo unavailable → relatedArticles downgraded to WARN"
+            ? "Local articles unavailable → relatedArticles downgraded to WARN"
             : `${articleSlugs.size} articles verifiable`;
     return check(
         "E10",
@@ -681,7 +681,7 @@ function checkDropped(contract, entityResults) {
 /* ───────────────────────── Main Flow ───────────────────────── */
 
 async function main() {
-    console.log("dogeared · Presentation-layer entity gate (该阶段; plus E2b/E2c/E9–E11)");
+    console.log("dogeared · Presentation-layer entity gate (this phase; plus E2b/E2c/E9–E11)");
     console.log(`  repo   ${repoRoot}`);
     console.log(`  Baseline date ${today}(VERIFY_ENTITIES_TODAY overridable)`);
     console.log("");

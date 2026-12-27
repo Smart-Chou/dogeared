@@ -1,12 +1,12 @@
 # DESIGN.md · dogeared Design System Source of Truth v1.2.0
 
 > **Status**: v1.2.0 (New §5.7 organism spec family + §5.7.1 SitePlayer) · 2026-11-12 · Version determination see §8.1
-> **Owner**: 设计 (`协作规范` §2) · **Acceptance**: 项目验收 judged item by item according to §9 in this document · **Visual Direction Sign-off**: 项目负责人 (Zhou Cong)
-> **Upstream Documents**: `设计交付说明` (该阶段 Goals and Deliverables), `产品边界说明` (Product Definition and P5 Design Contract)
-> **Downstream Consumers**: `tokens.json` , 12 core components , component documentation and visual baseline , gate 
-> **Superseding Relationship**: This document supersedes `旧版设计文档` (v1 skin archive, frozen and no longer updated). **In case of conflict, this document prevails.**
-> **v1.2 Merged (2026-11-12)**: Incorporated preliminary drafts (`播放器规格`) of the site-level floating player `SitePlayer` into **§5.7**. A new "organism component specification" family has been created – components with lifecycles / cross-page singletons / third-party network dependencies cannot use §5.6's "JS 0 bytes + props render" criteria. Simultaneously, expanded the semantics of `--z-overlay` (§3.11), added row 16 to the layer table (§4.5), registered three implementation exceptions (§6.2 X6), and opened a numbered exception for JS budget (§7). **The token values and keys in §3 remain unchanged**, so the 1.2.0 version sync for `tokens.json` is only for version number consistency, not color value/metric changes; the visual baseline is not re-issued.
-> **v1.1 Merged (2026-11-02)**: 项目负责人 provided preliminary UI (see `视觉基线说明`) for Google Stitch as the 该阶段 visual baseline. `tokens.json` has been implemented according to it. This document's §3.3–§3.12 have been rewritten according to the same JSON (this card) – **the documentation and JSON are now a single set of values**, eliminating the "which one prevails" fallback. Differences, derivations, and original values can be found in §3.14 (history).
+> **Owner**: Design (`collaboration spec` §2) · **Acceptance**: acceptance review judged item by item according to §9 in this document · **Visual Direction Sign-off**: site owner (Zhou Cong)
+> **Upstream Documents**: `design delivery spec` (this phase Goals and Deliverables), `product boundary spec` (Product Definition and P5 Design Contract)
+> **Downstream Consumers**: `tokens.json`, 12 core components, component documentation and visual baseline, gate
+> **Superseding Relationship**: This document supersedes `legacy design doc` (v1 skin archive, frozen and no longer updated). **In case of conflict, this document prevails.**
+> **v1.2 Merged (2026-11-12)**: Incorporated preliminary drafts (`player spec`) of the site-level floating player `SitePlayer` into **§5.7**. A new "organism component specification" family has been created – components with lifecycles / cross-page singletons / third-party network dependencies cannot use §5.6's "JS 0 bytes + props render" criteria. Simultaneously, expanded the semantics of `--z-overlay` (§3.11), added row 16 to the layer table (§4.5), registered three implementation exceptions (§6.2 X6), and opened a numbered exception for JS budget (§7). **The token values and keys in §3 remain unchanged**, so the 1.2.0 version sync for `tokens.json` is only for version number consistency, not color value/metric changes; the visual baseline is not re-issued.
+> **v1.1 Merged (2026-11-02)**: site owner provided preliminary UI (see `visual baseline spec`) for Google Stitch as the this phase visual baseline. `tokens.json` has been implemented according to it. This document's §3.3–§3.12 have been rewritten according to the same JSON (this card) – **the documentation and JSON are now a single set of values**, eliminating the "which one prevails" fallback. Differences, derivations, and original values can be found in §3.14 (history).
 > **CSS Architecture (2026-11-02)**: Tailwind removed; components use Astro scoped styles / `src/styles/` native CSS; tokens follow `tokens.json → tokens.css`; no utility classes, `@apply`, `@theme`.
 > **Nature**: This is a **contract**, not an inspiration board. Items written here must be machine-checkable or verifiable by a third party.
 
@@ -16,12 +16,12 @@
 
 | Who are you | Which sections to read | What will you produce |
 |---|---|---|
-| 设计 (Revision) | All | DESIGN.md New version + token change proposal |
-| 平台 (Token compilation) | §3 All | `tokens.json` / `build-tokens.mjs` / `tokens.css` / Validation script |
-| 前端 (Component) | §3.4–§3.11、§4、§5 | 12 components + `/design/atoms` experimental page |
-| QA (Gate) | §6、§8.4、§9 | Hard-coded check, baseline review, `PASS`/`REQUEST_CHANGES` |
-| 项目验收 (Acceptance) | §9 primarily, §3.2 and §4.2 secondarily | Judge item by item according to acceptance criteria |
-| 项目负责人 (Zhou Cong) | §1、§2、§3.3 | A one-sentence judgment: "Does this vibe fit?" |
+| Design (Revision) | All | DESIGN.md New version + token change proposal |
+| Platform (Token compilation) | §3 All | `tokens.json` / `build-tokens.mjs` / `tokens.css` / Validation script |
+| Frontend (Component) | §3.4–§3.11, §4, §5 | 12 components + `/design/atoms` experimental page |
+| QA (Gate) | §6, §8.4, §9 | Hard-coded check, baseline review, `PASS`/`REQUEST_CHANGES` |
+| acceptance review (Acceptance) | §9 primarily, §3.2 and §4.2 secondarily | Judge item by item according to acceptance criteria |
+| site owner (Zhou Cong) | §1, §2, §3.3 | A one-sentence judgment: "Does this vibe fit?" |
 
 **Three reading conventions**
 
@@ -37,7 +37,7 @@
 
 > **A well-worn, warm-toned notebook: vermilion ink, serif titles, ample whitespace. Both light and dark shades resemble the same object under different lighting.**
 
-The existing "warm paper + vermilion + serif" aesthetic of "Dogeared" is an asset. v1.0 **will not change the skin**, only upgrade it from "a set of nice CSS" to "a reusable, checkable, upgradable contract." After productization, this aesthetic will serve not just one person's blog, but "Chinese personal sites with 50–500 articles" (`产品边界说明` §3.2).
+The existing "warm paper + vermilion + serif" aesthetic of "Dogeared" is an asset. v1.0 **will not change the skin**, only upgrade it from "a set of nice CSS" to "a reusable, checkable, upgradable contract." After productization, this aesthetic will serve not just one person's blog, but "Chinese personal sites with 50–500 articles" (`product boundary spec` §3.2).
 
 ### 1.2 What content to serve
 
@@ -47,7 +47,7 @@ The existing "warm paper + vermilion + serif" aesthetic of "Dogeared" is an asse
 | Code blocks / Tables / Formulas | Clearly distinguish "blocks" from "text": recessed surfaces + monospace font | Add a colored left border to code blocks (§6 prohibition) |
 | Lists and Archives (9–12 cards per page) | Distinguish title, summary, and metadata at a glance | Card within a card; add shadow to each card |
 | Showcase pages (Projects / Devices / Albums / Anime Tracking) | Allow stronger visual expression, but still within the same token set | Start a new color scheme; introduce a second accent color |
-| 10 locale（zh-CN/zh-TW/en/ja/ko/fr/de/es/pt-BR/ru） | Typography applies to both CJK and Latin; font family roles are fixed | Write a separate set of font sizes/line heights for a specific language |
+| 10 locale (zh-CN/zh-TW/en/ja/ko/fr/de/es/pt-BR/ru) | Typography applies to both CJK and Latin; font family roles are fixed | Write a separate set of font sizes/line heights for a specific language |
 
 ### 1.3 What is explicitly rejected
 
@@ -84,7 +84,7 @@ Seven items. Each item comes with a **criterion** - something that can be pointe
 | P6 | **Tokens are the only exit** | Literal colors/radii/spacings in components = violation (§6.1); components only consume semantic color + measurement tokens |
 | P7 | **Design must not cripple performance** | Design system cost limit: `tokens.css` ≤ 12KB (raw, same as §7); no new runtime dependencies; no new rules added to global stylesheets (article page CSS 39.7/40KB is already at the limit) |
 
-> P7 is not a slogan: `包边界说明` §5 have already designated `packages/tokens` as an internal package for "collect first, do not release", and the implementation cost of 该阶段 must fall within this package.
+> P7 is not a slogan: `package boundary spec` §5 have already designated `packages/tokens` as an internal package for "collect first, do not release", and the implementation cost of this phase must fall within this package.
 
 ---
 
@@ -92,7 +92,7 @@ Seven items. Each item comes with a **criterion** - something that can be pointe
 
 ### 3.1 Three layers of vocabulary (first clarify which layer "semantic" refers to)
 
-The rule of `设计交付说明` §3.2 is "components can only use semantic tokens; palette only appears in tokens.css". This is complete for colors, but ambiguous for spacing/radii (is `--space-4` semantic?). This document splits it into three layers as a **clarification** (not modification) of 16 §3.2:
+The rule of `design delivery spec` §3.2 is "components can only use semantic tokens; palette only appears in tokens.css". This is complete for colors, but ambiguous for spacing/radii (is `--space-4` semantic?). This document splits it into three layers as a **clarification** (not modification) of 16 §3.2:
 
 | Layer | Naming | Who is allowed to use | Value characteristics |
 |---|---|---|---|
@@ -141,10 +141,10 @@ The two cannot be merged because their semantics are different:
 
 | Family | Syntax | Units/Value rules |
 |---|---|---|
-| Spacing | `--space-<n>`，`n ∈ {1..12, 14, 16, 20, 24}` | **Value = n × 4px** (sole exception: none) |
-| Radius | `--radius-<size>`，`size ∈ {xs, sm, md, lg, xl, 2xl, pill}` | px；`pill = 9999px` |
+| Spacing | `--space-<n>`, `n ∈ {1..12, 14, 16, 20, 24}` | **Value = n × 4px** (sole exception: none) |
+| Radius | `--radius-<size>`, `size ∈ {xs, sm, md, lg, xl, 2xl, pill}` | px; `pill = 9999px` |
 | Shadow | `--shadow-<1..5>` | Complete `box-shadow` value |
-| Font size | `--text-<step>`，`step ∈ {xs, sm, base, lg, xl, 2xl, 3xl, 4xl, display}` | px (`display` = fixed value of 56px, **do not use `clamp()`**, for the same reason as "no fluid tokens" in §3.6) |
+| Font size | `--text-<step>`, `step ∈ {xs, sm, base, lg, xl, 2xl, 3xl, 4xl, display}` | px (`display` = fixed value of 56px, **do not use `clamp()`**, for the same reason as "no fluid tokens" in §3.6) |
 | Line height | `--leading-<none\|tight\|snug\|normal\|relaxed>` | Unitless multiplier (5 levels, see §3.5.3) |
 | Letter spacing | `--tracking-<tight\|normal\|wide>` | em |
 | Font family | `--font-<sans\|serif\|mono>` | Complete font stack |
@@ -185,53 +185,53 @@ Four accompanying rules:
 
 **Source of values**: 43 keys = **30 Stitch baseline original values** + **7 values derived to pass WCAG thresholds** (§3.14.2 lists original values and rationale one by one) + **6 viz categorical colors** (reused from old site, Bangumi already uses them semantically, no reason to change).
 
-**The 3rd column is reverse-looked up from `tokens.json`**: the script iterates through the values of 52 semantic keys in light/dark to see who references each palette key (`(l)` = light, `(d)` = dark). The 4 keys marked "**No consumer**" are original Stitch values but currently not referenced by any semantic keys (`paper-300` is the original hairline value, `ink-700/900/975` is a dark intermediate fallback), they are kept so that re-tuning intermediate values in 该阶段 doesn't require going back to the baseline to find hex codes - **this is not an omission**.
+**The 3rd column is reverse-looked up from `tokens.json`**: the script iterates through the values of 52 semantic keys in light/dark to see who references each palette key (`(l)` = light, `(d)` = dark). The 4 keys marked "**No consumer**" are original Stitch values but currently not referenced by any semantic keys (`paper-300` is the original hairline value, `ink-700/900/975` is a dark intermediate fallback), they are kept so that re-tuning intermediate values in this phase doesn't require going back to the baseline to find hex codes - **this is not an omission**.
 
 #### 3.3.1 paper (warm paper: all neutrals for light themes, 11 steps)
 
 | step | Value | Consumed by which semantic keys (light / dark) |
 |---|---|---|
-| 0 | `#ffffff` | accent-subtle(l)、bg-raised(l)、bg-surface(l)、fg-on-accent(l) |
-| 50 | `#fdf9f2` | bg-canvas(l)、bg-selected(l)、fg-inverse(l)、status-danger-bg(l)、status-danger-border(l)、status-success-bg(l)、status-success-border(l)、status-warning-bg(l)、status-warning-border(l) |
-| 100 | `#f7f3ec` | bg-hover(l)、bg-sunken(l)、status-info-bg(l) |
+| 0 | `#ffffff` | accent-subtle(l), bg-raised(l), bg-surface(l), fg-on-accent(l) |
+| 50 | `#fdf9f2` | bg-canvas(l), bg-selected(l), fg-inverse(l), status-danger-bg(l), status-danger-border(l), status-success-bg(l), status-success-border(l), status-warning-bg(l), status-warning-border(l) |
+| 100 | `#f7f3ec` | bg-hover(l), bg-sunken(l), status-info-bg(l) |
 | 150 | `#f2ede4` | bg-muted(l) |
 | 200 | `#ebe4d8` | border-subtle(l) |
 | 300 | `#ded3c1` | **No consumer** |
 | 400 | `#a39c91` | fg-disabled(l) |
-| 450 | `#998f7e` | border-default(l)、status-info-border(l) |
-| 600 | `#866b66` | border-strong(l)、fg-muted(l)、fg-subtle(l)、status-info-solid(l) |
-| 800 | `#58413c` | fg-code(l)、fg-default(l)、status-info-fg(l) |
-| 950 | `#1c1c18` | bg-inverse(l)、fg-heading(l) |
+| 450 | `#998f7e` | border-default(l), status-info-border(l) |
+| 600 | `#866b66` | border-strong(l), fg-muted(l), fg-subtle(l), status-info-solid(l) |
+| 800 | `#58413c` | fg-code(l), fg-default(l), status-info-fg(l) |
+| 950 | `#1c1c18` | bg-inverse(l), fg-heading(l) |
 
 #### 3.3.2 ink (cold ink: all neutrals for dark themes, 15 steps)
 
 | step | Value | Consumed by which semantic keys (light / dark) |
 |---|---|---|
-| 0 | `#f0ede6` | bg-inverse(d)、fg-heading(d) |
-| 100 | `#c8c3b8` | fg-code(d)、fg-default(d)、status-info-fg(d) |
+| 0 | `#f0ede6` | bg-inverse(d), fg-heading(d) |
+| 100 | `#c8c3b8` | fg-code(d), fg-default(d), status-info-fg(d) |
 | 200 | `#a39d91` | fg-subtle(d) |
-| 300 | `#8c867a` | border-strong(d)、fg-muted(d)、status-info-solid(d) |
-| 450 | `#616876` | border-default(d)、status-info-border(d) |
+| 300 | `#8c867a` | border-strong(d), fg-muted(d), status-info-solid(d) |
+| 450 | `#616876` | border-default(d), status-info-border(d) |
 | 500 | `#5f5a50` | fg-disabled(d) |
 | 700 | `#3d4350` | **No consumer** |
 | 775 | `#2a2e38` | border-subtle(d) |
 | 800 | `#262932` | bg-raised(d) |
-| 825 | `#22252c` | accent-subtle(d)、bg-hover(d)、bg-sunken(d)、status-info-bg(d) |
+| 825 | `#22252c` | accent-subtle(d), bg-hover(d), bg-sunken(d), status-info-bg(d) |
 | 840 | `#20232b` | bg-muted(d) |
 | 875 | `#1a1c22` | bg-surface(d) |
 | 900 | `#15181e` | **No consumer** |
-| 950 | `#121316` | bg-canvas(d)、bg-selected(d)、fg-inverse(d)、fg-on-accent(d)、status-danger-bg(d)、status-danger-border(d)、status-success-bg(d)、status-success-border(d)、status-warning-bg(d)、status-warning-border(d) |
+| 950 | `#121316` | bg-canvas(d), bg-selected(d), fg-inverse(d), fg-on-accent(d), status-danger-bg(d), status-danger-border(d), status-success-bg(d), status-success-border(d), status-warning-bg(d), status-warning-border(d) |
 | 975 | `#0d0e11` | **No consumer** |
 
 #### 3.3.3 accent (terracotta: brand emphasis, shared ramp for light/dark, 5 steps)
 
 | step | Value | Consumed by which semantic keys (light / dark) |
 |---|---|---|
-| 300 | `#f0745b` | accent-solid-hover(d)、fg-code-accent(d)、fg-link-hover(d)、status-danger-fg(d) |
-| 400 | `#e05d43` | accent-solid(d)、accent-subtle(d)、bg-selected(d)、border-accent(d)、fg-link(d)、ring-focus(d)、status-danger-bg(d)、status-danger-border(d)、status-danger-solid(d) |
-| 500 | `#a6331b` | accent-solid(l)、accent-subtle(l)、bg-selected(l)、border-accent(l)、ring-focus(l)、status-danger-bg(l)、status-danger-border(l)、status-danger-solid(l) |
-| 600 | `#8e2a17` | accent-solid-hover(l)、fg-link(l) |
-| 700 | `#77230f` | fg-code-accent(l)、fg-link-hover(l)、status-danger-fg(l) |
+| 300 | `#f0745b` | accent-solid-hover(d), fg-code-accent(d), fg-link-hover(d), status-danger-fg(d) |
+| 400 | `#e05d43` | accent-solid(d), accent-subtle(d), bg-selected(d), border-accent(d), fg-link(d), ring-focus(d), status-danger-bg(d), status-danger-border(d), status-danger-solid(d) |
+| 500 | `#a6331b` | accent-solid(l), accent-subtle(l), bg-selected(l), border-accent(l), ring-focus(l), status-danger-bg(l), status-danger-border(l), status-danger-solid(l) |
+| 600 | `#8e2a17` | accent-solid-hover(l), fg-link(l) |
+| 700 | `#77230f` | fg-code-accent(l), fg-link-hover(l), status-danger-fg(l) |
 
 > **Danger does not add hue** ("no second red"): Error color reuses vermilion (a decision made in old DS), so there's no danger ramp in this section - `--color-status-danger-*` all point to `accent-*` (light solid/fg uses 500/700, dark uses 400/300). This also constrains "don't introduce another red just for warnings".
 >
@@ -241,8 +241,8 @@ Four accompanying rules:
 
 | step | Value | Consumed by which semantic keys (light / dark) |
 |---|---|---|
-| 300 | `#4caf50` | status-success-bg(d)、status-success-border(d)、status-success-fg(d)、status-success-solid(d) |
-| 500 | `#2e7d32` | status-success-bg(l)、status-success-border(l)、status-success-solid(l) |
+| 300 | `#4caf50` | status-success-bg(d), status-success-border(d), status-success-fg(d), status-success-solid(d) |
+| 500 | `#2e7d32` | status-success-bg(l), status-success-border(l), status-success-solid(l) |
 | 700 | `#27762b` | status-success-fg(l) |
 
 #### 3.3.5 warning (status: warning, 3 steps)
@@ -250,26 +250,26 @@ Four accompanying rules:
 | step | Value | Consumed by which semantic keys (light / dark) |
 |---|---|---|
 | 500 | `#ed6c02` | **No consumer** |
-| 550 | `#ea6a00` | status-warning-bg(d)、status-warning-bg(l)、status-warning-border(d)、status-warning-border(l)、status-warning-fg(d)、status-warning-solid(d)、status-warning-solid(l) |
+| 550 | `#ea6a00` | status-warning-bg(d), status-warning-bg(l), status-warning-border(d), status-warning-border(l), status-warning-fg(d), status-warning-solid(d), status-warning-solid(l) |
 | 700 | `#bd4000` | status-warning-fg(l) |
 
 #### 3.3.6 viz (data visualization categorical colors, not theme-dependent, 6 steps)
 
 | step | Value | Consumed by which semantic keys (light / dark) |
 |---|---|---|
-| wish | `#ec4899` | viz-wish(d)、viz-wish(l) |
-| watched | `#22c55e` | viz-watched(d)、viz-watched(l) |
-| watching | `#f97316` | viz-watching(d)、viz-watching(l) |
-| on-hold | `#eab308` | viz-on-hold(d)、viz-on-hold(l) |
-| dropped | `#ef4444` | viz-dropped(d)、viz-dropped(l) |
-| unknown | `#6b7280` | viz-unknown(d)、viz-unknown(l) |
+| wish | `#ec4899` | viz-wish(d), viz-wish(l) |
+| watched | `#22c55e` | viz-watched(d), viz-watched(l) |
+| watching | `#f97316` | viz-watching(d), viz-watching(l) |
+| on-hold | `#eab308` | viz-on-hold(d), viz-on-hold(l) |
+| dropped | `#ef4444` | viz-dropped(d), viz-dropped(l) |
+| unknown | `#6b7280` | viz-unknown(d), viz-unknown(l) |
 
 **Two Hard Rules**
 
 1. `--palette-*` is only allowed on `tokens.css` (§3.12.3 G-T4). Appearing in components, pages, or other stylesheets is a violation (§6.1).
 2. **Monotonic luminance**: For each hue, in step order, relative luminance strictly decreases (script in Appendix C runs this). New steps must not break monotonicity - this is the only evidence for the statement "step = luminance index".
 
-> **v1.0's "zero-drift commitment" is void**: v1.0's 19 neutral values were all from the old site, migration produced no color difference; v1.1 switched to Stitch baseline, causing **visual changes across the entire site** (warmer paper, colder darks, brighter vermilion). This isn't a superficial skin change, but the 项目负责人-specified visual baseline (starting with §3.14), at the cost of needing to re-evaluate the 该阶段 visual baseline.
+> **v1.0's "zero-drift commitment" is void**: v1.0's 19 neutral values were all from the old site, migration produced no color difference; v1.1 switched to Stitch baseline, causing **visual changes across the entire site** (warmer paper, colder darks, brighter vermilion). This isn't a superficial skin change, but the site owner-specified visual baseline (starting with §3.14), at the cost of needing to re-evaluate the this phase visual baseline.
 
 ---
 
@@ -321,7 +321,7 @@ The value column lists **actual references**, not palette numbers:
 | `--color-fg-code` | `paper-800` | `ink-100` | Inline code and code block body text |
 | `--color-fg-code-accent` | `accent-700` | `accent-300` | Code emphasis (variable names, line number highlights) |
 
-> `--color-fg-subtle` has the **same value** under light as `--color-fg-muted` (`paper-600`). Reason: The warm paper ramp only accommodates tertiary body text (heading 16.29 / default 8.95 / muted 4.64) below the 4.5 threshold (default 8.95), leaving no luminance space for a fourth level - Stitch's third level `paper-400` (2.59) cannot be used as text. The key is kept so that a separate level can be extracted after re-tuning intermediate tones for 该阶段 (changing one value = patch). Under dark, two levels can be distinguished (6.89 / 5.14).
+> `--color-fg-subtle` has the **same value** under light as `--color-fg-muted` (`paper-600`). Reason: The warm paper ramp only accommodates tertiary body text (heading 16.29 / default 8.95 / muted 4.64) below the 4.5 threshold (default 8.95), leaving no luminance space for a fourth level - Stitch's third level `paper-400` (2.59) cannot be used as text. The key is kept so that a separate level can be extracted after re-tuning intermediate tones for this phase (changing one value = patch). Under dark, two levels can be distinguished (6.89 / 5.14).
 
 #### 3.4.3 Borders (border, 4)
 
@@ -441,7 +441,7 @@ Each row in the table below is calculated by **parsing `tokens.json` with the sc
 
 - Migration mapping: `--font-body` → `--font-sans`; `--font-heading` → `--font-serif`; `--font-mono` unchanged.
 - **v1.1 Change**: Added `Newsreader` (Stitch baseline's main title font) as the first entry in the serif stack, and removed `Playfair Display` / `Times New Roman` / emoji segments — when `Newsreader` is absent, `DM Serif Display` serves as fallback, and Chinese falls back to `Source Han Serif SC`.**This adds one new font download item**; it must be measured against LCP/CLS (§10 pending 1). The sans and mono stacks remain unchanged.
-- **Font selection remains an open question for 该阶段** (`设计交付说明` §6.1: existing fonts vs self-hosted vs system stack). This section freezes **font family roles and order** (serif for headings / sans for body / mono for code); stack contents may change, but `tokens.json` and this section must be updated simultaneously.
+- **Font selection remains an open question for this phase** (`design delivery spec` §6.1: existing fonts vs self-hosted vs system stack). This section freezes **font family roles and order** (serif for headings / sans for body / mono for code); stack contents may change, but `tokens.json` and this section must be updated simultaneously.
 - Prohibit fourth family (including icon fonts): Icons must be SVG (`src/components/Icons`).
 
 #### 3.5.2 Font size scale (9 steps, 12→56; not a geometric progression, adjacent ratios 1.11–1.38)
@@ -541,7 +541,7 @@ Migration: Old `--space-2xs/xs/sm/md/lg/xl/2xl/3xl` (4/8/12/16/24/32/48/64) → 
 | `--radius-md` | 8px | Buttons, cards |
 | `--radius-lg` | 12px | Large cards, image containers |
 | `--radius-xl` | 16px | Popups/drawers (inner layer) — Upper limit of Stitch radius set |
-| `--radius-2xl` | 28px | Dropdown panels (Stitch lacks this tier; Header uses it; 该阶段 decides whether to merge into `xl`) |
+| `--radius-2xl` | 28px | Dropdown panels (Stitch lacks this tier; Header uses it; this phase decides whether to merge into `xl`) |
 | `--radius-pill` | 9999px | Capsules (navigation shell, chip, avatar) |
 
 Migration: Old `--radius-sm`(2)→`xs`(4); `--radius`/`--radius-md`(4)→`sm`(6); `--radius-lg`(8)→`md`(8); `--radius-xl`(12)→`lg`(12); `--radius-full`→`pill`.
@@ -550,7 +550,7 @@ Migration: Old `--radius-sm`(2)→`xs`(4); `--radius`/`--radius-md`(4)→`sm`(6)
 
 **Rule**: `border-radius` can only use values from the table above or `0`. Interaction element border-radius lower bound is **4px** (v1.0's 2px tier is removed); **right-angled interactive elements must never appear**.
 
-**Registered exceptions** (§6.2 X1): Navigation shell `46px` and nav items `10px` of `Header`. These are not within the radius set, registered as local Header exceptions, to be resolved during 该阶段 Header refactoring; dropdown `28px` has been merged into `2xl` and is no longer an exception.
+**Registered exceptions** (§6.2 X1): Navigation shell `46px` and nav items `10px` of `Header`. These are not within the radius set, registered as local Header exceptions, to be resolved during this phase Header refactoring; dropdown `28px` has been merged into `2xl` and is no longer an exception.
 
 ### 3.8 Shadow (only handles "layering", not "texture")
 
@@ -594,7 +594,7 @@ Migration: `--duration-normal` → `--duration-base`; `--ease-out` → `--ease-s
 1. **Whitelisted animatable properties**: `opacity`, `transform`, `color`, `background-color`, `border-color`, `box-shadow`, `outline-color`. Transitioning other properties = violation (performance + unexpected reflow).
 2. **Infinite animations allowed only for one type**: Skeleton shimmer / loading spinner; all others strictly prohibited.
 3. **Under `prefers-reduced-motion: reduce`**: `--duration-*` resets to zero handled by component `@media`, and **any displacement animation is prohibited** (`transform: translate*`).
-4. **LCP elements must not enter with entrance animations**: (homepage `opacity:0` start dragging LCP to animation end) and 既有决策 (1600ms opening overlay) have already been two lessons. Entrance animations allow "displacement only, no opacity change", starting opacity ≥0.55, and do not write `fill-mode`.
+4. **LCP elements must not enter with entrance animations**: (homepage `opacity:0` start dragging LCP to animation end) and existing decision (1600ms opening overlay) have already been two lessons. Entrance animations allow "displacement only, no opacity change", starting opacity ≥0.55, and do not write `fill-mode`.
 5. **CSS Scroll Timeline (`animation-timeline: scroll()`) is disabled**: compression eats declarations in practice, and animations remain inactive. Use 20 lines of JS (existing approach from `reading-progress.ts`).
 
 ### 3.10 Breakpoint
@@ -610,7 +610,7 @@ Migration: `--duration-normal` → `--duration-base`; `--ease-out` → `--ease-s
 
 Basis for values: The above 6 numbers are **breakpoints actually present and repeatedly used in production CSS** (`grep @media src/`), not reinvented grids. Adding a new breakpoint number = changing the contract.
 
-**Known drift (registered as X5)**: `Footer.astro` has two additional one-time breakpoints at `480px` and `360px`. They are not within the contract, so 该阶段 folds into `--bp-xs`.
+**Known drift (registered as X5)**: `Footer.astro` has two additional one-time breakpoints at `480px` and `360px`. They are not within the contract, so this phase folds into `--bp-xs`.
 
 **Rules**
 
@@ -634,7 +634,7 @@ Basis for values: The above 6 numbers are **breakpoints actually present and rep
 
 **Rule**: `z-index` can only take integer values from the table above (or `auto`). Adding a new level = first modify this section + `tokens.json`, and clearly state "who must be above whom".
 
-**Existing literal registration** (该阶段 unchanged, 该阶段 converged): `9999`, `10000`, `1000`, `101`, `100`, `90`, `50`, `10`, `1`, `0`, `-1`. Among them, `10000`(skip-link) → `--z-skip-link` can be directly replaced; `100/101`(pagefind/toast zone) → `--z-toast`; `9999`(heatmap tooltip) requires separate ownership determination (§10 pending 5).
+**Existing literal registration** (this phase unchanged, this phase converged): `9999`, `10000`, `1000`, `101`, `100`, `90`, `50`, `10`, `1`, `0`, `-1`. Among them, `10000`(skip-link) → `--z-skip-link` can be directly replaced; `100/101`(pagefind/toast zone) → `--z-toast`; `9999`(heatmap tooltip) requires separate ownership determination (§10 pending 5).
 
 ### 3.12 `tokens.json` Structure and Artifacts
 
@@ -645,12 +645,12 @@ Basis for values: The above 6 numbers are **breakpoints actually present and rep
   "version": "1.2.0",              // Same version number as DESIGN.md, see §8.1
   "designDoc": "docs/DESIGN.md",   // Reverse pointer, build-time version consistency check
   "palette": {
-    "paper":   { "0": "#ffffff", "50": "#fdf9f2", "450": "#998f7e" /* ... 11 levels */ },
-    "ink":     { "0": "#f0ede6", "875": "#1a1c22", "950": "#121316" /* ... 15 levels */ },
+    "paper":   { "0": "#ffffff", "50": "#fdf9f2", "450": "#998f7e" /*... 11 levels */ },
+    "ink":     { "0": "#f0ede6", "875": "#1a1c22", "950": "#121316" /*... 15 levels */ },
     "accent":  { "300": "#f0745b", "500": "#a6331b", "700": "#77230f" },
     "success": { "300": "#4caf50", "500": "#2e7d32", "700": "#27762b" },
     "warning": { "500": "#ed6c02", "550": "#ea6a00", "700": "#bd4000" },
-    "viz":     { "wish": "#ec4899" /* ... 6 categorical colors */ }
+    "viz":     { "wish": "#ec4899" /*... 6 categorical colors */ }
   },
   "semantic": {
     "light": {
@@ -658,12 +658,12 @@ Basis for values: The above 6 numbers are **breakpoints actually present and rep
       "--color-bg-surface": "var(--palette-paper-0)",
       "--color-overlay-hover": "rgba(28, 28, 24, 0.04)",
       "--color-status-success-bg": "color-mix(in oklab, var(--palette-success-500) 12%, var(--palette-paper-50))"
-      /* ... All 52 keys of §3.4 */
+      /*... All 52 keys of §3.4 */
     },
     "dark": {
       "--color-bg-canvas": "var(--palette-ink-950)",
       "--color-bg-surface": "var(--palette-ink-875)"
-      /* ... Identical key set to light */
+      /*... Identical key set to light */
     }
   },
   "primitive": {
@@ -679,7 +679,7 @@ Basis for values: The above 6 numbers are **breakpoints actually present and rep
     "--layout-content": "1200px",
     "--layout-article": "780px",
     "--measure-prose": "68ch"
-    /* ... All keys from §3.5–§3.11 */
+    /*... All keys from §3.5–§3.11 */
   },
   "responsive": {
     "--layout-header-height": { "base": "64px", "max-md": "56px", "max-xs": "52px" }
@@ -696,7 +696,7 @@ Basis for values: The above 6 numbers are **breakpoints actually present and rep
 5. The keys for `responsive` can only be the `max-<bp>` or `base` of §3.10; v1.1 **allows only one token, `--layout-header-height`**, to use it.
 6. Every `semantic` key must appear in the DESIGN.md §3.4 table, and vice versa (bidirectional lookup).
 7. **The hue set for `palette` is closed**: `paper / ink / accent / success / warning / viz`. Adding new hues requires modifying §3.3 and writing a decision record (see item 1 in §8.6).
-8. **Every palette key must be referenced by at least one semantic key**—v1.1 does not satisfy this (`paper-300`, `ink-700/900/975`, and `warning-500` have no consumers, see the note in §3.3), so this is an **alert-level check before 该阶段, not a CI failure**. It is included in the constraints to ensure that "no consumers" is a registered state rather than being treated as an omission.
+8. **Every palette key must be referenced by at least one semantic key**—v1.1 does not satisfy this (`paper-300`, `ink-700/900/975`, and `warning-500` have no consumers, see the note in §3.3), so this is an **alert-level check before this phase, not a CI failure**. It is included in the constraints to ensure that "no consumers" is a registered state rather than being treated as an omission.
 
 #### 3.12.2 Deliverables
 
@@ -709,7 +709,7 @@ src/styles/tokens/
 
 The output order for `tokens.css` is fixed as: `:root{palette}` → `:root{primitive}` → `:root{semantic.light}` → `[data-theme="dark"]{semantic.dark}` → `@media` blocks (responsive). **The fixed order ensures readability for git diff** and is a prerequisite for byte-by-byte comparison in the "deliverable consistency" check.
 
-#### 3.12.3 Four Machine Gates (delivery, QA acceptance at 该阶段)
+#### 3.12.3 Four Machine Gates (delivery, QA acceptance at this phase)
 
 | # | Gate | Criterion | Failure results in |
 |---|---|---|---|
@@ -722,7 +722,7 @@ The output order for `tokens.css` is fixed as: `:root{palette}` → `:root{primi
 
 ### 3.13 Migration Mapping (Old Token → New Token)
 
-One-time checklist. `35` color class tokens, `134` deduplicated tokens (actual test: `src/` 232 files). The "References" column in the table below = occurrence count of `var(--x)` (cumulative across files), not file count. **Split into two batches**: 该阶段 migrates only the parts used by 12 components; full-site migration occurs in the first slice of 该阶段.
+One-time checklist. `35` color class tokens, `134` deduplicated tokens (actual test: `src/` 232 files). The "References" column in the table below = occurrence count of `var(--x)` (cumulative across files), not file count. **Split into two batches**: this phase migrates only the parts used by 12 components; full-site migration occurs in the first slice of this phase.
 
 | Old | New | Reference Count | Notes |
 |---|---|---|---|
@@ -764,7 +764,7 @@ One-time checklist. `35` color class tokens, `134` deduplicated tokens (actual t
 | `--radius-lg` / `--radius-xl` | `--radius-md` / `--radius-lg` | 17 | 8/12px |
 | `--radius-full` | `--radius-pill` | 10 | 9999 |
 | `--shadow-xs…xl` | `--shadow-1…5` | 29 | Order corresponds, **all values rewritten** (§3.8) |
-| `--duration-normal` | `--duration-base` | 31 | 200→**240ms**（§3.9） |
+| `--duration-normal` | `--duration-base` | 31 | 200→**240ms** (§3.9) |
 | `--ease-out` / `--ease-in-out` / `--ease-in` | `--ease-standard` / `--ease-emphasized` / Retired | — | First two have identical values |
 | `--content-width` / `--content-width-max` / `--content-width-medium` | `--layout-content` / `--layout-wide` / `--layout-article` | 18 | 860→**1200** / 1440 / 668→**780**; medium retired (zero consumers) |
 | `--z-base…` (tokens.css already has 6 tiers) | `--z-*` (8 tiers) | 0 | Current z-indexes are all literals; see §3.11 |
@@ -777,9 +777,9 @@ One-time checklist. `35` color class tokens, `134` deduplicated tokens (actual t
 
 ### 3.14 Stitch Baseline Alignment (`tokens.json` Actual Values, 2026-11-02)
 
-项目负责人 provided a new visual baseline (`_design/stitch-baseline/`: Warm Paper / Cool Ink / Terracotta) and required the palette to align with it, **discarding v1.0 site color values**. `src/styles/tokens/tokens.json` has been implemented accordingly.
+site owner provided a new visual baseline (`_design/stitch-baseline/`: Warm Paper / Cool Ink / Terracotta) and required the palette to align with it, **discarding v1.0 site color values**. `src/styles/tokens/tokens.json` has been implemented accordingly.
 
-**History (v1.0 → v1.1)**: This section is a one-time archive for this baseline change, **not the source of truth**. §3.3–§3.12 have been rewritten in v1.1 according to `tokens.json`, with consistent values in both places; this section retains "why we changed" and "which values were derived for compliance." Reviewers and 该阶段 retrospectives should refer here, but **always use §3.3–§3.12 for actual values**.
+**History (v1.0 → v1.1)**: This section is a one-time archive for this baseline change, **not the source of truth**. §3.3–§3.12 have been rewritten in v1.1 according to `tokens.json`, with consistent values in both places; this section retains "why we changed" and "which values were derived for compliance." Reviewers and this phase retrospectives should refer here, but **always use §3.3–§3.12 for actual values**.
 
 **We changed values, not keys**: All 52 keys in `semantic` remain **unchanged and undeleted** (so G-T3 table—code consistency is unaffected); only their value sources and some primitive values changed.
 
@@ -815,7 +815,7 @@ Stitch is a **visual** baseline. Its mid-tone does not meet WCAG thresholds (its
 
 #### 3.14.3 Three structural decisions
 
-1. **`--color-fg-subtle` shares the same value as `--color-fg-muted` in light (`paper-600`)**. Under the 4.5 threshold, the warm paper scale accommodates only three levels of body text (heading 16.29 / default 8.95 / muted 4.64); the third level is already floor-bound, leaving no brightness room for a fourth. Stitch's third-level `#a39c91` is only 2.59, **unsuitable for text**. The key is retained to allow 该阶段 to independently split levels after retuning mid-tones (changing one value = patch). In dark mode, two levels are separable (6.89 / 5.14), so dark uses `ink-200`.
+1. **`--color-fg-subtle` shares the same value as `--color-fg-muted` in light (`paper-600`)**. Under the 4.5 threshold, the warm paper scale accommodates only three levels of body text (heading 16.29 / default 8.95 / muted 4.64); the third level is already floor-bound, leaving no brightness room for a fourth. Stitch's third-level `#a39c91` is only 2.59, **unsuitable for text**. The key is retained to allow this phase to independently split levels after retuning mid-tones (changing one value = patch). In dark mode, two levels are separable (6.89 / 5.14), so dark uses `ink-200`.
 2. **Danger reuses accent; Stitch's `#d32f2f` does not enter the palette**. §3.3.3's "do not introduce a second red" takes precedence over individual baseline values; semantically, `--color-status-danger-*` all point to `accent-*`.
 3. **No shadow overlay in dark mode**. §3.12's rule is "dark blocks cover only color," while shadows contain color; moreover, §3.8's Dark Elevation Rule clarifies that "dark relies on border + brightness difference." Stitch's remapping (starting from `rgba(0,0,0,.4)`) **intentionally excludes**—shimmer-level blacks are invisible on `#121316`; adding them creates unmaintained values.
 
@@ -859,7 +859,7 @@ Exemptions unchanged: `fg-disabled` (light 2.59 / dark 2.71), `border-subtle` (l
 | Font size | 12/14/16/18/20/24/**30/36** + `clamp(2.5rem,6vw,4.5rem)` | 12/14/16/18/20/24/**32/44/56** | Stitch steps; `display` changed from clamp to fixed 56px (fluid typography rationale in §3.6: unverifiable gains) |
 | Line height | tight 1.3 / normal 1.5 / relaxed 1.75 (3 levels) | none 1 / tight 1.25 / snug 1.4 / normal 1.65 / relaxed 1.8 (5 levels) | Stitch five levels; `--leading-none`, `--leading-snug` are **new keys** (minor) |
 | Radius | xs 2 / sm 4 / md 8 / lg 12 / xl 16 / 2xl 28 / pill | xs **4** / sm **6** / md 8 / lg 12 / xl 16 / 2xl 28 / pill | Stitch 4/6/8/12/16; **2xl 28 retained** (Header dropdown uses it; Stitch radius set stops at 16) |
-| Shadow | 5 levels (Tailwind style) | shadow-1 = Stitch `subtle`, **3 = `card`, 4 = `hover`, 5 = `modal`**, 2 is derived from navigation shell | Stitch has only four levels; `--shadow-2` is interpolated (`0 1px 4px .04 + 0 1px 2px .03`) |
+| Shadow | 5 levels (Tailwind style) | shadow-1 = Stitch `subtle`, **3 = `card`, 4 = `hover`, 5 = `modal`**, 2 is derived from navigation shell | Stitch has only four levels; `--shadow-2` is interpolated (`0 1px 4px.04 + 0 1px 2px.03`) |
 | Animation | 150/200/300/500ms | **150/240/350**/500ms | Stitch `fast/normal/smooth` + theme switch 500 |
 | Layout | content 860 / wide 1440 / medium 668 | content **1200** / **article 780** / wide 1440 / sidebar 280 / toc 220 | Stitch 1200 container + 780 reading column; `--layout-medium` has no consumers and is replaced by `--layout-article` |
 | spacing / breakpoint / zIndex | — | Unchanged | spacing remains n×4px (Stitch's 10 levels are a subset); breakpoint 6 is a closed set, z 8 levels remain as before |
@@ -875,15 +875,15 @@ Exemptions unchanged: `fg-disabled` (light 2.59 / dark 2.71), `border-subtle` (l
 | Layer | Target Directory | Responsibility | Allowed import | Explicitly forbidden |
 |---|---|---|---|---|
 | **L0 token** | `src/styles/tokens/tokens.css` | Provides palette / semantic / primitive | — | Any component logic; manual edits (artifacts) |
-| **L1 atom** | `src/components/UI/atom/` | Indivisible visual unit: a native element or a fixed block of markup | `tokens.css`、`Icons/*`、`~/types` | Other components, `~/config`, `~/data`, `~/content`, `layouts/` |
+| **L1 atom** | `src/components/UI/atom/` | Indivisible visual unit: a native element or a fixed block of markup | `tokens.css`, `Icons/*`, `~/types` | Other components, `~/config`, `~/data`, `~/content`, `layouts/` |
 | **L2 molecule** | `src/components/UI/molecule/` | Combines 2+ atoms to complete a specific task (e.g., "breadcrumbs") | atom, `~/types`, `~/utils` (pure functions) | organism / page, data sources, browser persistence |
 | **L3 organism** | `src/components/UI/organism/` | Blocks with behavior or cross-component collaboration (navigation, search, comments, card list) | atom + molecule + `~/utils` + `~/scripts` | page, `~/content` (data injected via props) |
-| **L4 page** | `src/pages/`、`src/layouts/` | Fetches data, determines information architecture, composes any layer | All | Reverse imported by any L1–L3 |
+| **L4 page** | `src/pages/`, `src/layouts/` | Fetches data, determines information architecture, composes any layer | All | Reverse imported by any L1–L3 |
 | **infra** | `src/components/BaseHead/` | Non-visual: meta / JSON-LD / CSP / font preloading | Configuration | Visual components (infra is not allowed to render visible UI) |
 
-**Directory Note**: v1.0 **does not mandate** physical restructuring (to avoid collision with 该阶段). At this stage, we only require: **each component declares its hierarchy in its own documentation**; physical migration will occur in the first slice of 该阶段, eventually aligning with `packages/ui` of `包边界说明` and §5.
+**Directory Note**: v1.0 **does not mandate** physical restructuring (to avoid collision with this phase). At this stage, we only require: **each component declares its hierarchy in its own documentation**; physical migration will occur in the first slice of this phase, eventually aligning with `packages/ui` of `package boundary spec` and §5.
 
-**Directory Case Sensitivity (tested)**: The actual directory is `src/components/UI/` (uppercase); 该阶段's 10 atoms + 2 molecules fall into `UI/atom/` and `UI/molecule/`. **Do not create a lowercase `ui/`**: macOS's default case-insensitivity will cause a collision with existing `UI/`, while Linux CI will show two separate directories.
+**Directory Case Sensitivity (tested)**: The actual directory is `src/components/UI/` (uppercase); this phase's 10 atoms + 2 molecules fall into `UI/atom/` and `UI/molecule/`. **Do not create a lowercase `ui/`**: macOS's default case-insensitivity will cause a collision with existing `UI/`, while Linux CI will show two separate directories.
 
 ### 4.2 Dependency Direction (Four Prohibitions)
 
@@ -911,7 +911,7 @@ The original rule of `13` §2, "atoms/molecules do not own browser state," is co
 | **Cross-component / Cross-page** (routing, global events, shared singletons) | organism (and must follow `onPageReady` + singleton convention) | navigation page change, reading progress, TOC highlight |
 | **Module-level top-level side effects** (executes upon import) | **Prohibited** (any layer) | view count, top-level initialization |
 
-> "import executes immediately" is a lesson learned from real failures: (SPA page navigation prevents module re-execution, count stays 0) and 既有决策 (import in inline scripts causes the entire block to fail) both belong to this category.
+> "import executes immediately" is a lesson learned from real failures: (SPA page navigation prevents module re-execution, count stays 0) and existing decision (import in inline scripts causes the entire block to fail) both belong to this category.
 
 ### 4.4 Current Layering Status (90 `.astro`, measured)
 
@@ -920,7 +920,7 @@ The original rule of `13` §2, "atoms/molecules do not own browser state," is co
 | `UI/` | 24 | Primarily atom / molecule | `Search`, `WalineComment`, `Heatmap`, `Hitokoto` have behavior → organism; `Donate`, `FriendCard`, `ServiceCard`, `EssayItem` bind data entities → ⛔ keep in theme (`13` §3) |
 | `Article/` | 12 | molecule | `Toc` has behavior → organism (tocbot takes over); `PostCard` changed to `PostCardShell` (`13` §2 fix record) |
 | `Layout/` | 11 | organism | `Header`/`Nav`/`Footer`/`BackToTop`/`ToggleTheme`/`LanguageSwitcher`; `SectionPage` is more like a page template |
-| `Pages/` | 12 | **page-level organism (to be resolved)** | Component name = route name (`HomeContent`/`BlogContent`/`TagsIndexContent`...) is a layering smell: they should become `src/pages/` templates. Handled by 该阶段 |
+| `Pages/` | 12 | **page-level organism (to be resolved)** | Component name = route name (`HomeContent`/`BlogContent`/`TagsIndexContent`...) is a layering smell: they should become `src/pages/` templates. Handled by this phase |
 | `Index/` | 7 | organism | Homepage sections (`HeroMasthead`/`Posts`/`Popular`/`Photos`...) |
 | `Bangumi/` `Douban/` `Gallery/` | 5+1+2 | organism (data binding) | Belongs to display page, keep in theme (`13` §3) |
 | `BaseHead/` | 14 | infra | Non-visual, does not consume design tokens |
@@ -933,9 +933,9 @@ The original rule of `13` §2, "atoms/molecules do not own browser state," is co
 3. Is it composed of two or more components from this system? → Yes: molecule or above.
 4. If all above are no → atom.
 
-### 4.5 12 core components of 该阶段 + 3 structural pieces of 该阶段 (layer assignment)
+### 4.5 12 core components of this phase + 3 structural pieces of this phase (layer assignment)
 
-`设计交付说明` §3.3 call them "12 core atoms". Per the layering four questions in §4.4, 2 of them are actually molecules—**do not change the card name, but the layer must be correct**, otherwise "importing atom in atom" will be flagged as a violation during review.
+`design delivery spec` §3.3 call them "12 core atoms". Per the layering four questions in §4.4, 2 of them are actually molecules—**do not change the card name, but the layer must be correct**, otherwise "importing atom in atom" will be flagged as a violation during review.
 
 | # | Component | Actual Layer | Decision Basis |
 |---|---|---|---|
@@ -949,7 +949,7 @@ The original rule of `13` §2, "atoms/molecules do not own browser state," is co
 | 8 | Divider | atom | Single element |
 | 9 | Breadcrumb | **molecule** | Combines multiple Link + separators |
 | 10 | Pagination | **molecule** | Combines multiple Link |
-| 11 | Alert | atom | Color/icon determined by props; depends on atom `Icon`, atom `Button` (close button), registered as an exception in 既有决策 (see §5.6.11 dependency row) |
+| 11 | Alert | atom | Color/icon determined by props; depends on atom `Icon`, atom `Button` (close button), registered as an exception in existing decision (see §5.6.11 dependency row) |
 | 12 | Skeleton | atom | Single element + animation |
 | 13 | PageHero | **molecule** | Combines Icon + structural elements (kicker / h1 / meta) |
 | 14 | SectionHead | atom | Title + optional slot; does not import components (action passed from page) |
@@ -966,7 +966,7 @@ The original rule of `13` §2, "atoms/molecules do not own browser state," is co
 **Component: <ComponentName>**
 
 - **Hierarchy**: atom / molecule / organism
-- **Status**: draft / stable / deprecated · **Owner**: 前端 · **Spec version**: 1.0
+- **Status**: draft / stable / deprecated · **Owner**: Frontend · **Spec version**: 1.0
 - **Purpose**: One sentence stating the problem it solves
 - **When not to use**: Scenarios where another component should be used (more effective than "purpose" to prevent misuse)
 
@@ -994,7 +994,7 @@ The original rule of `13` §2, "atoms/molecules do not own browser state," is co
 - Contrast: cite specific line from §3.4.7
 - Focus ring: `--color-ring-focus` + 2px + offset 2px
 - Pointer target: ≥24×24 (WCAG 2.5.8 AA); primary action ≥44×44
-- reduced-motion：
+- reduced-motion:
 
 **Size**
 
@@ -1035,13 +1035,13 @@ The original rule of `13` §2, "atoms/molecules do not own browser state," is co
 | loading | `aria-busy="true"` + disable duplicate submission + unchanged text + 12px spinner; **do not change width** (to prevent layout shift) |
 | focus ring | `outline: 2px solid var(--color-ring-focus); outline-offset: 2px` (do not use `box-shadow` to create rings—shadows will be clipped by `overflow`) |
 | token | primary: `--color-accent-solid` / hover `--color-accent-solid-hover` / text `--color-fg-on-accent`; secondary: text `--color-fg-link`, stroke `--color-border-accent`, hover bg `--color-accent-subtle`; ghost: text `--color-fg-default`, hover bg `--color-overlay-hover`; danger: bg `--color-status-danger-solid`, text `--color-fg-on-accent` |
-| Radius | `--radius-md`（8px） |
-| font | `--font-sans` / `--text-sm`(sm、md) / `--text-base`(lg) / `--font-weight-medium` |
+| Radius | `--radius-md` (8px) |
+| font | `--font-sans` / `--text-sm`(sm, md) / `--text-base`(lg) / `--font-weight-medium` |
 | Animation | `--duration-fast` + `--ease-standard`; only modify `background-color` / `box-shadow` / `color` |
 | prohibitions | ① Uppercasing copy (`text-transform: uppercase`) ② Naked icons (icon-only must have `aria-label`) ③ Centered marketing CTA with "two equal-width buttons side-by-side" ④ Changing size during `loading` |
 | JS | 0 bytes (loading is controlled by the parent via `loading` prop) |
 
-### 5.3 State coverage matrix for 15 components (12 from 该阶段 + 3 from 该阶段; remains the acceptance criteria)
+### 5.3 State coverage matrix for 15 components (12 from this phase + 3 from this phase; remains the acceptance criteria)
 
 | Component | default | hover | active | focus-visible | disabled | loading | selected | invalid | others |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
@@ -1083,8 +1083,8 @@ The original rule of `13` §2, "atoms/molecules do not own browser state," is co
 
 | dimension | use only these four words | value | counter-example |
 |---|---|---|---|
-| appearance variant | `variant` | semantic (`primary`/`secondary`/`ghost`/`danger`) | `type="red"`、`color="blue"`、`kind` |
-| semantic tone | `tone` | `neutral`/`accent`/`success`/`warning`/`danger`/`info` | `status`、`level`、`severity` |
+| appearance variant | `variant` | semantic (`primary`/`secondary`/`ghost`/`danger`) | `type="red"`, `color="blue"`, `kind` |
+| semantic tone | `tone` | `neutral`/`accent`/`success`/`warning`/`danger`/`info` | `status`, `level`, `severity` |
 | size | `size` | `sm`/`md`/`lg` (`xs`/`xl` if necessary) | `small`/`large`/`big` |
 | state | native attributes preferred | `disabled`/`loading`/`selected`/`invalid` | `isDisabled`, `error` (as a visual switch) |
 
@@ -1093,7 +1093,7 @@ Rules: **`variant` manages shape/hierarchy, `tone` manages color semantics, `siz
 ---
 
 
-### 5.6 Specifications for 15 core components (12 from 该阶段 + 3 structural components from 该阶段)
+### 5.6 Specifications for 15 core components (12 from this phase + 3 structural components from this phase)
 
 > **Hierarchy**: 11 atoms + 4 molecules (Breadcrumb, Pagination, PageHero, DataState, based on the four questions in §4.5). Card names are still called "12 core atoms"; **hierarchy is determined by the "Hierarchy" field in each item of this section**—otherwise, "importing atom/molecule in an atom" will be flagged as a D1 violation during review.
 > **This section only defines contracts**: no `.astro` snippets, no CSS rules, no color values. Any dimensions seen in this section outside of hex/rgb or the token whitelist will be flagged as violations according to §6.1 N1/N3.
@@ -1104,7 +1104,7 @@ Rules: **`variant` manages shape/hierarchy, `tone` manages color semantics, `siz
 
 | # | Convention | Criteria / Inspection Method |
 |---|---|---|
-| G1 | **Copy must come from props or slots**: no natural language strings within components (site has 10 locales, §1.2). Default values must be null or `undefined`; fallback text like "Previous Page" or "Close" is prohibited. | `grep -nE '"[一-龥]' src/components/UI/atom src/components/UI/molecule` → 0 (after 该阶段 is completed) |
+| G1 | **Copy must come from props or slots**: no natural language strings within components (site has 10 locales, §1.2). Default values must be null or `undefined`; fallback text like "Previous Page" or "Close" is prohibited. | `rg -n '"[\x{4e00}-\x{9fff}]' src/components/UI/atom src/components/UI/molecule` → 0 (after this phase is completed) |
 | G2 | **Colors must only use `--color-*`**; `--palette-*` and literal colors are violations. | §6.1 N1 / N2 |
 | G3 | **Dimensions must only use L2 measurement tokens**: height, width, spacing, radius, and font size also follow `--space-*` (the same 4x multiplier scale). **Do not create a new set of "component dimension" tokens**. The literal whitelist contains only four items: `0`, `1px` (hairline border/divider, §3.8), `2px` (focus ring width, §5.4), percentages, or `auto`. | `grep -nE '[0-9]+(\.[0-9]+)?(px\|rem\|em)'` must only hit the whitelist |
 | G4 | **Unified focus ring**: `outline: 2px solid var(--color-ring-focus); outline-offset: 2px`. **Do not use `box-shadow` to create rings**—shadows will be clipped by `overflow` (learned from §5.2). | Manually check if `grep -n "ring-focus"` is accompanied by `outline` |
@@ -1114,7 +1114,7 @@ Rules: **`variant` manages shape/hierarchy, `tone` manages color semantics, `siz
 | G8 | **JS defaults to 0 bytes**; local interactions (removable Tag, closable Alert) have state held by the parent, and the component only renders the trigger button; see the "Local" cell in §4.3. | §7 budget table "JS per new component" |
 | G9 | **Styling mechanism **: Tailwind has been removed. Component styles must be written in Astro scoped `<style>` or modular CSS in `src/styles/`; the four layers `reset` / `base` / `typography` / `components` are retained, and `global.css` no longer imports Tailwind. **Prohibited**: utility classes, `@apply`, `@theme`; externally exposed `class` is for layout positioning only. | `grep -rnE 'tailwind\|@apply\|@theme' src/components src/styles` → 0 (P8 of §5.6.16-C) |
 
-**Mapping to existing components** (breaking changes that must be handled when 该阶段 is implemented; do not change `src/`, only register them)
+**Mapping to existing components** (breaking changes that must be handled when this phase is implemented; do not change `src/`, only register them)
 
 | Specifications in this section | Closest existing implementation | Differences (to be modified during implementation) |
 |---|---|---|
@@ -1135,7 +1135,7 @@ Rules: **`variant` manages shape/hierarchy, `tone` manages color semantics, `siz
 
 #### 5.6.1 Button
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Usage**: Triggers an action **within the current page** (submit, confirm, expand); the component does not handle the result of the action.
 - **When not to use**: Navigate to another URL → Link; Toggle an instant state without submission (e.g., theme) → Button + `aria-pressed`; Dangerous and irreversible → `variant="danger"` + parent `<dialog>` secondary confirmation; Navigation items → Link (`variant="nav"`).
 
@@ -1207,7 +1207,7 @@ Font family `--font-sans`, font weight `--font-weight-medium`, line height `--le
 3. Changing width or clearing text during `loading` (causes jitter + screen reader re-reading).
 4. `text-transform: uppercase` (meaningless in Chinese, breaks body style in English).
 5. Marketing CTAs with two equal-width buttons side-by-side.
-6. Adding `box-shadow` lift or `translateY(-2px)` in hover (currently both exist in `UI/Button.astro`, fix with 该阶段).
+6. Adding `box-shadow` lift or `translateY(-2px)` in hover (currently both exist in `UI/Button.astro`, fix with this phase).
 7. Adding new hover-specific semantic keys like `*-solid-hover` (§3.4 is a closed set, use `--color-accent-solid-hover`).
 
 **Dependencies**: import whitelist `tokens`, `Icons/DynamicIcon` (spinner and optional icons). **0 bytes JS**.
@@ -1218,7 +1218,7 @@ Font family `--font-sans`, font weight `--font-weight-medium`, line height `--le
 
 #### 5.6.2 Link
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Usage**: Navigate to another URL or an anchor on the current page. It is **navigation**, not an action.
 - **When not to use**: Triggering an action → Button; items unreachable on the current page (disabled state) → render plain text, Link **does not provide disabled**; entire card is clickable → Card + unique title link.
 
@@ -1290,7 +1290,7 @@ Others (**non-state words**): `current` (`aria-current="page"`) — `nav` backgr
 
 #### 5.6.3 Tag
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Usage**: Give content a short tag (category, status, filter item). The **removable** variant belongs to §4.3 "local, non-persistent" allowed cell.
 - **When not to use**: multi-line descriptions → Alert; count badges → use `tone="neutral"` static Tag; navigation filter lists → organism (Tag only renders single items).
 
@@ -1328,7 +1328,7 @@ Others (**non-state words**): static (no `href`, no `removable`) → not focusab
 
 - role / semantic element: `<span>` (static) / `<a href>` (filter option) / when removable, `<span>` contains `<button>`. **HTML forbids interactive nesting**: when `href` and `removable` coexist, the remove button is a **sibling** of `<a>`, not a child.
 - Keyboard: only interactive Tags enter Tab sequence; remove button is a separate Tab (not merged).
-- ARIA: `aria-current="true"` expresses selection (`<a>` or static `<span>`); component does not provide `<button>` selection state; remove button `aria-label` must include tag text (`{removeLabel}：{text}` is concatenated by page, G1).
+- ARIA: `aria-current="true"` expresses selection (`<a>` or static `<span>`); component does not provide `<button>` selection state; remove button `aria-label` must include tag text (`{removeLabel}: {text}` is concatenated by page, G1).
 - Contrast: `selected` `fg-default`/`bg-selected` **8.09 / 9.39**; `neutral` `fg-default`/`bg-muted` **8.05 / 8.94**; `accent` `fg-link`/`bg-surface` **6.04 / 4.72**; `info` **8.49 / 8.73**, `success` **4.60 / 5.62**, `warning` **4.58 / 4.97**, `danger` **6.21 / 5.63** (§3.14.4 + §5.6.16-B).
 - **Do not use `--color-accent-subtle` as background for `accent` level**: `fg-link` on top is only **5.47 / 3.53** (dark mode fails), so accent Tag background is `--color-bg-surface`, emphasis via stroke.
 - Pointer target: `sm` 24 (`--space-6`) just meets standard; **remove button must be ≥24 when tapped individually**, use padding to expand hit area to `--space-6` when `sm`, without overlapping adjacent Tags.
@@ -1365,9 +1365,9 @@ Font weight `--font-weight-medium`, line height `--leading-none`, icon-text spac
 
 #### 5.6.4 Input
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Purpose**: Single-line text input (search, subscription email, comment nickname). ID associations for label / hint / error copy are all generated by the component.
-- **When not to use**: Multi-line → `<textarea>` (该阶段 not implemented, use native); Filter → Tag group; File upload → native `<input type="file">` + Button.
+- **When not to use**: Multi-line → `<textarea>` (this phase not implemented, use native); Filter → Tag group; File upload → native `<input type="file">` + Button.
 
 **Props**
 
@@ -1393,7 +1393,7 @@ Font weight `--font-weight-medium`, line height `--leading-none`, icon-text spac
 | Name | Required | Description |
 |---|---|---|
 | `prefix` | No | Prefix icon (e.g., search magnifying glass), decorative |
-| `suffix` | No | **Only static elements allowed** (units, shortcut hints); clear button requires JS, 该阶段 does not handle it |
+| `suffix` | No | **Only static elements allowed** (units, shortcut hints); clear button requires JS, this phase does not handle it |
 
 **States**
 
@@ -1439,8 +1439,8 @@ Spacing between label and input `--space-2`; between hint/error and input `--spa
 1. Use `placeholder` instead of label (screen readers and autofill will fail).
 2. `outline: none` without an equivalent visible focus solution.
 3. `required` relying solely on color or asterisks (must have text, G7).
-4. Custom clear button / password visibility toggle (requires JS, not done within 该阶段's 0-byte budget).
-5. Hidden label (includes `sr-only`: acceptable in dense form scenarios, but 该阶段 forms only have 1–2 fields).
+4. Custom clear button / password visibility toggle (requires JS, not done within this phase's 0-byte budget).
+5. Hidden label (includes `sr-only`: acceptable in dense form scenarios, but this phase forms only have 1–2 fields).
 6. Using `invalid` as a dual switch: setting `invalid=true` when `error` is empty, creating a second source of truth.
 
 **Dependencies**: import whitelist `tokens`, `Icons/DynamicIcon` (`prefix` and error icons). **JS 0 bytes**.
@@ -1451,7 +1451,7 @@ Spacing between label and input `--space-2`; between hint/error and input `--spa
 
 #### 5.6.5 Card
 
-- **Hierarchy**: atom (§4.5: slot only, imports no components) · **Status**: draft · **Owner**: 前端 · **Spec version**: 1.0
+- **Hierarchy**: atom (§4.5: slot only, imports no components) · **Status**: draft · **Owner**: Frontend · **Spec version**: 1.0
 - **Usage**: Provide a **surface boundary** (title + summary + meta) for a group of related content, separating "blocks" from "text".
 - **When not to use**: Content is only one line → list item; requires whole-block navigation → Card + unique title Link (**not** whole card `onclick`); nested cards → split hierarchy (N10 prohibits card-in-card); media card (cover image + title) → organism (`PostCardShell` side), not atom.
 
@@ -1529,7 +1529,7 @@ Spacing between `media` and content is 0 (`media` flush to edge, radius clipped 
 
 #### 5.6.6 Icon
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Usage**: Use SVG to draw a graphic whose **meaning is already expressed by nearby text**, or (when `label` is present) express a meaning independently.
 - **When not to use**: The icon is the only interactive target → wrap it in Button/Link (Icon itself is not clickable); multi-color/gradient icons are needed → do not use (§1.3); brand logo → use an image (with `alt`).
 
@@ -1597,7 +1597,7 @@ The remaining 7 states are **not applicable**: Icon has no hover, focus, or disa
 
 #### 5.6.7 Avatar
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Purpose**: author/user **identity marker** (avatar image, initials fallback when missing).
 - **When not to use**: only a decorative color block → Divider/placeholder; user list → organism; clickable avatar → wrap with a parent Link (Avatar itself is non-interactive).
 
@@ -1608,7 +1608,7 @@ The remaining 7 states are **not applicable**: Icon has no hover, focus, or disa
 | `src` | string | — | — | Default uses the initials fallback directly (**build-time branch**) |
 | `alt` | string | — | Required when `src` is present and non-decorative | Identity description (person's name), not "avatar" |
 | `size` | enum | `md` | `xs` / `sm` / `md` / `lg` / `xl` | See "Size" |
-| `shape` | enum | `circle` | `circle` / `rounded` | `circle` → `--radius-pill`；`rounded` → `--radius-md` |
+| `shape` | enum | `circle` | `circle` / `rounded` | `circle` → `--radius-pill`; `rounded` → `--radius-md` |
 | `initials` | string | — | 1–2 characters | Fallback text; mutually exclusive with `src` (`src` takes precedence) |
 | `decorative` | boolean | `false` | — | When adjacent to existing name text, set `true` → `alt=""` + `aria-hidden` |
 | `class` | string | — | — | Layout classes only |
@@ -1671,7 +1671,7 @@ Fallback font weight `--font-weight-medium`, line height `--leading-none` (cente
 
 #### 5.6.8 Divider
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Usage**: draw a hairline between two groups of content to provide **rhythm**, not information.
 - **When not to use**: card/input boundaries → use `border` (`border-subtle` already handles it); form field grouping → spacing (`--space-*`); semantic section changes → a heading is enough (`<hr>` is not a heading).
 
@@ -1739,7 +1739,7 @@ Thickness fixed at 1px (G3 whitelist: hairline).
 
 #### 5.6.9 Breadcrumb
 
-- **Level**: **molecule** (§4.5: composes multiple Links + separators)　·　**Status**: draft　·　**Owner**: 前端　·　**Spec version**: 1.0
+- **Level**: **molecule** (§4.5: composes multiple Links + separators) · **Status**: draft · **Owner**: Frontend · **Spec version**: 1.0
 - **Purpose**: tells readers "where I am in the site structure" and provides upward navigation.
 - **When not to use**: only two levels and the parent is the home page → a back link suffices; content not in a hierarchy (e.g., tag aggregation pages) → use a Tag list; more than 5 levels → fix the information architecture first (breadcrumbs should not bail out a broken IA).
 
@@ -1773,7 +1773,7 @@ Other (**non-state words**): `current` (last item) → `aria-current="page"`. **
 - Keyboard: each ancestor item is one Tab stop (≤4 items, acceptable); the current item is **not a link** and is not in the Tab sequence.
 - ARIA: last item `aria-current="page"`; separators are **generated by CSS** (`li:not(:last-child)::after`), not written as text nodes — otherwise screen readers read "/" as "slash", and 10 locales would each need their own translation.
 - Contrast: ancestor items `fg-muted`/`bg-canvas` **4.64 / 5.14**; current item `fg-default`/`bg-canvas` **8.95 / 10.57** (§3.14.4).
-- **No collapsing, no truncation**: narrow screens allow wrapping (`flex-wrap: wrap`). Collapsing requires JS or server-side viewport guessing, and 该阶段 does neither; the page can skip passing `items`.
+- **No collapsing, no truncation**: narrow screens allow wrapping (`flex-wrap: wrap`). Collapsing requires JS or server-side viewport guessing, and this phase does neither; the page can skip passing `items`.
 - Focus ring: G4; the ring on `inline` links uses `outline-offset` so the ring does not press onto adjacent separators.
 - Pointer targets: ancestor items ≥ `--space-6` (24), made up by `padding-block` (G6); **not allowed** to use `::after` to enlarge the hit area onto separators.
 - reduced-motion: transitions reduced to 0.
@@ -1810,9 +1810,9 @@ Other (**non-state words**): `current` (last item) → `aria-current="page"`. **
 
 #### 5.6.10 Pagination
 
-- **Level**: **molecule** (§4.5: combines multiple Link instances)　·　**Status**: draft　·　**Owner**: 前端　·　**Spec version**: 1.0
+- **Level**: **molecule** (§4.5: combines multiple Link instances) · **Status**: draft · **Owner**: Frontend · **Spec version**: 1.0
 - **Usage**: navigate between **indexable path pagination** (such as `/blog/page/2/`), producing no query string.
-- **When not to use**: infinite scroll / "Load more" → organism (requires JS and requests); only two pages → previous/next buttons (use Link); filtered-result pagination → fix the URL strategy first (该阶段 does not).
+- **When not to use**: infinite scroll / "Load more" → organism (requires JS and requests); only two pages → previous/next buttons (use Link); filtered-result pagination → fix the URL strategy first (this phase does not).
 
 **Props**
 
@@ -1823,7 +1823,7 @@ Other (**non-state words**): `current` (last item) → `aria-current="page"`. **
 | `baseHref` | string | — | **Required** | URL for page 1 (use it when `current=1`, do not append `{page}`) |
 | `hrefTemplate` | string | — | **Required, includes `{page}`** | As in `/blog/page/{page}/`; after page-number substitution the path must be a **real crawlable path** |
 | `siblings` | number | `1` | 0–2 | Pages shown on each side of the current page (total item count determined by the window algorithm) |
-| `navLabel` | string | — | **Required** | `<nav aria-label>`（i18n） |
+| `navLabel` | string | — | **Required** | `<nav aria-label>` (i18n) |
 | `prevLabel` / `nextLabel` | string | — | **Required** | Accessible names for prev/next (still used as `aria-label` when visible text exists, to keep speech consistent) |
 | `pageLabel` | string | — | **Required, includes `{page}`** | Accessible name template for page-number links, e.g. "Page {page}" (a bare number is not enough for screen readers) |
 | `class` | string | — | — | Layout classes only |
@@ -1888,7 +1888,7 @@ Item spacing `--space-1`; spacing between the block and surrounding content is d
 
 #### 5.6.11 Alert
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Usage**: Insert a **content-related notice** (version changes, disclaimers, expiration warnings) within the body flow.
 - **When not to use**: Global banners (cross-page, closable, persistent via localStorage) → organism (the `Notice` type, already flagged as violation in D4); form field-level errors → Input's `error`; temporary feedback (success) → toast (organism, requires JS).
 
@@ -1940,7 +1940,7 @@ The other 6 states **do not apply**: Alert does not have hover, disabled, or loa
 | Spacing between title and body | `--space-1` |
 | Spacing between body and actions | `--space-3` |
 | Radius | `--radius-md` |
-| Icon size | `--space-5`（Icon `size="sm"`） |
+| Icon size | `--space-5` (Icon `size="sm"`) |
 | Title | `--text-base` + `--font-weight-semibold` + `--leading-snug` |
 | Body text | `--text-sm` + `--leading-relaxed` |
 
@@ -1967,7 +1967,7 @@ The other 6 states **do not apply**: Alert does not have hover, disabled, or loa
 
 #### 5.6.12 Skeleton
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Usage**: **Hold the layout position** before content arrives to prevent layout shifts (CLS) after loading. It represents the shape of "content yet to arrive," not decoration.
 - **When not to use**: Loading local data < 200ms → render directly (a skeleton flash is worse than no display); need retry/error state → Skeleton + text; unknown content shape → use `block` level, do not fabricate fake cards.
 
@@ -2037,7 +2037,7 @@ For `text` with multiple lines, line spacing is `--space-2`; spacing between `bl
 ---
 #### 5.6.13 PageHero
 
-- **Level**: molecule · **Status**: draft · **Owner**: 前端 · **Spec version**: 1.0
+- **Level**: molecule · **Status**: draft · **Owner**: Frontend · **Spec version**: 1.0
 - **Usage**: Unified header for content pages (series / gallery / friend links / search / archive / about): kicker + h1 + lede + stats row + optional bottom border; six pages share one above-the-fold skeleton.
 - **When not to use**: Home page hero (`HeroMasthead` is an organism; it owns the composition); in-page group subheading → `SectionHead`; article body header is handled by the article template.
 
@@ -2089,7 +2089,7 @@ No hover / focus / disabled / loading / selected / invalid: PageHero is a static
 | Vertical rhythm | Top `--space-6` / bottom `--space-6` | Same as left | Below `--space-4` |
 | meta gap | `--space-3` | Same as left | `--space-2` |
 
-h1 **forbidden** `clamp()` / `vw` : only a bare breakpoint switch between the two font-size tiers above is allowed.
+h1 **forbidden** `clamp()` / `vw`: only a bare breakpoint switch between the two font-size tiers above is allowed.
 
 **Consumed tokens (whitelist)**
 
@@ -2112,7 +2112,7 @@ h1 **forbidden** `clamp()` / `vw` : only a bare breakpoint switch between the tw
 
 #### 5.6.14 SectionHead
 
-- **Level**: atom · **Status**: Draft · **Owner**: 前端 · **Spec Version**: 1.0
+- **Level**: atom · **Status**: Draft · **Owner**: Frontend · **Spec Version**: 1.0
 - **Purpose**: a heading row for a group within a page: `title` + right-side `meta` note + right-side `action` link, with a bottom edge separating it from body content. All "section headings" across the six pages share it, so h2 spacing, bottom edge, and alignment have a single implementation.
 - **When not to use**: the page's first-screen hero title → `PageHero`; small headings inside cards (no bottom edge needed) → the card's title field; collapsible behavior needed → organism (requires JS).
 
@@ -2178,7 +2178,7 @@ h1 **forbidden** `clamp()` / `vw` : only a bare breakpoint switch between the tw
 
 #### 5.6.15 DataState
 
-- **Level**: molecule · **Status**: draft · **Owner**: 前端 · **Spec version**: 1.0
+- **Level**: molecule · **Status**: draft · **Owner**: Frontend · **Spec version**: 1.0
 - **Purpose**: the two **terminal states** of data fetching: `empty` (true empty set) and `error` (fetch failure). The six pages' "no content" and "content unavailable" use one copy structure and spacing, so each page does not write its own.
 - **When not to use**: content is loading → no such state (all six pages fetch at build time, see below); field-level validation failure → `Input`'s `error`; one-off action feedback → toast (organism).
 
@@ -2249,7 +2249,7 @@ h1 **forbidden** `clamp()` / `vw` : only a bare breakpoint switch between the tw
 ---
 
 
-#### 5.6.16 Section self-check (judge 项目验收 / QA item by item accordingly)
+#### 5.6.16 Section self-check (judge acceptance review / QA item by item accordingly)
 
 **A · 15 × 5 field completeness** (missing one cell = `REQUEST_CHANGES`)
 
@@ -2275,7 +2275,7 @@ Field definitions follow the §5.1 template: **Props** / **Slots** / **States** 
 
 **B · Contrast measurement (all 42 scenarios run; the table below extracts the 40 lines actually referenced in the spec; same metric as §3.14.4)**
 
-Script: `~/.hermes/profiles/设计/cache/scratch/probe-atoms.py` (truly parses `var()` and `color-mix(in oklab)` of `tokens.json`, WCAG relative luminance; exit code 0 = all pass). The table below shows the **lines actually referenced in the component spec**:
+Script: `~/.hermes/profiles/Design/cache/scratch/probe-atoms.py` (truly parses `var()` and `color-mix(in oklab)` of `tokens.json`, WCAG relative luminance; exit code 0 = all pass). The table below shows the **lines actually referenced in the component spec**:
 
 | Scenario | light | dark | Threshold | Conclusion |
 |---|---|---|---|---|
@@ -2331,8 +2331,8 @@ Three readings (**don't treat INFO as PASS or as a defect**):
 
 | # | Gate | Command | Expected |
 |---|---|---|---|
-| P1 | All 12 subsections of 该阶段 are present (`SPECS` still lists only 12). | `grep -cE '^#### 5\.6\.(1\|2\|3\|4\|5\|6\|7\|8\|9\|10\|11\|12) ' docs/DESIGN.md` | `12` |
-| P2 | Five fields each occur 12 times (§5.6.1–§5.6.12 range). | `for f in Props Slots States 可访问性 '消费的 token'; do grep -c "^\*\*$f" docs/DESIGN.md; done` | Each `12` |
+| P1 | All 12 subsections of this phase are present (`SPECS` still lists only 12). | `grep -cE '^#### 5\.6\.(1\|2\|3\|4\|5\|6\|7\|8\|9\|10\|11\|12) ' docs/DESIGN.md` | `12` |
+| P2 | Five fields each occur 12 times (§5.6.1–§5.6.12 range). | `for f in Props Slots States Accessibility 'Consumed tokens'; do grep -c "^\*\*$f" docs/DESIGN.md; done` | Each `12` |
 | P3 | No literal colors in this section | `awk '/^### 5\.6 /,/^## 6\./' docs/DESIGN.md \| grep -cE '#[0-9a-fA-F]{3,8}\|rgba?\(\|hsla?\('` | `0` |
 | P4 | No palette references in this section | Same as above, replaced with `grep -c -- '--palette-'` | `0` |
 | P5 | All token names come from `tokens.json` | `python3 verify-atoms.py` (extract all `--[a-z0-9-]+` in this section and diff against the JSON semantic+primitive keys) | Set difference `∅` |
@@ -2347,7 +2347,7 @@ Three readings (**don't treat INFO as PASS or as a defect**):
 1. **Compact notation**: `--space-2 / 3 / 4 / 6` = same prefix + following numbers; script expands before comparison. **Do not mix two prefixes on the same line** — script only expands using the first prefix; later numbers are treated as nonexistent tokens.
 2. **Counterexample exemption**: Sentences containing 'not adopted / do not use / cannot use / prohibited / do not' are treated as counterexamples (e.g., 'do not use accent light background' in Tag) and excluded from whitelist comparison—otherwise the act of 'recording a rejected value' would itself be flagged as a violation.
 
-**The three sections of 该阶段 are not covered by P1–P10**: `verify-atoms.mjs`'s `SPECS` still follows the 12 enum values in 该阶段. `§5.6.13–15` (PageHero / SectionHead / DataState) is constrained only by `verify-atom-docs` and `verify-doc-drift`. Expanding P1–P10 to 15 requires syncing the whitelists in `SPECS` and P10—that's a follow-up card; don't change the scope here.
+**The three sections of this phase are not covered by P1–P10**: `verify-atoms.mjs`'s `SPECS` still follows the 12 enum values in this phase. `§5.6.13–15` (PageHero / SectionHead / DataState) is constrained only by `verify-atom-docs` and `verify-doc-drift`. Expanding P1–P10 to 15 requires syncing the whitelists in `SPECS` and P10—that's a follow-up card; don't change the scope here.
 
 **D · Consistency with the §5.3 state matrix**
 
@@ -2366,19 +2366,19 @@ Three readings (**don't treat INFO as PASS or as a defect**):
 | Alert | default / focus-visible | Same as left (2/2) | ✓ |
 | Skeleton | default | Same as left (1/1) | ✓ |
 
-**The 'current page' entries for Breadcrumb and Pagination are not in the same column**; this is the existing convention in §5.3 (Breadcrumb under 'Other', Pagination under `selected`), and this section copies it unchanged—**the matrix is the acceptance basis for 该阶段; changing it changes the acceptance criteria**. If 该阶段 wants to unify it, follow the §8 process to change the matrix; don't implement separate rules.
+**The 'current page' entries for Breadcrumb and Pagination are not in the same column**; this is the existing convention in §5.3 (Breadcrumb under 'Other', Pagination under `selected`), and this section copies it unchanged—**the matrix is the acceptance basis for this phase; changing it changes the acceptance criteria**. If this phase wants to unify it, follow the §8 process to change the matrix; don't implement separate rules.
 
 **E · No-implementation self-check**
 
 | Check | Criterion | Conclusion |
 |---|---|---|
 | No component code | Throughout §5.6: no `.astro` snippets, no `<style>` blocks, no CSS selector rules, and no Tailwind utility class names  | ✓ |
-| No implementation file changes | Only `docs/DESIGN.md` was written in this section (+ evidence-gathering script at `~/.hermes/profiles/设计/cache/scratch/`). Changes under `src/` (`src/styles/*`, `package.json`, etc.) come from parallel card 该阶段 (token compilation) and 既有决策 (Tailwind removal), and were **not written by this section**. | ✓ |
+| No implementation file changes | Only `docs/DESIGN.md` was written in this section (+ evidence-gathering script at `~/.hermes/profiles/Design/cache/scratch/`). Changes under `src/` (`src/styles/*`, `package.json`, etc.) come from parallel card this phase (token compilation) and existing decision (Tailwind removal), and were **not written by this section**. | ✓ |
 | No new tokens | This section only references existing keys in `tokens.json`; where new keys would be needed (e.g. danger hover), it explicitly states 'do not add'. | ✓ |
 
 ---
 
-### 5.7 organism component spec (practice from 该阶段 onward shows: not every component fits into §5.6)
+### 5.7 organism component spec (practice from this phase onward shows: not every component fits into §5.6)
 
 The 15 components in §5.6 are structural pieces with 'no behavior, or local behavior only': given props, they render fully; 0 bytes of JS. **Components with lifecycles, cross-page singletons, or third-party network dependencies do not fit the same table**—their main risk is not 'whether visual values map back to tokens', but 'when they exist, whether page changes break them, and who errors are reported to'. §5.7 onward takes on this category; field order still follows §5.1, but each component must additionally answer three things:
 
@@ -2390,7 +2390,7 @@ The 15 components in §5.6 are structural pieces with 'no behavior, or local beh
 
 #### 5.7.1 SitePlayer (site-level floating player)
 
-- **Level**: organism · **Status**: draft · **Owner**: 前端 · **Spec version**: 1.0
+- **Level**: organism · **Status**: draft · **Owner**: Frontend · **Spec version**: 1.0
 - **Usage**: The site's only persistent audio outlet. Mounted outside `main`; playback continues across page changes; visitors who have never hit play get zero nodes and zero requests site-wide.
 - **When not to use**: One-off in-page audio (a single radio drama segment in an article) → in-page player, not the overlay; multiple tracks / playlists / lyrics → that's not this component, it's a music platform (§5.7.1 prohibition #10); purely visual "now listening" decoration → use `Tag`.
 
@@ -2417,10 +2417,10 @@ None. The control set is closed (six) and accepts no page-level extensions.
 | state | Trigger | Visual (which tokens to use) | ARIA |
 |---|---|---|---|
 | S0: none | Play not pressed (`armed` mode) | **Does not exist**: not `display:none`; no node | — |
-| S1 `idle` | Armed, collapsed | Collapsed pill: `--radius-pill` + 1px `--color-border-strong` + `--color-bg-raised` + `--shadow-4` | Play key name: `播放：{station}`; collapse key: `aria-expanded="false"` |
-| S2 `expanded` playing | `play` event | Card: `--radius-lg` + 1px `--color-border-subtle` + `--color-bg-raised` + `--shadow-4`; play button `--color-accent-solid` solid fill | Play button name changes to `暂停：{station}`; `data-playing="true"` |
-| S3 `expanded` pause | `pause` event | Same as S2 | Name reverts to `播放：{station}` |
-| S3b `ended` | `ended` event | Progress resets to zero (not triggered on live streams; only reachable with on-demand sources) | Announce `播放结束` |
+| S1 `idle` | Armed, collapsed | Collapsed pill: `--radius-pill` + 1px `--color-border-strong` + `--color-bg-raised` + `--shadow-4` | Play key name: `Play: {station}`; collapse key: `aria-expanded="false"` |
+| S2 `expanded` playing | `play` event | Card: `--radius-lg` + 1px `--color-border-subtle` + `--color-bg-raised` + `--shadow-4`; play button `--color-accent-solid` solid fill | Play button name changes to `Pause: {station}`; `data-playing="true"` |
+| S3 `expanded` pause | `pause` event | Same as S2 | Name reverts to `Play: {station}` |
+| S3b `ended` | `ended` event | Progress resets to zero (not triggered on live streams; only reachable with on-demand sources) | Announce `Playback ended` |
 | S4 `loading` | `loadstart` / `waiting` | Replace play button with spinner (`--duration-slower` + infinite on `--ease-linear`, one of two allowed spots for §3.9), **button size unchanged** | `aria-busy="true"`, remove immediately on exit |
 | S5 `error` | `error` event / source unreachable | Fall back to error pill: `--color-status-danger-bg` + 1px `--color-status-danger-border` + copy `--color-status-danger-fg` | Announce error once; retryable, dismissible |
 
@@ -2429,11 +2429,11 @@ None. The control set is closed (six) and accepts no page-level extensions.
 **Accessibility**
 
 - role / semantic element: root element `<aside>` (implicit `complementary`) + `aria-label`; **do not add** `role="region"`—it is supplementary content, not a main region to surface in the landmark list. The node is outside `main`, so page changes do not cause it to be reread as content.
-- Play / Pause: **name flips with state; do not use `aria-pressed`**. The toggle button semantics are "pressed state persists between activations", whereas play changes "what the element is doing". Reserve `aria-pressed` for true toggles: the mute button (constant name `静音`, `aria-pressed` flips).
+- Play / Pause: **name flips with state; do not use `aria-pressed`**. The toggle button semantics are "pressed state persists between activations", whereas play changes "what the element is doing". Reserve `aria-pressed` for true toggles: the mute button (constant name `Mute`, `aria-pressed` flips).
 - Collapse button: accessible name comes from **visible text** (station name + subtitle); extra hints go only in `title`. Setting `aria-label` on it triggers `label-content-name-mismatch`—screen reader speech and on-screen text would not match.
 - live region: persistent single node, `role="status"` + `aria-live="polite"`; write only state transitions (playing / paused / playback ended / failed), compare against existing text before writing, and skip if identical. **Never write `timeupdate`**. Do not announce page titles on page changes—@swup/a11y-plugin already announces `Navigated to`; repetition is noise.
 - Keyboard: `Esc` collapses to a pill (does not stop playback); only the explicit close button closes it. Tab order uses native order only; do not set positive `tabindex`.
-- Contrast (actual run, reproduced via `对比度校验脚本`): track title `fg-heading`/`bg-raised` **17.09 / 12.42**; body-level icon `fg-default`/`bg-raised` **9.39 / 8.27**; subtitle `fg-subtle`/`bg-raised` **4.87 / 5.39**; focus ring `ring-focus`/`bg-raised` **6.75 / 4.02**; pill control boundary `border-strong`/`bg-raised` **4.87 / 4.02**; play button icon `fg-on-accent`/`accent-solid` **6.75 / 5.15**; failure copy `status-danger-fg`/`status-danger-bg` **8.19 / 5.63**; LIVE badge `status-success-fg`/`status-success-bg` **4.60 / 5.62**; card hairline `border-subtle`/`bg-raised` **1.26 / 1.07** (decorative; no threshold per §3.8 Border Ground Rule).
+- Contrast (actual run, reproduced via `contrast check script`): track title `fg-heading`/`bg-raised` **17.09 / 12.42**; body-level icon `fg-default`/`bg-raised` **9.39 / 8.27**; subtitle `fg-subtle`/`bg-raised` **4.87 / 5.39**; focus ring `ring-focus`/`bg-raised` **6.75 / 4.02**; pill control boundary `border-strong`/`bg-raised` **4.87 / 4.02**; play button icon `fg-on-accent`/`accent-solid` **6.75 / 5.15**; failure copy `status-danger-fg`/`status-danger-bg` **8.19 / 5.63**; LIVE badge `status-success-fg`/`status-success-bg` **4.60 / 5.62**; card hairline `border-subtle`/`bg-raised` **1.26 / 1.07** (decorative; no threshold per §3.8 Border Ground Rule).
 - **Don't apply `fg-muted` to `bg-raised`**: In dark mode it's only **4.02**, below 4.5. Always use `fg-subtle` for subtitles. Likewise, use `border-strong` for control boundaries (4.87 / 4.02), not `border-default` (2.59 in dark mode).
 - Focus ring / pointer targets: all focusable elements `outline: 2px solid var(--color-ring-focus)` + offset 2px; primary action 44×44 (`--space-11`), secondary 24×44, hit area at least 24×24.
 - reduced-motion: spinner stops, text only; expand/collapse only uses `opacity`, no height animation or movement.
@@ -2444,7 +2444,7 @@ None. The control set is closed (six) and accepts no page-level extensions.
 |---|---|---|---|
 | inline-size | `max-content`, max `--layout-sidebar` | `min(--layout-sidebar, 100vw − --space-8)` | viewport − 2 × `--space-3` |
 | Block height | `--space-11` | Auto-size to content (`ResizeObserver` set to `--site-player-block-size`) | Same as left |
-| Positioning | `inset-inline-end: --space-4`；`inset-block-end: env(safe-area-inset-bottom) + --space-4` | Same as left | `inset-inline: --space-3`; `inset-block-end` raised an additional 60px at ≤ 640 (BottomTabs, 该阶段) |
+| Positioning | `inset-inline-end: --space-4`; `inset-block-end: env(safe-area-inset-bottom) + --space-4` | Same as left | `inset-inline: --space-3`; `inset-block-end` raised an additional 60px at ≤ 640 (BottomTabs, this phase) |
 | Z-index | `--z-overlay` (30): must cover `--z-sticky` (20) nav and back-to-top, and must be covered by `--z-modal` (50) | Same as left | Same as left |
 
 **Block height is not hard-coded**: expression values like 132 / 100 are for verification only in old drafts; use `ResizeObserver` to set the real height in the implementation, so a single padding change won't distort clearance.
@@ -2460,7 +2460,7 @@ None. The control set is closed (six) and accepts no page-level extensions.
 
 Literal allowlist = `0` / `1px` / `2px` / percentages / `auto` / `env(safe-area-inset-bottom, 0px)` from §6.1 G3, plus one component-specific entry (registered in §6.2 X6):
 
-- **Raise bottom nav by 60px at ≤ 640** — BottomTabs' existing fixed height ; it is not yet in the closed token set; here it only reuses the same number, no new token.
+- **Raise bottom nav by 60px at ≤ 640** — BottomTabs' existing fixed height; it is not yet in the closed token set; here it only reuses the same number, no new token.
 
 LIVE badge font size uses `calc(var(--text-xs) * 0.85)`: a 4-character all-caps mono label, scaled proportionally; do not add a sixth font size token (2026-12-16 measurement: with current Radio Paradise, `--text-xs` does not wrap at full size, title container 98px, single-line truncation, badge width 36.5 → 41.2px). Clearance height uses component-local variable `--site-player-block-size` (`ResizeObserver` writes real pixels); it is not a design token and is not in `tokens.json`.
 
@@ -2491,7 +2491,7 @@ LIVE badge font size uses `calc(var(--text-xs) * 0.85)`: a 4-character all-caps 
 - No separate page-level baseline is produced: arm-on-play leaves non-playing visitors with zero nodes across 400+ pages, so `e2e/__screenshots__/pages`'s 42 images **do not need to be regenerated** — this is the machine proof that "the player does not change any existing page".
 - Shape and avoidance are handled by `e2e/pages-radio.spec.ts` (11 deterministic assertions: routing / navigation entry / zero nodes, zero requests / interaction contract / ARIA / no overflow / no intersection with BottomTabs / axe) and `test-results/reviews/radio-dock/site-player-check.cjs` (A–F six real-playback assertion segments); audible assertions are enabled with `RADIO_LIVE=1`.
 
-> **Relationship to the working draft**: `播放器规格` (506 lines) is the full design-phase derivation; this chapter is the merged contract version, and on conflict **this chapter takes precedence**. Three known differences: ① no progress bar rendered (the source is an infinite live stream); ② `ended` substate is unreachable but retained in code; ③ clearance height uses measured `ResizeObserver` instead of the 132 / 100 formula constants. The LIVE badge is new in this chapter (absent from the working draft DOM skeleton).
+> **Relationship to the working draft**: `player spec` (506 lines) is the full design-phase derivation; this chapter is the merged contract version, and on conflict **this chapter takes precedence**. Three known differences: ① no progress bar rendered (the source is an infinite live stream); ② `ended` substate is unreachable but retained in code; ③ clearance height uses measured `ResizeObserver` instead of the 132 / 100 formula constants. The LIVE badge is new in this chapter (absent from the working draft DOM skeleton).
 
 ---
 
@@ -2501,29 +2501,29 @@ LIVE badge font size uses `calc(var(--text-xs) * 0.85)`: a 4-character all-caps 
 
 | # | prohibitions | Why | Check method | Current baseline |
 |---|---|---|---|---|
-| N1 | **Hard-coded colors in components** (hex / `rgb()` / `hsl()` / color names) | Dark mode will miss updates; theme changes will require rework | `grep -nE "#[0-9a-fA-F]{3,8}\|rgba?\(\|hsla?\(" src/components` | **41 hex + 32 rgba values across 19/90 files**; 该阶段 target 0 |
+| N1 | **Hard-coded colors in components** (hex / `rgb()` / `hsl()` / color names) | Dark mode will miss updates; theme changes will require rework | `grep -nE "#[0-9a-fA-F]{3,8}\|rgba?\(\|hsla?\(" src/components` | **41 hex + 32 rgba values across 19/90 files**; this phase target 0 |
 | N2 | **Use `--palette-*` in components** | Bypassing the semantic layer = light/dark colors cannot be controlled | Same as G-T4 | 0 (`--palette-*` is the new v1.0 name; once in place, it should only appear in `tokens.css`) |
 | N3 | **Arbitrary radius values** | Radius is part of the brand language; writing it ad hoc becomes "every card is different" | `grep -n "border-radius:" src/components \| grep px` | **34 px literal occurrences** (4px×8, 20px×5, 8px×5...); target 0 (for exceptions see §6.2) |
-| N4 | **Unlabeled icon buttons** | Screen reader users hear only "button" | axe `button-name` | Production is already at 0 critical/serious ; keep it |
+| N4 | **Unlabeled icon buttons** | Screen reader users hear only "button" | axe `button-name` | Production is already at 0 critical/serious; keep it |
 | N5 | **Expressing state by color alone** | Indistinguishable for color-blind users | Manual + axe `color-contrast`/`link-in-text-block` | Existing alerts already have icons; new components follow §5.4 |
 | N6 | **Infinite animations** (`animation-iteration-count: infinite`) | Continuous repainting drains battery, distracts reading, and violates P5 | `grep -n "infinite" src/` | Only Skeleton/Spinner is allowed |
 | N7 | **Breakpoint magic numbers** | One more number means one more unverifiable branch | `grep -rho "@media[^{]*" \| grep -oE "[0-9]+px" \| sort -u` | Current: 6 canonical values (450/640/768/1024/1280/1440) + 2 footer drifts (360/480, see X5); an 8th = red |
 | N8 | **`z-index` literals** | Stacking wars can only be solved by adding numbers | `grep -rn "z-index:" src/` | Current: 11 values (including `9999`/`10000`); target: keep only the 8 tiers of §3.11 |
 | N9 | **Checking the theme inside components** (`[data-theme=…]` / `prefers-color-scheme`) | Theme logic must converge in the token layer | `grep -rn "data-theme\|prefers-color-scheme" src/components src/styles \| grep -v tokens.css` | Current: `ToggleTheme` is present (JS reading/writing `data-theme` is allowed; CSS checking is not) |
 | N10 | **Visual anti-patterns**: a fourth font family / gradient text / cards inside cards / `border-left` colored bars / dashboard big numbers | These are the main sources of "AI feel" and "template feel" (§1.3) | Manual review + screenshot baseline | — |
-| N11 | **LCP element with an entrance animation**, or animation starting from `opacity:0` | 既有决策 measured twice: directly delays LCP by 0.3–1.6s | Lighthouse checks the LCP element + manual review of above-the-fold CSS | Already fixed (`page-enter` changes only opacity, starting at 0.55) |
+| N11 | **LCP element with an entrance animation**, or animation starting from `opacity:0` | existing decision measured twice: directly delays LCP by 0.3–1.6s | Lighthouse checks the LCP element + manual review of above-the-fold CSS | Already fixed (`page-enter` changes only opacity, starting at 0.55) |
 | N12 | **Adding a runtime dependency for visuals / adding rules to the global stylesheet** | article page CSS 39.7/40KB is already at the limit; `13` §1 four decision questions | `git diff package.json` + CSS size gate | Global CSS 133KB raw / 26KB gz |
 
 ### 6.2 Exception register (no "silent violation"; only "registered violation")
 
 | # | Exception | Location | Why not change now | Owner | Resolution timing |
 |---|---|---|---|---|---|
-| X1 | Nav shell `46px`, nav item `10px` radius | `src/styles/components.css` / `Nav` | Header is outside 该阶段 scope; changing it moves the site-wide visual baseline | 前端 | 该阶段 Header refactor |
-| X2 | `z-index: 9999` (heatmap tooltip), `10000` (skip-link) | `heatmap.css` / `base.css` | Need to first determine the stacking relationship between tooltip and toast/modal | 设计 | At the end of 该阶段 (§10 pending 5) |
-| X3 | viz 6 colors share light values in dark mode | Bangumi | Categorical colors are not state colors; charts have separate contrast requirements | 设计 | 该阶段 (showcase page) |
-| X4 | `Expressive Code`'s `!important` variable overrides | `global.css` | A third party declares same-named variables on `.expressive-code`; only specificity can be raised | 前端 | Follow EC upgrade |
-| X5 | One-off breakpoints `480px` / `360px` in `Footer.astro` | `src/components/Layout/Footer.astro:306,336` | The footer grid really needs to narrow earlier around 360; 该阶段 folded into `--bp-xs`(450) | 前端 | 该阶段 Header/Footer refactor |
-| X6 | **JS budget exception for new components** (gate ≤0.5KB gz + chunk ≤4KB gz), **LIVE badge font size** `calc(var(--text-xs) * 0.85)`, **≤640 bottom nav lift** `60px` | `src/components/UI/organism/SitePlayer.astro` | The player must load on demand (0 requests for visitors who have not played); the badge scales proportionally without opening a new font-size tier; `60px` is an existing BottomTabs value  not yet in the token closed set. All three are registered in §5.7.1. | 前端 | BottomTabs height should fold in when it becomes a token |
+| X1 | Nav shell `46px`, nav item `10px` radius | `src/styles/components.css` / `Nav` | Header is outside this phase scope; changing it moves the site-wide visual baseline | Frontend | this phase Header refactor |
+| X2 | `z-index: 9999` (heatmap tooltip), `10000` (skip-link) | `heatmap.css` / `base.css` | Need to first determine the stacking relationship between tooltip and toast/modal | Design | At the end of this phase (§10 pending 5) |
+| X3 | viz 6 colors share light values in dark mode | Bangumi | Categorical colors are not state colors; charts have separate contrast requirements | Design | this phase (showcase page) |
+| X4 | `Expressive Code`'s `!important` variable overrides | `global.css` | A third party declares same-named variables on `.expressive-code`; only specificity can be raised | Frontend | Follow EC upgrade |
+| X5 | One-off breakpoints `480px` / `360px` in `Footer.astro` | `src/components/Layout/Footer.astro:306,336` | The footer grid really needs to narrow earlier around 360; this phase folded into `--bp-xs`(450) | Frontend | this phase Header/Footer refactor |
+| X6 | **JS budget exception for new components** (gate ≤0.5KB gz + chunk ≤4KB gz), **LIVE badge font size** `calc(var(--text-xs) * 0.85)`, **≤640 bottom nav lift** `60px` | `src/components/UI/organism/SitePlayer.astro` | The player must load on demand (0 requests for visitors who have not played); the badge scales proportionally without opening a new font-size tier; `60px` is an existing BottomTabs value  not yet in the token closed set. All three are registered in §5.7.1. | Frontend | BottomTabs height should fold in when it becomes a token |
 
 **Registration rule**: a new exception must add a row to this table + state the resolution timing; exceptions without a timing are treated as violations in review.
 
@@ -2535,16 +2535,16 @@ Design does not create budget illusions. `06-performance-budget.md` §2.1 and ha
 
 | Item | Ceiling | Current | Basis |
 |---|---|---|---|
-| `tokens.css`（raw） | **≤ 12KB** | Existing `tokens.css` 5,037B + `variables.css` 7,968B = **13,005B** | After merging, the two must be smaller than now (dedupe + converge naming) |
+| `tokens.css` (raw) | **≤ 12KB** | Existing `tokens.css` 5,037B + `variables.css` 7,968B = **13,005B** | After merging, the two must be smaller than now (dedupe + converge naming) |
 | Global styles (gz) | ≤ 45KB | 41.8 KB (`06` §2 table) | `06` §2 |
 | Article page CSS (gz) | ≤ 40KB | **39.7KB** (, at the limit) | explicitly requires "before V2 adds styles, decide whether to raise the gate or trim EC" |
-| Article page JS (gz, gate) | ≤ 40KB | p95 34.9KB | 既有决策 |
+| Article page JS (gz, gate) | ≤ 40KB | p95 34.9KB | existing decision |
 | JS for each new component | Default **0 bytes** | Target for 12 components | `16` §3.3 "no client JS (unless interaction requires it)" |
 | Exception: SitePlayer (§5.7.1) | Gate **≤ 0.5KB gz** + chunk **≤ 4KB gz** | Measured 297B / 3,092B gz | The only registered behavior component (§6.2 X6); pages not armed have only the gate and zero media requests |
 | New font files | **0** | The existing stack uses only system/existing fonts | `16` §6.1 unresolved; do not add casually |
 | New runtime dependency | **0** | — | `12` §7.3 |
 
-> **P7 matches this section's value**: the cap for `tokens.css` (raw) is written as **12KB** in both §2 P7 and this section; it may only be changed in both places together. The "Current" column in this section is the pre-migration baseline (old site `tokens.css` 5,037B + `variables.css` 7,968B = 13,005B); 该阶段's generated artifact `src/styles/tokens/tokens.css` is currently **11,380B** (measured 2026-11-02, `check-tokens` 10/10 PASS).
+> **P7 matches this section's value**: the cap for `tokens.css` (raw) is written as **12KB** in both §2 P7 and this section; it may only be changed in both places together. The "Current" column in this section is the pre-migration baseline (old site `tokens.css` 5,037B + `variables.css` 7,968B = 13,005B); this phase's generated artifact `src/styles/tokens/tokens.css` is currently **11,380B** (measured 2026-11-02, `check-tokens` 10/10 PASS).
 
 **Three design-side principles**
 
@@ -2562,9 +2562,9 @@ Design does not create budget illusions. `06-performance-budget.md` §2.1 and ha
 
 | Version | What counts as | Example | Required |
 |---|---|---|---|
-| **patch**（1.0.x） | Minor value tweak; key unchanged; contrast conclusion unchanged | `--space-7` from 28→30px (would be blocked by the "n×4" gate; example only); ±2 brightness on one color | Update baseline screenshot + QA reviews diff |
-| **minor**（1.x.0） | **Added** token / role / state / component specs, backward-compatible | Added `--color-status-info-*`; added `--radius-2xl` | Full evidence set (§8.4) |
-| **major**（x.0.0） | **Rename or delete** tokens, change naming syntax, change hierarchy rules, change state vocabulary | `--color-fg-*` rename; atom/molecule definition change | Must include **migration mapping table** (e.g., §3.13) + site-wide regression |
+| **patch** (1.0.x) | Minor value tweak; key unchanged; contrast conclusion unchanged | `--space-7` from 28→30px (would be blocked by the "n×4" gate; example only); ±2 brightness on one color | Update baseline screenshot + QA reviews diff |
+| **minor** (1.x.0) | **Added** token / role / state / component specs, backward-compatible | Added `--color-status-info-*`; added `--radius-2xl` | Full evidence set (§8.4) |
+| **major** (x.0.0) | **Rename or delete** tokens, change naming syntax, change hierarchy rules, change state vocabulary | `--color-fg-*` rename; atom/molecule definition change | Must include **migration mapping table** (e.g., §3.13) + site-wide regression |
 
 **1.0.0 → 1.1.0 determination (recorded in `tokens.json` + this card rewritten in §3)**
 
@@ -2572,7 +2572,7 @@ First, "what does it look like literally": palette changed from "current site 19
 
 Next, "what is it by §8.1 criteria": major's three criteria are **rename / delete token / change naming syntax**. 52 semantic keys **none renamed, none deleted**, component layer contract surface (`--color-*`'s 52 names + metric family names) unchanged; `--palette-*` only consumed by `tokens.css`, zero component dependencies (G-T4 guarantees), so "palette internal step reordering" is **invisible** to components. `--layout-medium` is also not "deleting a published token"—it only appeared in v1.0 docs, never entered `tokens.json`, zero consumers, belongs to **proposal withdrawal**.
 
-Conclusion: **minor (1.1.0)**. What was actually broken is the **visual baseline** (must reissue + manual diff, §8.4 E4), not the component contract; migration mapping table was already in §3.13, and 该阶段 hasn't migrated the site yet, so no "published API changed but users don't know".
+Conclusion: **minor (1.1.0)**. What was actually broken is the **visual baseline** (must reissue + manual diff, §8.4 E4), not the component contract; migration mapping table was already in §3.13, and this phase hasn't migrated the site yet, so no "published API changed but users don't know".
 
 > Conversely: if someday you need to reorder steps on a published palette (components already referencing `--palette-*`), that is major—**the criterion is "who depends on it", not "how many lines changed"**.
 
@@ -2580,15 +2580,15 @@ Conclusion: **minor (1.1.0)**. What was actually broken is the **visual baseline
 
 | Action | Record | Implementation | Gate | Acceptance | Visual direction |
 |---|---|---|---|---|---|
-| Change DESIGN.md | 设计 | — | — | 项目验收 | 项目负责人 (only when §1/§2 change) |
-| Change tokens.json | 平台 (per this doc) | 平台 | QA | 项目验收 | — |
-| Implement components with tokens | — | 前端 | QA | 项目验收 | — |
+| Change DESIGN.md | Design | — | — | acceptance review | site owner (only when §1/§2 change) |
+| Change tokens.json | Platform (per this doc) | Platform | QA | acceptance review | — |
+| Implement components with tokens | — | Frontend | QA | acceptance review | — |
 
 ### 8.2 five-step process (standard path for token changes)
 
 ```
 Proposal, impact scope, modify tokens.json, evidence, signature
-(Card + rationale) -> (Component inventory) -> + Regenerate tokens.css -> (Baseline+scripts+metrics) -> (QA->项目验收)
+(Card + rationale) -> (Component inventory) -> + Regenerate tokens.css -> (Baseline+scripts+metrics) -> (QA->acceptance review)
                                         + Bump DESIGN.md version
 ```
 
@@ -2611,9 +2611,9 @@ Impact scope must land on three things: **component list** (how many files), **w
 
 **③ Change token**: First change `tokens.json`, then `node build-tokens.mjs` generate `tokens.css`, finally change corresponding tables and version number in this doc. **Order cannot be reversed**—changing components first then backfilling tokens is explicitly prohibited by `16` §4 ("no hard-coding in components then backfilling").
 
-**④ Evidence**: See §8.4, missing any item means rejection (`协作规范` §5.2 handover trio same criteria).
+**④ Evidence**: See §8.4, missing any item means rejection (`collaboration spec` §5.2 handover trio same criteria).
 
-**⑤ Sign-off**: QA issues `PASS` / `REQUEST_CHANGES` / `ABORT`; 项目验收 determines per §9; only changes involving §1 visual narrative/§2 principles need 项目负责人 sign-off.
+**⑤ Sign-off**: QA issues `PASS` / `REQUEST_CHANGES` / `ABORT`; acceptance review determines per §9; only changes involving §1 visual narrative/§2 principles need site owner sign-off.
 
 ### 8.3 Three mandatory questions for impact scope (write in card)
 
@@ -2628,11 +2628,11 @@ Impact scope must land on three things: **component list** (how many files), **w
 | E1 | **Consistency** | `node build-tokens.mjs --check` exit code 0 | Every time tokens.json changes |
 | E2 | **Key alignment** | G-T2 script output (light/dark diff = ∅) | Every time colors change |
 | E3 | **Contrast** | Appendix C script output, all PASS | Every time colors change (including new state colors) |
-| E4 | **Visual baseline** | `e2e/__screenshots__/design-atoms/` 3 viewports × 2 themes diff; page-level `e2e/__screenshots__/pages/` (6 pages × 3 viewports × 2 themes, 该阶段) | When visuals change |
+| E4 | **Visual baseline** | `e2e/__screenshots__/design-atoms/` 3 viewports × 2 themes diff; page-level `e2e/__screenshots__/pages/` (6 pages × 3 viewports × 2 themes, this phase) | When visuals change |
 
 Supplement: **Baseline can only be updated via `--update-snapshots`, and must be manually reviewed for diff** (`16` §3.5). CI must not auto-update baseline—auto-updated baseline equals no baseline.
 
-Page-level baseline (`e2e/pages.visual.spec.ts`) must first be built with `pnpm visual:build:pages` using fixed content—it runs on `e2e/fixtures/pages-visual/`'s 6 frozen articles, not the latest snapshot of the private content repo; otherwise adding one article to the content repo will shift homepage/archive layout, causing visual gate to fail in places unrelated to the theme. Baselines for both platforms generated separately (Linux uses `mcr.microsoft.com/playwright:v1.66.0-noble`), process see README "Visual Baseline (Screenshot Regression)".
+Page-level baseline (`e2e/pages.visual.spec.ts`) must first be built with `pnpm visual:build:pages` using fixed content—it runs on `e2e/fixtures/pages-visual/`'s 6 frozen articles, not the live local articles; otherwise adding one article to `src/content/article/` will shift homepage/archive layout, causing visual gate to fail in places unrelated to the theme. Baselines for both platforms generated separately (Linux uses `mcr.microsoft.com/playwright:v1.66.1-noble`), process see README "Visual Baseline (Screenshot Regression)".
 
 ### 8.5 Rollback
 
@@ -2641,9 +2641,9 @@ Page-level baseline (`e2e/pages.visual.spec.ts`) must first be built with `pnpm 
 - **Rollback baseline together**: Visual baseline is PNG in the same commit; rolling back token without rolling back baseline will cause CI to fail in the wrong place.
 - Rollback drill: must perform at least one "change a color → baseline turns red → revert → turns green" proof (same logic as G5 rollback drill: **not drilled = not done**).
 
-### 8.6 When must write `决策记录`
+### 8.6 When must write `decision log`
 
-The following six types of changes **write decision record before acting** (项目验收 maintained, append-only):
+The following six types of changes **write decision record before acting** (acceptance review maintained, append-only):
 
 1. Add/delete palette hue or step;
 2. Add semantic `role` (changed §3.2 closed set);
@@ -2658,7 +2658,7 @@ Normal patch (value fine-tuning, new component spec) does not need separate deci
 
 ---
 
-## 9. Acceptance checklist (项目验收 determines item by item)
+## 9. Acceptance checklist (acceptance review determines item by item)
 
 **Conclusion only three options**: `PASS` / `REQUEST_CHANGES` / `ABORT`. Filling `REQUEST_CHANGES` must provide actionable fix items.
 
@@ -2679,7 +2679,7 @@ Normal patch (value fine-tuning, new component spec) does not need separate deci
 | V3 | Two-layer model explained clearly | §3.1 Clarifies palette/semantic who can use each; §3.2 provides regex syntax | §3.1–3.2 | |
 | V4 | palette complete and verifiable | §3.3 All four color families (neutral/accent/status/viz) listed; step rules mechanically verifiable; the 18 neutral values = production originals | §3.3, Appendix C | |
 | V5 | semantic table is a closed set | §3.4 52 keys in 6 groups; each key has light/dark/purpose | §3.4 | |
-| V6 | Single method for dark/light color overrides | §3.2 Four rules: override colors only, key sets equal, components don't detect theme, `data-theme` single source | §3.2、§3.12 | |
+| V6 | Single method for dark/light color overrides | §3.2 Four rules: override colors only, key sets equal, components don't detect theme, `data-theme` single source | §3.2, §3.12 | |
 | V7 | Contrast measured | All 25 rows in §3.4.7 PASS; exemptions state their basis | §3.4.7, Appendix B | |
 | V8 | All 8 token types present | One section each: typography / space / radius / shadow / motion / breakpoint / zIndex / color | §3.5–3.11 | |
 | V9 | Component hierarchy has a defined dependency direction | §4.2 four prohibitions (D1–D4) + check command; §4.3 state ownership determination | §4 | |
@@ -2697,21 +2697,21 @@ Normal patch (value fine-tuning, new component spec) does not need separate deci
 |---|---|---|
 | B1 | No component implementation written (no `.astro` snippets, no concrete CSS rules) | The whole text contains only the token table, JSON structures, and commands; no component code |
 | B2 | `src/components/` and `src/pages/` unchanged | No changes to these two directories in `git status` |
-| B3 | No `tokens.json` added (belongs to 该阶段 card) | `src/styles/tokens/` does not exist |
+| B3 | No `tokens.json` added (belongs to this phase card) | `src/styles/tokens/` does not exist |
 
 ---
 
-## 10. Open items (resolve within 该阶段, note owner and timing)
+## 10. Open items (resolve within this phase, note owner and timing)
 
 | # | Item | Current state and recommendation | Owner | Timing |
 |---|---|---|---|---|
-| 1 | **Body font selection** (`16` §6.1-1) | Keep the existing stack; if switching to self-hosting, provide before/after numbers for LCP/CLS | 设计 + 前端 | End of 该阶段 |
-| 2 | **Whether to keep the M3E accent color** (`16` §6.1-2) | **This version keeps vermilion**: it is an existing brand asset, and §3.4.7 passes all contrast checks. Changing color = major change | 项目负责人 | 该阶段 visual review |
-| 3 | **Dark default** (`16` §6.1-3) | Recommend 'follow system + persist manual override'; token layer already supports it; only `data-theme` initialization strategy is missing | 项目负责人 | 该阶段 visual review |
-| 4 | **Whether to release `/design/atoms` to production** (`16` §6.1-5) | Recommend release + `noindex` (easy live acceptance, aligned with `16` §3.4) | 项目验收 | |
-| 5 | **`z-index: 9999` ownership** | Need to determine the relationship between the heatmap tooltip and `--z-toast`/`--z-modal` | 设计 | 该阶段 end (X2) |
-| 6 | **`docs/DESIGN.md` retirement** | Once this file takes effect, it becomes a second source of truth; leave a one-line pointer in the repo or delete it. | 平台 | |
-| 7 | **viz color contrast in dark mode** | 6 category colors reuse light values in dark mode; chart a11y standard (non-text 3:1) unverified. | 设计 | 该阶段（X3） |
+| 1 | **Body font selection** (`16` §6.1-1) | Keep the existing stack; if switching to self-hosting, provide before/after numbers for LCP/CLS | Design + Frontend | End of this phase |
+| 2 | **Whether to keep the M3E accent color** (`16` §6.1-2) | **This version keeps vermilion**: it is an existing brand asset, and §3.4.7 passes all contrast checks. Changing color = major change | site owner | this phase visual review |
+| 3 | **Dark default** (`16` §6.1-3) | Recommend 'follow system + persist manual override'; token layer already supports it; only `data-theme` initialization strategy is missing | site owner | this phase visual review |
+| 4 | **Whether to release `/design/atoms` to production** (`16` §6.1-5) | Recommend release + `noindex` (easy live acceptance, aligned with `16` §3.4) | acceptance review | |
+| 5 | **`z-index: 9999` ownership** | Need to determine the relationship between the heatmap tooltip and `--z-toast`/`--z-modal` | Design | this phase end (X2) |
+| 6 | **`docs/DESIGN.md` retirement** | Once this file takes effect, it becomes a second source of truth; leave a one-line pointer in the repo or delete it. | Platform | |
+| 7 | **viz color contrast in dark mode** | 6 category colors reuse light values in dark mode; chart a11y standard (non-text 3:1) unverified. | Design | this phase (X3) |
 
 > `16` The other two issues for §6 (props naming, font) were decided in §5.5 and logged in #1, respectively — **don't leave them in "Open" as decoration**.
 
@@ -2721,9 +2721,9 @@ Normal patch (value fine-tuning, new component spec) does not need separate deci
 
 | Term | Meaning |
 |---|---|
-| **palette（L0）** | Primitive color values; no semantics; only `tokens.css` may be used |
-| **semantic token（L1）** | Purpose-named color variables; the only colors components may use |
-| **primitive token（L2）** | Primitive measurement values (spacing/radius/font size/duration...); themselves are the smallest semantic unit |
+| **palette (L0)** | Primitive color values; no semantics; only `tokens.css` may be used |
+| **semantic token (L1)** | Purpose-named color variables; the only colors components may use |
+| **primitive token (L2)** | Primitive measurement values (spacing/radius/font size/duration...); themselves are the smallest semantic unit |
 | **atom** | Visual unit that does not import other components in this system (may import `Icons/*`) |
 | **molecule** | Combination of 2+ atoms to complete a single task |
 | **organism** | Block with behavior or cross-component collaboration |
@@ -2744,7 +2744,7 @@ Normal patch (value fine-tuning, new component spec) does not need separate deci
 
 ## Appendix C · Reproduction script (contrast and step monotonicity)
 
-Place it in `内联校验脚本` (landed in 该阶段); `python3` runs directly, with no third-party dependencies. **It reads `tokens.json` and does not hard-code color values into the script** — so it also cross-checks "doc vs JSON consistency": all 25 rows of §3.4.7 are computed by it. Any FAIL row or non-monotonic ramp → exit code 1.
+Place it in `inline check script` (landed in this phase); `python3` runs directly, with no third-party dependencies. **It reads `tokens.json` and does not hard-code color values into the script** — so it also cross-checks "doc vs JSON consistency": all 25 rows of §3.4.7 are computed by it. Any FAIL row or non-monotonic ramp → exit code 1.
 
 ```python
 #!/usr/bin/env python3
@@ -2851,14 +2851,14 @@ def resolve(value):
     """Semantic value -> (r,g,b,a) 0..1"""
     m = VAR.match(value)
     if m:
-        return rgb01(hex_of(m.group(1))) + (1.0,)
+        return rgb01(hex_of(m.group(1))) + (1.0)
     m = MIX.match(value)
     if m:
-        return rgb01(oklab_mix(hex_of(m.group(1)), float(m.group(2)) / 100, hex_of(m.group(3)))) + (1.0,)
+        return rgb01(oklab_mix(hex_of(m.group(1)), float(m.group(2)) / 100, hex_of(m.group(3)))) + (1.0)
     m = HEX.match(value)
     if m:
         a = int(m.group(2), 16) / 255 if m.group(2) else 1.0
-        return rgb01("#" + m.group(1)) + (a,)
+        return rgb01("#" + m.group(1)) + (a)
     m = RGBA.match(value)
     if m:
         return (float(m.group(1)) / 255, float(m.group(2)) / 255,
@@ -2951,23 +2951,23 @@ raise SystemExit(1 if fail else 0)
 
 | Roles | People / profile | Conclusion | Date |
 |---|---|---|---|
-| Design (output) | 设计 | v1.0 draft written to disk | 2026-11-02 |
-| Design (output) | 设计 | v1.1 §3.3–§3.12 aligned with Stitch baseline (see §8.1 for version determination) | 2026-11-02 |
-| Platform (token compilation) | 平台 | Pending 该阶段 | |
-| Frontend (component implementation) | 前端 | Pending 该阶段 | |
-| Quality (gate) | QA | Pending 该阶段 | |
-| Project (acceptance) | 项目验收 | Pending §9 item-by-item | |
-| Visual direction (项目负责人) | Zhou Cong | Pending 该阶段 visual review (§1/§2) | |
+| Design (output) | Design | v1.0 draft written to disk | 2026-11-02 |
+| Design (output) | Design | v1.1 §3.3–§3.12 aligned with Stitch baseline (see §8.1 for version determination) | 2026-11-02 |
+| Platform (token compilation) | Platform | Pending this phase | |
+| Frontend (component implementation) | Frontend | Pending this phase | |
+| Quality (gate) | QA | Pending this phase | |
+| Project (acceptance) | acceptance review | Pending §9 item-by-item | |
+| Visual direction (site owner) | Zhou Cong | Pending this phase visual review (§1/§2) | |
 
 ---
 
 **References**
 
-- `设计交付说明` §3.1–§3.2 (DESIGN.md outline, token schema, naming conventions), §3.3 (12 components), §3.5 (visual baseline), §6 (open questions)
-- `架构说明` §1 (build-time system, zero server at runtime), §4 (per-page JS breakdown: swup 16.7KB dominates → components default to 0 JS)
-- `包边界说明` §1 (four decision questions), §2 (three cross-layer couplings and fixes), §3 (UI component matrix, 🔧/⛔ verdict), §5 (`packages/tokens` and `packages/ui` target structure)
+- `design delivery spec` §3.1–§3.2 (DESIGN.md outline, token schema, naming conventions), §3.3 (12 components), §3.5 (visual baseline), §6 (open questions)
+- `architecture spec` §1 (build-time system, zero server at runtime), §4 (per-page JS breakdown: swup 16.7KB dominates → components default to 0 JS)
+- `package boundary spec` §1 (four decision questions), §2 (three cross-layer couplings and fixes), §3 (UI component matrix, 🔧/⛔ verdict), §5 (`packages/tokens` and `packages/ui` target structure)
 - `docs/06-performance-budget.md` §2 (budget table), §2.1 (JS accounting and 40/28/30 gate), §3 (HTML breakdown)
-- `产品边界说明` §5 (P5 design contract: hard-coded = 0), §7 (constraints: Astro + native CSS, no Tailwind, no Svelte 5)
+- `product boundary spec` §5 (P5 design contract: hard-coded = 0), §7 (constraints: Astro + native CSS, no Tailwind, no Svelte 5)
 - `risks.md` (post page CSS at the limit), (design system blows past budget)
-- 既有决策 (animation impacts LCP), (remove intro animation), (CSS scroll timeline unreliable), (contrast remediation)
+- existing decision (animation impacts LCP), (remove intro animation), (CSS scroll timeline unreliable), (contrast remediation)
 

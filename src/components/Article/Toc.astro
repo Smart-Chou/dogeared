@@ -11,7 +11,7 @@
  *  trigger button, click overlay light-dismiss handled by browser, 0 lines JS; TOC still clickable when scripts disabled.
  *  3. Class fingerprints `.toc` / `.toc-content` / `.toc-list(-item)` / `.toc-link` /
  *  `.post-toc__title` unchanged: tocbot config, `.post-toc` axe scope, e2e
- *  (`pages-article.spec.ts` 既有决策 assertions) all select elements by them.
+ *  (`pages-article.spec.ts` existing decision assertions) all select elements by them.
  *
  * Trigger button in `MarkdownLayout.astro` `.post-toolbar` (mobile only), via
  * `popovertarget="post-toc-drawer"` pointing to this file's drawer id — both literals must match.
@@ -28,9 +28,8 @@ const { headings = [] } = Astro.props;
 const nodes = tocNodes(headings);
 
 // TOC box title and count present at build time (no longer rely on tocbot generation)
-const isEn = Astro.url.pathname.startsWith("/en/");
-const tocLabel = isEn ? "Contents" : "目录";
-const closeLabel = isEn ? "Close contents" : "关闭目录";
+const tocLabel = "Contents";
+const closeLabel = "Close contents";
 /** Same id as MarkdownLayout trigger button popovertarget */
 const drawerId = "post-toc-drawer";
 ---

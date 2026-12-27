@@ -4,7 +4,7 @@
     "name": "Button",
     "cn": "Button-style link",
     "layer": "ui",
-    "spec": "packages/ui/src/Button.astro (implementation-led · 该阶段, migrated to packages/ui)",
+    "spec": "packages/ui/src/Button.astro (implementation-led · this phase, migrated to packages/ui)",
     "source": "packages/ui/src/Button.astro",
     "purpose": "Page entry points that \"look like buttons\" (donate, subscribe, external links). Single implementation is `<a>` with two appearances: solid primary, outline secondary.",
     "notFor": [
@@ -119,7 +119,7 @@
                 "threshold": "≥ 4.5 (dark not meeting)"
             }
         ],
-        "focusRing": "**Not wired to G4**: `:focus-visible` missing, falls back to browser default outline. This is the most common gap across the 12 components in this group, remediation owned by 该阶段.",
+        "focusRing": "**Not wired to G4**: `:focus-visible` missing, falls back to browser default outline. This is the most common gap across the 12 components in this group, remediation owned by this phase.",
         "target": "0.75rem × 1.5rem padding + 1 line text → measured height ≥ 44px; hit area equals entire button block.",
         "reducedMotion": "**Unresolved**: `translateY(-2px)` still executes under `prefers-reduced-motion: reduce` (debt).",
         "notes": [

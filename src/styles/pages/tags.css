@@ -1,5 +1,5 @@
 /* ============================================================
-   Tag (该阶段)
+   Tag (this phase)
    ------------------------------------------------------------
    Three pages share this file (same "badge + serif title + lede" header language,
    list page visuals have single source):
@@ -7,7 +7,7 @@
                       272+ tags pure CSS columns, no JS graph / d3)
    - `.tag-detail` Single tag post list (reuses TagsPostCard)
    - `.tag-detail__hero` Single tag header variant
-   Series  `.series-*` moved to `series.css` in 该阶段 — previously lived here,
+   Series  `.series-*` moved to `series.css` in this phase — previously lived here,
    changing series would affect tag page; split keeps both sides independent
    Constraint: consume only tokens.css semantic tokens; no hex / rgb() / hsl()
    Sizes use --space-* / --text-*; px only for 1px / 2px and breakpoints.
@@ -351,7 +351,7 @@
 }
 
 /* axe color-contrast on content-visibility:auto cards is incomplete (background indeterminate,
-   same root as 该阶段 TOC scroll clipping). Tag page has limited cards (≤37), disable render skip to make contrast testable. */
+   same root as this phase TOC scroll clipping). Tag page has limited cards (≤37), disable render skip to make contrast testable. */
 .tag-detail .post-card {
     content-visibility: visible;
 }
@@ -426,7 +426,7 @@
 }
 
 /* Dark mode: `.badge-section` accent-400 on accent-subtle is 4.25:1 (axe critical)
-   Raise to accent-300 (5.37:1); only for tag page, does not change 该阶段 shared atom. */
+   Raise to accent-300 (5.37:1); only for tag page, does not change this phase shared atom. */
 html[data-theme="dark"] .tags-hub .badge-section,
 html[data-theme="dark"] .tag-detail .badge-section {
     color: var(--color-accent-solid-hover);

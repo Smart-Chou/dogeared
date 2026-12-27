@@ -97,7 +97,7 @@
         "reducedMotion": "**Unhandled**: card hover transform handled by `ui-card`, likewise no reduced-motion branch.",
         "notes": [
             "Rating badge background is opaque `#000`, text color `#ffd700`: ratio independent of cover image, 14.97 in both light/dark.",
-            "Title appears in two places (`alt` + overlay), screen reader reads \"Frieren: Beyond Journey's End\" twice; fix by marking overlay as `aria-hidden` (unified to 该阶段).",
+            "Title appears in two places (`alt` + overlay), screen reader reads \"Frieren: Beyond Journey's End\" twice; fix by marking overlay as `aria-hidden` (unified to this phase).",
             "Links in grid are fixed `target=\"_blank\"` + `rel=\"noreferrer\"`: external site entries open in new tabs, no longer user-selectable."
         ]
     },

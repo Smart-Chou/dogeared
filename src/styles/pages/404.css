@@ -4,7 +4,7 @@
    One narrative, two breakpoints (selection.md §4.16):
      ≥1025 404_2: Large 404 numeral + coordinate bar + terminal diagnostic card + 3-column beacon cards + broken-link reporting
      ≤640 404_1: 404 becomes a translucent watermark behind the title, beacon cards go single-column, terminal narrows
-   Visual language carries over 该阶段: white card + 1px --color-border-subtle + --shadow-1;
+   Visual language carries over this phase: white card + 1px --color-border-subtle + --shadow-1;
    Section header = terracotta vertical bar + small sans-serif heading + small right-aligned monospace link; metadata is always monospace at 12px.
 
    Constraints:

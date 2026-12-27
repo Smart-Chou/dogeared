@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * O-01 Overlay group acceptance  — `页面交付规范` §3.0 + \"closed state 0 nodes / 0 requests\".
+ * O-01 Overlay group acceptance  — `page delivery spec` §3.0 + \"closed state 0 nodes / 0 requests\".
  *
  * Six-piece set: search spotlight (Pagefind dialog) / share sheet / navigation guard / shortcut cheatsheet / gesture cheatsheet / lightbox.
  * Each overlay's sole open-state criterion = `[data-overlay="<name>"]` exists; closed state must have 0.
@@ -11,9 +11,9 @@ import path from "node:path";
  * Definition (hard-coded here, do not reinterpret during review):
  *  · \"Closed state 0 requests\" = `performance.getEntriesByType('resource')` increment 0 within 600ms silent window after close;
  *  Resources fetched on open (Pagefind 38KB module / lightbox original image) are excluded — that's open-state cost,
- *  determined by 既有决策 (Pagefind on-demand) and lightbox semantics, printed individually in tests as evidence.
+ *  determined by existing decision (Pagefind on-demand) and lightbox semantics, printed individually in tests as evidence.
  *  · Overlay base itself is on-demand `import()`: pages that never clicked any overlay don't even request `overlay.*.js`.
- *  · axe only scans overlay subtree (document-level legacy debt is in shared Header/Footer, belongs to 该阶段).
+ *  · axe only scans overlay subtree (document-level legacy debt is in shared Header/Footer, belongs to this phase).
  */
 
 const AXE_SOURCE = readFileSync(
@@ -211,7 +211,7 @@ for (const theme of THEMES) {
             );
             expect(axe.serious, `axe serious: ${axe.violations.join(",")}`).toBe(0);
             /**
-             * `incomplete` only records, does not fail — this is the policy text set by this project's 该阶段
+             * `incomplete` only records, does not fail — this is the policy text set by this project's this phase
              * (`test-results/reviews/a11y-audit/audit.md:14`: 'incomplete listed separately, not failed').
              * Originally `expect(axe.incomplete).toBe(0)` here, conflicts with policy, actual test in
              * `b8803a0a` already had 2 failures (search @light / @dark).
@@ -220,7 +220,7 @@ for (const theme of THEMES) {
              *  VIOLATIONS: [] ← zero violations
              *   INCOMPLETE color-contrast × 3
              *     <kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>↵</kbd>
-             * This is exactly the cause ① recorded in 该阶段 §6.2: "content contains only non-text characters / content is too short to determine" —
+             * This is exactly the cause ① recorded in this phase §6.2: "content contains only non-text characters / content is too short to determine" —
              * axe cannot compute foreground/background colors for a single arrow glyph, so the result is classified as incomplete.
              * In other words: turning it red means making "keyboard hints use kbd symbols" fail.
              *
@@ -229,7 +229,7 @@ for (const theme of THEMES) {
              */
             if (axe.incomplete > 0) {
                 console.log(
-                    `[axe] ${recipe.name} @${theme} incomplete=${axe.incomplete} (not a red flag, see 该阶段 §6.2)` +
+                    `[axe] ${recipe.name} @${theme} incomplete=${axe.incomplete} (not a red flag, see this phase §6.2)` +
                         ` ${JSON.stringify(axe.incompleteIds)}`,
                 );
             }
@@ -320,7 +320,7 @@ test("Keyboard shortcuts cheat sheet opens from the nav menu (entry in Nav, no e
     await expect(page.locator('[data-overlay="shortcuts"] .ovl__row')).toHaveCount(3);
 });
 
-/* Overlay must cover article page floating layers (TOC 90 / back-to-top 100) — 该阶段 fixed after measured penetration */
+/* Overlay must cover article page floating layers (TOC 90 / back-to-top 100) — this phase fixed after measured penetration */
 test("Layering: after opening share dialog on article page, TOC card and back-to-top are covered by overlay", async ({
     page,
 }) => {

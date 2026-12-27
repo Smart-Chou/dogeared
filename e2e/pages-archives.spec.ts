@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Archive · Tag · 404 Acceptance  — `页面交付规范` §3.0 8 page-level criteria.
+ * Archive · Tag · 404 Acceptance  — `page delivery spec` §3.0 8 page-level criteria.
  *
  * Coverage:
  *  1. Route 200 (zh/en sync; unknown path 404); 404 page content assertion uses `/404/`
@@ -17,7 +17,7 @@ import path from "node:path";
  *  8. New interactions in this card: tag map/timeline are pure static links, closed state generates no extra requests (see network assertions)
  *
  * Specialized (evidence for this card):
- *  · `/archives/` Heatmap DOM: container has 3 child nodes, node count ≤ 420, outerHTML ≤ 24KB (该阶段 baseline 3 / 21KB)
+ *  · `/archives/` Heatmap DOM: container has 3 child nodes, node count ≤ 420, outerHTML ≤ 24KB (this phase baseline 3 / 21KB)
  *  · Tag graph does not overflow at 390px width; pill count matches page statistics
  *  · All tag detail cards point to /article/*
  *  · 404 page is readable with zero JS (terminal copy and beacons remain with javaScriptEnabled:false)
@@ -35,7 +35,7 @@ type Theme = (typeof THEMES)[number];
 
 /**
  * Heatmap baseline: structure (3 child nodes / 400 cells) determined by `Heatmap.astro` + `src/scripts/heatmap.ts`
- * Decision: this card three-file diff empty → byte-for-byte identical to 该阶段.
+ * Decision: this card three-file diff empty → byte-for-byte identical to this phase.
  * Size scope: container outerHTML measured 33.2KB (of which data-posts 85 entries JSON 13.9KB);
  * Planned 21KB was reading under earlier content volume; here regression ceiling set per current data volume and measured value printed.
  */
@@ -46,9 +46,11 @@ const EVIDENCE_DIR =
     path.resolve(process.cwd(), "test-results/reviews/archives");
 
 const PAGES = [
-    { key: "archives", url: "/archives/", en: "/en/archives/", shell: ".archives" },
-    { key: "tags", url: "/tags/", en: "/en/tags/", shell: ".tags-hub" },
-    { key: "tag-detail", url: "/tags/DOCKER/", en: null, shell: ".tag-detail" },
+    { key: "archives", url: "/archives/", shell: ".archives" },
+    { key: "tags", url: "/tags/", shell: ".tags-hub" },
+    // Tag detail sample must be a populated tag: the keyboard test needs enough focusable
+    // elements in the shell, which a one-article tag page cannot provide. MARKDOWN carries every post.
+    { key: "tag-detail", url: "/tags/MARKDOWN/", en: null, shell: ".tag-detail" },
     { key: "404", url: "/404/", en: null, shell: ".not-found" },
 ] as const;
 
@@ -79,15 +81,15 @@ test.describe("routes", () => {
     }
 
     test("route-en 200 archives + tags", async ({ page }) => {
-        for (const url of ["/en/archives/", "/en/tags/"]) {
+        for (const url of ["/archives/", "/tags/"]) {
             const response = await page.goto(url, { waitUntil: "load" });
             expect(response?.status(), `GET ${url}`).toBe(200);
         }
-        // Content repo currently 0 lang:en posts: EN archive/tag are empty state, but routes must be 200 and shell present
-        await page.goto("/en/archives/", { waitUntil: "load" });
+        // Local articles currently have 0 lang:en posts: EN archive/tag are empty state, but routes must be 200 and shell present
+        await page.goto("/archives/", { waitUntil: "load" });
         await expect(page.locator(".archives")).toHaveCount(1);
         await expect(page.locator(".archives-kpis .archives-kpi")).toHaveCount(4);
-        await page.goto("/en/tags/", { waitUntil: "load" });
+        await page.goto("/tags/", { waitUntil: "load" });
         await expect(page.locator(".tags-hub")).toHaveCount(1);
     });
 
@@ -335,7 +337,7 @@ test.describe("keyboard", () => {
                 `${item.key}: focusable elements in page shell`,
             ).toBeGreaterThan(3);
 
-            // Tab into page shell, then check rings individually; max 40 (tag map 272 capsules not tabbed individually, sampling sufficient)
+            // Tab into page shell, then check rings individually; max 40 (tag map capsules not tabbed individually, sampling sufficient)
             const visited: string[] = [];
             const problems: string[] = [];
             let entered = false;
@@ -500,7 +502,7 @@ test("Heatmap DOM does not regress (3 child nodes / ≤420 nodes / ≤24KB)", as
     console.log(
         `[heatmap] children=${dom.children} nodes=${dom.nodes} html=${(dom.htmlBytes / 1024).toFixed(1)}KB cells=${dom.cells} height=${dom.height}px posts=${dom.posts}`,
     );
-    expect(dom.children, "Heatmap container child node count (该阶段 baseline 3)").toBe(
+    expect(dom.children, "Heatmap container child node count (this phase baseline 3)").toBe(
         HEATMAP_BASELINE.children,
     );
     expect(dom.nodes, "Heatmap DOM node count").toBeLessThanOrEqual(HEATMAP_BASELINE.nodes);
@@ -545,8 +547,8 @@ test("Tag map: 390 width no overflow, capsules consistent with stats", async ({ 
 /* ───────────────────────── Special: Tag Detail ───────────────────────── */
 
 test("Tag details: all cards point to internal articles", async ({ page }) => {
-    await page.goto("/tags/DOCKER/", { waitUntil: "load" });
-    await expect(page.locator(".tag-detail__title")).toContainText("DOCKER");
+    await page.goto("/tags/MARKDOWN/", { waitUntil: "load" });
+    await expect(page.locator(".tag-detail__title")).toContainText("MARKDOWN");
     const cards = page.locator(".tag-detail__posts .post-card");
     const count = await cards.count();
     expect(count).toBeGreaterThan(0);

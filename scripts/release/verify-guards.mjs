@@ -115,9 +115,9 @@ expectFail(
 
 // ---- G4d‑G4g temporary workspace: publish state (packages in publish manifest private:false + pending changeset) ----
 // onward the publish manifest is three packages; repo no longer has any "outside manifest" packages. In legacy cases
-// "outside manifest private → INFO + 既有决策" and "outside manifest non-private → WARN suspected mistranslation" branches
+// "outside manifest private → INFO + existing decision" and "outside manifest non-private → WARN suspected mistranslation" branches
 // remain P1 semantics; they must not become dead code just because no real samples exist now: negative cases use publishSet param
-// to revert copy's PUBLISH_DIRS to 该阶段 two-package scope, then run those combos.
+// to revert copy's PUBLISH_DIRS to this phase two-package scope, then run those combos.
 const p1Lines = (out) =>
     out
         .split("\n")
@@ -184,7 +184,7 @@ const buildPublishWorkspace = (
 const flipTargets = [...PUBLISH_DIRS];
 const nameOf = (dir) =>
     JSON.parse(readFileSync(path.join(REPO_ROOT, dir, "package.json"), "utf8")).name;
-// 该阶段 two-package scope : used only as "outside manifest package" samples for negative cases, does not represent current publish scope.
+// this phase two-package scope : used only as "outside manifest package" samples for negative cases, does not represent current publish scope.
 const LEGACY_PUBLISH_SET = ["packages/tokens", "packages/og-image"];
 
 // G4a: Package in manifest still private → publish mode must reject (using copy, independent of real repo state).
@@ -205,7 +205,7 @@ const LEGACY_PUBLISH_SET = ["packages/tokens", "packages/og-image"];
 
 // G4b: Package in manifest already flipped, but version already on registry (2.1.0) and no pending changeset
 // → publish-plan empty, must stop to avoid "looks successful but nothing published".
-// ui has never appeared on registry (publishable from 既有决策 onward), so keep it outside manifest + private,
+// ui has never appeared on registry (publishable from existing decision onward), so keep it outside manifest + private,
 // otherwise plan always contains ui and "empty plan" state cannot be produced.
 {
     const ws = buildPublishWorkspace("empty-plan", {
@@ -293,7 +293,7 @@ const releaseWsRun = runSync(
 }
 
 // ---- G4f Package outside manifest flipped to private:false → WARN (suspected mistranslation, must not pass silently) ----
-// Current manifest is three packs, so shrink the replica's PUBLISH_DIRS back to 该阶段 two-pack scope, creating an "off-manifest" sample.
+// Current manifest is three packs, so shrink the replica's PUBLISH_DIRS back to this phase two-pack scope, creating an "off-manifest" sample.
 {
     const ws = buildPublishWorkspace("misflip", {
         publishSet: LEGACY_PUBLISH_SET,
@@ -334,8 +334,8 @@ const releaseWsRun = runSync(
         },
     );
     const uiLine = p1Lines(run.out).find((l) => l.includes(nameOf("packages/ui"))) ?? "";
-    if (/^\[INFO\]/.test(uiLine) && /既有决策/.test(uiLine))
-        c.pass("G4g", `Non-manifest private packages -> INFO and note 既有决策${uiLine})`);
+    if (/^\[INFO\]/.test(uiLine) && /existing decision/.test(uiLine))
+        c.pass("G4g", `Non-manifest private packages -> INFO and note existing decision${uiLine})`);
     else
         c.fail(
             "G4g",

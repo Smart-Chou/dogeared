@@ -269,7 +269,7 @@
 }
 
 /* ── Breakpoints: Column Count Is a Contract (375 / 768 / 1280 three-tier e2e assertions) ─────
-   Index and detail pages share the same criterion (该阶段):
+   Index and detail pages share the same criterion (this phase):
    < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols; gap 16 / 20 / 24 tiers. */
 
 @media (min-width: 768px) {

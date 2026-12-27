@@ -1,7 +1,7 @@
 /**
  * `/og/[...og].png`'s site-side route shell (render logic in `packages/og-image`).
  *
- * This file handles three theme-side responsibilities (主题交付规范 §3.3 "assembled by theme injecting options"):
+ * This file handles three theme-side responsibilities (theme delivery spec §3.3 "assembled by theme injecting options"):
  *  1. Palette: `OG_IMAGE_THEME` — literals from original route, moved out verbatim, pixel-for-pixel identical output;
  *  2. `buildOgImageOptions()` — reads site identity (`~/config`) and article collection
  *  (`~/utils/article-stats`), assembles into `createOgImageRoute()`'s input params,

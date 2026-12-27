@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Normalize v1 legacy frontmatter fields into v2 schema syntax (build-time only, content repo untouched).
+ * Normalize v1 legacy frontmatter fields into v2 schema syntax (build-time only).
  *
- * Background: `smart-chou/dogeared-articles` in content repo has 78/86 posts still carrying v1 boolean switches
+ * Background: historical local articles carried v1 boolean switches
  * (`mathjax` / `mermaid` / `plantuml` / `katex` / `chart` / `markmap` / `reveal`) and `sticky`.
  * v2 content schema is `.strict()` ; these keys are treated as unknown fields and cause build failure;
  * but a few `true` are meaningful — dropping them equals "articles that should render mermaid silently stop rendering" .
@@ -21,7 +21,7 @@ import { join } from "node:path";
 const FEATURE_KEYS = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap", "reveal"];
 const DIR = process.argv[2];
 // --add-only: only backfill boolean keys into features, do not delete any legacy keys.
-// For "content repo migration": old site schema still declares these seven boolean keys; deleting would lose features on old site,
+// For "legacy site migration": old site schema still declares these seven boolean keys; deleting would lose features on old site,
 // and old site treats unknown keys as "strip" not error, so both can coexist (add features first, delete boolean keys after cutover).
 const ADD_ONLY = process.argv.includes("--add-only");
 
@@ -65,7 +65,7 @@ function normalizeFile(path) {
             if (ADD_ONLY) kept.push(line); // Migration mode: keep original keys, old site still needs them
             continue; // Default (CI copy): delete all seven boolean keys
         }
-        // v1 single-value category: v2 collects `category` into schema from 该阶段 onward (optional kebab slug).
+        // v1 single-value category: v2 collects `category` into schema from this phase onward (optional kebab slug).
         // Valid v2 slugs are kept as-is; legacy localized values are dropped in the v2 build.
         // Mapping them to tags would create an unintended localized tag page.
         // `--add-only` is old-site migration mode; unknown values kept as-is.

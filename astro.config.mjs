@@ -30,7 +30,8 @@ import { loadEnvFile } from "./scripts/lib/env.mjs";
 loadEnvFile();
 import { remarkEncrypted } from "./src/remark-plugin/remark-encrypted.ts";
 import { rehypeEncrypted } from "./src/remark-plugin/rehype-encrypted.ts";
-import expressiveCode from "astro-expressive-code";
+import expressiveCode, { ensureColorContrastOnBackground } from "astro-expressive-code";
+let ansiBackground = "";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import redirectAttributeByLink from "./src/integrations/redirect.ts";
@@ -68,7 +69,7 @@ const pwaPlugins = isPreviewBuild
     : VitePWA({
           registerType: "autoUpdate",
           workbox: {
-              // ⚠️ HTML not in pre-cache (既有决策):
+              // ⚠️ HTML not in pre-cache (existing decision):
               // Each deploy changes hashed resources entirely. Old HTML in pre-cache will reference deleted CSS,
               // visitors with SW installed see "page has no styles".
               // Now HTML always goes through the network (see navigate rule NetworkFirst below).
@@ -256,10 +257,9 @@ const htmlCollapse = {
 // https://astro.build/config
 export default defineConfig({
     site: SITE_URL,
-    // /blog and /en/blog themselves have no pages (canonical entry is /blog/1/): redirects are added as fallback to prevent 404s from historical external links (audited 2026-10).
+    // /blog itself has no page (canonical entry is /blog/1/): the redirect keeps historical external links from 404ing (audited 2026-10).
     redirects: {
         "/blog": "/blog/1/",
-        "/en/blog": "/en/blog/1/",
         "/design/components/ui-pagination": "/design/atoms/pagination/",
     },
     prefetch: {
@@ -277,8 +277,8 @@ export default defineConfig({
     //   ② Content fallback (contentLocaleOf: new language temporarily has no content → zh article, canonical points back to Chinese page).
     // Route sets are solely determined by `src/pages/[locale]/**`'s getStaticPaths (5 template routes).
     i18n: {
-        defaultLocale: "zh",
-        locales: ["zh", "en", "zh-TW", "ja", "ko", "fr", "de", "es", "pt-BR", "ru"],
+        defaultLocale: "en",
+        locales: ["en"],
         routing: {
             prefixDefaultLocale: false, // Default language (Chinese) has no prefix.
         },
@@ -344,7 +344,7 @@ export default defineConfig({
         sitemap({
             // Multilingual sitemap configuration
             i18n: {
-                defaultLocale: "zh",
+                defaultLocale: "en",
                 locales: {
                     zh: "zh-CN",
                     en: "en-US",
@@ -364,7 +364,7 @@ export default defineConfig({
                 if (/^\/(?:zh-TW|ja|ko|fr|de|es|pt-BR|ru)(?:\/|$)/.test(pathname)) {
                     return false;
                 }
-                // Design experiment pages not included in sitemap (设计交付说明 §3.4: not in main navigation; not participating in sitemap)
+                // Design experiment pages not included in sitemap (design delivery spec §3.4: not in main navigation; not participating in sitemap)
                 if (page.includes("/design/")) {
                     return false;
                 }
@@ -409,6 +409,36 @@ export default defineConfig({
         expressiveCode({
             plugins: [pluginLineNumbers(), pluginCollapsibleSections()],
             themes: ["github-dark"],
+            customizeTheme: (theme) => {
+                // EC uses frames.terminalBackground (= theme.colors["terminal.background"]) as the ANSI block background;
+                // ANSI span colors come from Shiki's ANSI path (bypassing minSyntaxHighlightingColorContrast),
+                // so each token must be lifted against this background to >= 4.6:1 or dark axe reports color-contrast.
+                ansiBackground = theme.colors["terminal.background"] ?? theme.bg;
+            },
+            shiki: {
+                transformers: [
+                    {
+                        name: "ansi-contrast",
+                        tokens(lines) {
+                            if (this.options.lang !== "ansi" || !ansiBackground) return lines;
+                            return lines.map((line) =>
+                                line.map((token) =>
+                                    token.color
+                                        ? {
+                                              ...token,
+                                              color: ensureColorContrastOnBackground(
+                                                  token.color,
+                                                  ansiBackground,
+                                                  4.6,
+                                              ),
+                                          }
+                                        : token,
+                                ),
+                            );
+                        },
+                    },
+                ],
+            },
             useDarkModeMediaQuery: false,
             // Enable copy button
             enableCopyButton: true,

@@ -7,8 +7,8 @@
    -----------------------------------------
    tokens package imported per page (`src/styles/tokens/tokens.css`), so not every route can
    resolve `--color-*` semantic layer. Shell (header/nav/footer/atoms) uniformly reads `--shell-*`:
-   Semantic layer present -> use 既有决策 frozen palette; semantic layer absent -> fall back to variables.css legacy values,
-   no "transparent canvas / invisible text". 该阶段 boundary must not modify `src/pages/**`
+   Semantic layer present -> use existing decision frozen palette; semantic layer absent -> fall back to variables.css legacy values,
+   no "transparent canvas / invisible text". this phase boundary must not modify `src/pages/**`
    import list, so this indirection stays inside base.css.
    ========================================= */
 :root {
@@ -179,7 +179,7 @@ hr:before {
    Mobile horizontal padding **keeps legacy values** (<=768 12px / <=450 10px).
    Design spec is 20px, but `e2e/pages.visual.spec.ts` freezes article@375 horizontal overflow at
    16px (wide tables, page card); widening padding pushes to 21px, visual gate fails.
-   Table line break fix is outside the 该阶段 10-file boundary, so only vertical rhythm is tightened here. */
+   Table line break fix is outside the this phase 10-file boundary, so only vertical rhythm is tightened here. */
 @media screen and (max-width: 768px) {
     .main {
         padding: calc(var(--shell-header-h) + var(--space-4, 16px)) 12px 0;

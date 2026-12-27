@@ -1,8 +1,8 @@
 /* ============================================================
    Home (/ dogeared_2 + dogeared_mobile_home)
    ------------------------------------------------------------
-   Layout: 1140 shell with 8/4 two-column (desktop), single-column (mobile, 既有决策).
-   Visual language (on top of 该阶段 base):
+   Layout: 1140 shell with 8/4 two-column (desktop), single-column (mobile, existing decision).
+   Visual language (on top of this phase base):
    - Card = paper-white surface + 1px border + --shadow-1, hover lifts 2px to --shadow-3;
    - Section header = terracotta vertical bar + sans-serif subheading + right-aligned equal-width small link (no underline);
    - Meta = monospace 12px, heading = serif, body/UI = DM Sans;
@@ -127,7 +127,7 @@
     display: none;
 }
 
-/* Typewriter slogan (keep TypewriterText, LCP copy arrives with HTML, see 既有决策) */
+/* Typewriter slogan (keep TypewriterText, LCP copy arrives with HTML, see existing decision) */
 .home-hero__motto {
     margin: var(--space-4) auto 0;
     min-block-size: 1.8em;
@@ -626,7 +626,7 @@
    once used "image frame stretched to 133.334% width + left offset -66.667%" to simulate cropping:
    Visually equivalent to cover, but <img>'s actual rect is wider than the viewport —
    e2e/pages-home.spec.ts's horizontal overflow assertion fails at the 768 tier (content flush to edges):
-   `img right=770 > 768`. 该阶段 rewritten to native syntax with the same cropping semantics:
+   `img right=770 > 768`. this phase rewritten to native syntax with the same cropping semantics:
    Box = 100% width/height, object-fit: cover scales to height, horizontally centered, crops sides,
    White strip falls outside the frame and is clipped by.photo-frame's overflow:hidden, bottom-aligned;
    img rect no longer overflows. Vertical direction not cropped (object-position: center top),

@@ -8,12 +8,12 @@ import { defineConfig, devices } from "@playwright/test";
  * instantiated per run — comparing this machine's pixels against the other platform's
  * PNGs is meaningless, so we never run both projects at once.
  *
- *   macOS → e2e/__screenshots__/design-atoms/       (maxDiffPixelRatio 0.01, 该阶段)
- *           e2e/__screenshots__/pages/              (maxDiffPixelRatio 0.01, 该阶段)
+ *   macOS → e2e/__screenshots__/design-atoms/       (maxDiffPixelRatio 0.01, this phase)
+ *           e2e/__screenshots__/pages/              (maxDiffPixelRatio 0.01, this phase)
  *   Linux → e2e/__screenshots__/design-atoms-linux/ (maxDiffPixels 0, CI gate)
  *           e2e/__screenshots__/pages-linux/        (maxDiffPixels 0, CI gate)
  *
- * The Linux sets are generated inside `mcr.microsoft.com/playwright:v1.66.0-noble` — the
+ * The Linux sets are generated inside `mcr.microsoft.com/playwright:v1.66.1-noble` — the
  * exact image `.github/workflows/ci.yml` (`visual` job) runs — so the gate is
  * deterministic instead of "close enough".
  *
@@ -47,7 +47,7 @@ const BASELINE_PROJECTS = {
             // macOS local run of this project consistently 18 failed (home / archives / 404 ×
             // 3 viewports × 2 themes), measured diff **1%–17%**, while threshold is 0.1%.
             //
-            // Root cause is not anti-aliasing: CI container (`…/playwright:v1.66.0-noble`) lacks
+            // Root cause is not anti-aliasing: CI container (`…/playwright:v1.66.1-noble`) lacks
             // PingFang SC / Microsoft YaHei, all Chinese falls back to Noto Serif CJK,
             // full-page height measured expected 3270px vs actual 3296px (diff 26px),
             // overall content flow shift. **Both sides render different fonts, not different rasterizations of the same font.**
@@ -87,7 +87,7 @@ const BASELINE_PROJECTS = {
             name: "chromium-linux",
             dir: "design-atoms-linux",
             match: /design-atoms\.visual\.spec\.ts$/,
-            // Same machine, same image, same font packages → 该阶段 measured 0 px drift on
+            // Same machine, same image, same font packages → this phase measured 0 px drift on
             // re-render, so CI insists on an exact match. Never relax this to make a run pass.
             expect: { toHaveScreenshot: { maxDiffPixels: 0, animations: "disabled" as const } },
         },
@@ -96,7 +96,7 @@ const BASELINE_PROJECTS = {
             dir: "pages-linux",
             match: /pages\.visual\.spec\.ts$/,
             // Same reasoning: generated in this image, on fixed fixture content, with
-            // third-party traffic stubbed → pixel-exact. 该阶段 verified 0 drift over 2 runs.
+            // third-party traffic stubbed → pixel-exact. this phase verified 0 drift over 2 runs.
             expect: { toHaveScreenshot: { maxDiffPixels: 0, animations: "disabled" as const } },
         },
         {

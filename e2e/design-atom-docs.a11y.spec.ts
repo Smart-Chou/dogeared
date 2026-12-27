@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * a11y + structure gate for the 12 atom docs pages — 该阶段.
+ * a11y + structure gate for the 12 atom docs pages — this phase.
  *
  * Same criteria as design-atoms.a11y.spec.ts (axe WCAG 2.x A/AA + 0 serious/critical +
  * Contrast undeterminable also counts as red), but the target is `/design/atoms/<slug>/`:

@@ -123,7 +123,7 @@ function offsetIn(block: HTMLElement, node: Node, offset: number): number {
  *
  * `Selection` existing does not imply a range: overlay/drawer open, after `removeAllRanges()`
  * `rangeCount` will be 0, then `getRangeAt(0)` throws `IndexSizeError`. `?.` only blocks `null`,
- * It doesn't guard against empty ranges — all read sites go through here uniformly (pageerror for 既有事项).
+ * It doesn't guard against empty ranges — all read sites go through here uniformly (pageerror for existing deferred item).
  */
 export function firstRange(selection: Selection | null): Range | null {
     if (!selection || selection.rangeCount === 0) return null;

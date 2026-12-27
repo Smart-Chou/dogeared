@@ -17,7 +17,7 @@
  *
  * Why not switch to loading CSS from a CDN:
  *  `style-src` now only has `'self'` + `'unsafe-inline'` + bootcdn and pulls CSS from jsdelivr
- * Either relax `style-src` (security cost) or violate the "no relaxation" principle of 既有事项.
+ * Either relax `style-src` (security cost) or violate the "no relaxation" principle of existing deferred item.
  * Same-origin self-hosting requires no CSP changes.
  */
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";

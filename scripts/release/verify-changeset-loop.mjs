@@ -5,7 +5,7 @@
 //
 // Verifies: changeset configuration drives "add changeset → status → version (three-package lockstep) → pack (after private is enabled) → publish-plan (all three packages aligned)"
 // the entire chain. In the temporary replica, the private status of the three packages is flipped to false to prove that the chain can actually produce tarballs and a publish plan after flipping;
-// The private status in the real repo is determined by the publish manifest (lib.mjs's PUBLISH_DIRS, starting with the three packages from 该阶段), which L8 will verify.
+// The private status in the real repo is determined by the publish manifest (lib.mjs's PUBLISH_DIRS, starting with the three packages from this phase), which L8 will verify.
 import {
     cpSync,
     existsSync,

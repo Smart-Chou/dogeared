@@ -2,7 +2,7 @@
 /**
  * verify-component-docs.mjs — legacy UI component doc gate
  *
- * Determine which half of the doc clauses for `页面交付规范` §3 该阶段 fall within this card's scope:
+ * Determine which half of the doc clauses for `page delivery spec` §3 this phase fall within this card's scope:
  * 22 legacy UI components (`src/components/UI/*.astro`) each with a 7-chapter doc (11 +
  * 11, criteria unchanged).
  *
@@ -47,7 +47,7 @@ const TOKENS_REL = "src/styles/tokens/tokens.json";
 const INVENTORY_REL = "docs/component-inventory.json";
 
 /**
- * This card covers 22 items (11 from 该阶段 + 11 from 该阶段).
+ * This card covers 22 items (11 from this phase + 11 from this phase).
  * Order = Doc page prev/next order = registry order.
  * Slug rules see `legacyUiSlug()` of `_docs/index.ts`: add `ui-` prefix only if it matches the atom name.
  */
@@ -76,7 +76,7 @@ const LEGACY_SLUGS = [
     "emptystate",
 ];
 
-/** 12 docs from 该阶段 + 3 atom doc pages from 该阶段 (count together on dist side, total 37 docs). */
+/** 12 docs from this phase + 3 atom doc pages from this phase (count together on dist side, total 37 docs). */
 const ATOM_PAGES = [
     "button",
     "link",
@@ -573,7 +573,7 @@ if (wantDist && existsSync(distDir)) {
         const tables = html.match(/<table\b[\s\S]*?<\/table>/g) ?? [];
         const empty = tables.filter((table) => (table.match(/<tr\b/g) ?? []).length < 2).length;
         if (empty > 0) distProblems.push(`${slug}: has ${empty} empty tables`);
-        // 5 tables per page: Props / Slots / States / Contrast / Appendix A Dimensions (acceptance criteria for 该阶段)
+        // 5 tables per page: Props / Slots / States / Contrast / Appendix A Dimensions (acceptance criteria for this phase)
         if (tables.length < 5) {
             distProblems.push(
                 `${slug}: only ${tables.length} tables (expected 5: props/slots/states/contrast/size)`,
@@ -587,7 +587,7 @@ if (wantDist && existsSync(distDir)) {
         );
     }
 
-    // 37 items = 22 legacy UI + 12 该阶段 atom + 3 该阶段 atom (atom pages are not written in this card, but must match in total)
+    // 37 items = 22 legacy UI + 12 this phase atom + 3 this phase atom (atom pages are not written in this card, but must match in total)
     const missingAtoms = [];
     for (const slug of ATOM_PAGES) {
         const htmlFile = path.join(distDir, "design/atoms", slug, "index.html");
@@ -626,7 +626,7 @@ if (wantDist && existsSync(distDir)) {
 /* ───────────────────────── Output ───────────────────────── */
 
 let failed = 0;
-console.log("\nLegacy UI component doc gate (页面交付规范 §3 该阶段)\n");
+console.log("\nLegacy UI component doc gate (page delivery spec §3 this phase)\n");
 for (const result of results) {
     const mark = result.ok ? "PASS" : "FAIL";
     if (!result.ok) failed += 1;

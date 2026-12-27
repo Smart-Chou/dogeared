@@ -6,6 +6,7 @@
  * `document.querySelector(".post-nav")` marks article bottom; without it the TOC won't initialize.
  * Link class `.post-nav-link.prev/.next` retained (fallback for legacy styles / float layout).
  */
+import { getLocale, articleLangOf } from "~/utils/i18n";
 import { getAdjacentPosts } from "~/utils/adjacent-posts";
 import { getAllArticles } from "~/utils/article-stats";
 
@@ -15,13 +16,13 @@ interface Props {
 
 const { slug } = Astro.props;
 
-// Language inferred from current URL (English article pages under /en/article/).
-const isEn = Astro.url.pathname.startsWith("/en/");
-const articlePrefix = isEn ? "/en/article" : "/article";
-const toArticleUrl = (id: string) => `${articlePrefix}/${isEn ? id.replace(/-en$/, "") : id}/`;
+const loc = getLocale(Astro.currentLocale);
+const isEn = loc === "en";
+const articlePrefix = "/article";
+const toArticleUrl = (id: string) => `${articlePrefix}/${id}/`;
 
 // Use getAdjacentPosts to fetch same-language adjacent article slugs (module-level cache, O(1) index lookup).
-const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(slug, isEn ? "en" : "zh");
+const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(slug, articleLangOf(loc));
 
 // getAllArticles cached by Astro content layer, no extra overhead.
 const allPosts = await getAllArticles();
@@ -31,16 +32,16 @@ const nextPost = nextSlug ? (allPosts.find((p) => p.id === nextSlug) ?? null) : 
 
 {
     (prevPost || nextPost) && (
-        <nav class="post-nav" aria-label={isEn ? "Adjacent posts" : "相邻文章"}>
+        <nav class="post-nav" aria-label="Adjacent posts">
             {prevPost && (
                 <a href={toArticleUrl(prevPost.id)} class="post-nav-link prev" rel="prev">
-                    <span class="post-nav-link__eyebrow">{isEn ? "Previous" : "上一篇"}</span>
+                    <span class="post-nav-link__eyebrow">Previous</span>
                     <span class="post-nav-link__title">{prevPost.data.title}</span>
                 </a>
             )}
             {nextPost && (
                 <a href={toArticleUrl(nextPost.id)} class="post-nav-link next" rel="next">
-                    <span class="post-nav-link__eyebrow">{isEn ? "Next" : "下一篇"}</span>
+                    <span class="post-nav-link__eyebrow">Next</span>
                     <span class="post-nav-link__title">{nextPost.data.title}</span>
                 </a>
             )}

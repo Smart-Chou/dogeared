@@ -1,5 +1,5 @@
 /**
- * TOC highlight (该阶段)
+ * TOC highlight (this phase)
  *
  * `Toc.astro`'s inline bootstrap loads `import()` on demand:
  *  - TOC below fold and never entered viewport → **never loads**, 0 requests;

@@ -7,15 +7,15 @@ import { startStaticServer } from "./_support/static-server";
 /**
  * gallery acceptance
  *
- * Coverage (`页面交付规范` §该阶段 page-level criteria + this card specifics):
- *  1. Route 200: `/albums/`, `/en/albums/`, Chinese and English gallery details
+ * Coverage (`page delivery spec` §this phase page-level criteria + this card specifics):
+ *  1. Route 200: `/albums/`, `/albums/`, Chinese and English gallery details
  *  2. CN/EN parity: status / gallery count / photo count / location count match, en page h1 is actually English
  *  3. Exactly 1 h1; heading levels don't skip (list page + detail page)
  *  4. Data order: page order = data file order (SSR-determined), unchanged after reload
- *  5. **Thumbnail / original image separation** (this card core): `img[src]` uses site `/cdn-cgi/image/…width=640`,
- *  `a[href]` uses image host original; both sets count equal photos.length, and no address is shared between them
+ *  5. **Direct image host URLs** (this card core): `img[src]` and `a[href]` both point at `pic-api.example.com`;
+ *  both sets count equal photos.length, carry unique image-host URLs, and contain no `/cdn-cgi/image/` transform
  *  6. **Three viewport column counts** (this card core): 390 → 1, 768 → 2, 1440 → 3;
- *  Both list and detail pages assert `grid-template-columns` track count (from 该阶段 detail page is also grid)
+ *  Both list and detail pages assert `grid-template-columns` track count (from this phase detail page is also grid)
  *  7. **Lightbox reuse** (this card core): click photo → Fancybox opens and shows **original image**;
  *  Esc closes → focus returns to the clicked photo (without focus return, keyboard users lose their place)
  *  8. light/dark × 390/768/1440: no horizontal overflow (list page + detail page)
@@ -24,7 +24,7 @@ import { startStaticServer } from "./_support/static-server";
  * 11. Navigation: gallery entry exists, no overflow, clickable
  * 12. Evidence screenshots (list page light/dark 1440 + light 390, detail page light 1440 + lightbox open state)
  *
- * All images are covered by `route()` (1×1 PNG): image host and site /cdn-cgi/image are both external domains,
+ * All images are covered by `route()` (1×1 PNG): the image host is an external domain,
  * Having e2e actually download 12 original images is both flaky and pointless — this card aims to prove **address shape and count**,
  * Not whether the image host is online today.
  */
@@ -38,7 +38,6 @@ type Theme = (typeof THEMES)[number];
 
 const ALBUMS = {
     url: "/albums/",
-    en: "/en/albums/",
     shell: ".entities--albums",
     wall: "[data-albums-wall]",
     item: "[data-album-item]",
@@ -51,7 +50,6 @@ const ALBUMS = {
 /** A gallery with a moderate photo count: detail page assertions use it (12 photos, not the 70-photo one). */
 const ALBUM_ID = "shenzhen_feng-huang-shan";
 const DETAIL = `/albums/${ALBUM_ID}/`;
-const DETAIL_EN = `/en/albums/${ALBUM_ID}/`;
 
 const GRID = {
     container: "[data-album-grid]",
@@ -59,10 +57,8 @@ const GRID = {
     image: ".album-grid__image",
 } as const;
 
-/** Site edge thumbnail prefix (artifact of `getPicImageUrl(path, width)`). */
-const THUMB = /^https:\/\/example\.com\/cdn-cgi\/image\/[^/]*width=(\d+)[^/]*\//;
-/** Image host original prefix (no width). */
-const ORIGINAL = /^https:\/\/pic-api\.example\.com\/api\/pic\//;
+/** Direct image host prefix (site transform disabled). */
+const PIC_URL = /^https:\/\/pic-api\.example\.com\/api\/pic\//;
 
 const EVIDENCE_DIR = process.env.ALBUMS_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/albums");
 
@@ -76,11 +72,8 @@ const PIXEL = Buffer.from(
     "base64",
 );
 
-/** Both image host and site thumbnails covered: e2e does not depend on external network (see file header). */
+/** Image host covered: e2e does not depend on external network (see file header). */
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://example.com/cdn-cgi/image/**", (route) =>
-        route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
-    );
     await page.route("https://pic-api.example.com/**", (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
     );
@@ -107,10 +100,7 @@ async function openPage(page: Page, url: string, theme: Theme, width = 1440): Pr
 
 /* ───────────────────────── 1. Routing ───────────────────────── */
 
-for (const [lang, url] of [
-    ["zh", ALBUMS.url],
-    ["en", ALBUMS.en],
-] as const) {
+for (const [lang, url] of [["en", ALBUMS.url]] as const) {
     test(`route 200 albums ${lang}`, async ({ page }) => {
         await stubImages(page);
         const response = await page.goto(url, { waitUntil: "load" });
@@ -121,8 +111,8 @@ for (const [lang, url] of [
     });
 }
 
-test("route 200 album detail (zh + en)", async ({ page }) => {
-    for (const url of [DETAIL, DETAIL_EN]) {
+test("route 200 album detail", async ({ page }) => {
+    for (const url of [DETAIL]) {
         await stubImages(page);
         const response = await page.goto(url, { waitUntil: "load" });
         expect(response?.status(), `GET ${url}`).toBe(200);
@@ -150,13 +140,13 @@ test("Latest volume: first book in data order, 3-tile mosaic, whole-book link", 
     expect(firstId, "First album on gallery wall must have id").toBeTruthy();
     await expect(spotlight).toHaveAttribute("data-albums-spotlight", firstId!);
 
-    // Exactly 3 mosaic tiles; two thumbnails + one hero all use site thumbnail URLs (not image host originals)
+    // Exactly 3 mosaic tiles; all point directly at the image host
     const images = spotlight.locator(".albums-spotlight__image");
     await expect(images).toHaveCount(3);
     for (const src of await images.evaluateAll((nodes) =>
         nodes.map((node) => node.getAttribute("src") ?? ""),
     )) {
-        expect(src, "Mosaic must use thumbnails not originals").toMatch(THUMB);
+        expect(src, "Mosaic must use direct image-host URLs").toMatch(PIC_URL);
     }
 
     await expect(spotlight.locator(".albums-spotlight__mosaic")).toHaveAttribute(
@@ -166,87 +156,46 @@ test("Latest volume: first book in data order, 3-tile mosaic, whole-book link", 
     await expect(spotlight.locator(`a[href="/albums/${firstId}/"]`)).toHaveCount(2);
 });
 
-test("Detail links generated by page language: English page does not fall back to Chinese, Chinese page does not fall back", async ({
-    page,
-}) => {
-    const readLinks = async (url: string) => {
-        await stubImages(page);
-        const response = await page.goto(url, { waitUntil: "load" });
-        expect(response?.status(), `GET ${url}`).toBe(200);
-        return {
-            cards: await page.locator(ALBUMS.item).evaluateAll((nodes) =>
-                nodes.map((node) => ({
-                    id: node.getAttribute("data-album-item") ?? "",
-                    href: node.getAttribute("href") ?? "",
-                })),
-            ),
-            spotlight: await page
-                .locator("[data-albums-spotlight] .albums-spotlight__mosaic")
-                .getAttribute("href"),
-        };
-    };
+test("Detail links stay on the site's own album routes", async ({ page }) => {
+    await stubImages(page);
+    const response = await page.goto(ALBUMS.url, { waitUntil: "load" });
+    expect(response?.status(), `GET ${ALBUMS.url}`).toBe(200);
 
-    const en = await readLinks(ALBUMS.en);
-    expect(en.cards.length, "English gallery wall must not be empty").toBeGreaterThan(0);
-    for (const card of en.cards) {
-        expect(card.href, `${card.id}: English album cards must point to /en/albums/`).toMatch(
-            /^\/en\/albums\//,
-        );
-        expect(
-            card.href,
-            `${card.id}: English album cards must not fall back to /albums/`,
-        ).not.toMatch(/^\/albums\//);
-    }
-    expect(en.spotlight, "English spotlight must point to /en/albums/").toMatch(/^\/en\/albums\//);
-    expect(en.spotlight, "English spotlight must not fall back to /albums/").not.toMatch(
-        /^\/albums\//,
+    const cards = await page.locator(ALBUMS.item).evaluateAll((nodes) =>
+        nodes.map((node) => ({
+            id: node.getAttribute("data-album-item") ?? "",
+            href: node.getAttribute("href") ?? "",
+        })),
     );
-
-    const zh = await readLinks(ALBUMS.url);
-    expect(zh.cards.length, "Chinese gallery wall must not be empty").toBeGreaterThan(0);
-    for (const card of zh.cards) {
-        expect(card.href, `${card.id}: Chinese album cards must point to /albums/`).toMatch(
-            /^\/albums\//,
-        );
-        expect(card.href, `${card.id}: Chinese album cards must not contain /en/`).not.toContain(
-            "/en/",
-        );
+    expect(cards.length, "Gallery wall must not be empty").toBeGreaterThan(0);
+    for (const card of cards) {
+        expect(card.href, `${card.id}: album cards must point at /albums/`).toMatch(/^\/albums\//);
     }
-    expect(zh.spotlight, "Chinese spotlight must point to /albums/").toMatch(/^\/albums\//);
-    expect(zh.spotlight, "Chinese spotlight must not contain /en/").not.toContain("/en/");
+
+    const spotlight = await page
+        .locator("[data-albums-spotlight] .albums-spotlight__mosaic")
+        .getAttribute("href");
+    expect(spotlight, "Spotlight must point at /albums/").toMatch(/^\/albums\//);
 });
 
-/* ───────────────────────── 2. ZH/EN Same Source ───────────────────────── */
-
-test("ZH/EN pages same source: status / album count / photo count / location count consistent, EN page h1 is English", async ({
+test("Album page keeps its data contract: status / album count / photo count / location count", async ({
     page,
 }) => {
-    const read = async (url: string) => {
-        await stubImages(page);
-        await page.goto(url, { waitUntil: "load" });
-        const shell = page.locator(ALBUMS.shell);
-        return {
-            status: await shell.getAttribute(ALBUMS.status),
-            total: await shell.getAttribute(ALBUMS.total),
-            photos: await shell.getAttribute(ALBUMS.photos),
-            places: await shell.getAttribute(ALBUMS.places),
-            h1: (await page.locator(`${ALBUMS.shell} h1`).innerText()).trim(),
-        };
-    };
+    await stubImages(page);
+    await page.goto(ALBUMS.url, { waitUntil: "load" });
+    const shell = page.locator(ALBUMS.shell);
+    const status = await shell.getAttribute(ALBUMS.status);
+    const total = await shell.getAttribute(ALBUMS.total);
+    const photos = await shell.getAttribute(ALBUMS.photos);
+    const places = await shell.getAttribute(ALBUMS.places);
+    const h1 = (await page.locator(`${ALBUMS.shell} h1`).innerText()).trim();
 
-    const zh = await read(ALBUMS.url);
-    const en = await read(ALBUMS.en);
-
-    expect(zh.status, "Sample data should be ok").toBe("ok");
-    expect(en.status, "Status inconsistent between EN and ZH").toEqual(zh.status);
-    expect(en.total, "Album count inconsistent between EN and ZH").toEqual(zh.total);
-    expect(en.photos, "Photo count inconsistent between EN and ZH").toEqual(zh.photos);
-    expect(en.places, "Location count inconsistent between EN and ZH").toEqual(zh.places);
-    expect(zh.h1).not.toEqual(en.h1);
-    expect(en.h1).toMatch(/^[A-Za-z][A-Za-z\s&·]*$/);
-    console.log(
-        `[i18n] ${zh.h1} / ${en.h1} · albums ${zh.total} · photos ${zh.photos} · places ${zh.places}`,
-    );
+    expect(status, "Sample data should be ok").toBe("ok");
+    expect(Number(total)).toBeGreaterThan(0);
+    expect(Number(photos)).toBeGreaterThan(0);
+    expect(Number(places)).toBeGreaterThan(0);
+    expect(h1).toMatch(/^[A-Za-z][A-Za-z\s&·]*$/);
+    console.log(`[albums] ${h1} · albums ${total} · photos ${photos} · places ${places}`);
 });
 
 /* ───────────────────────── 3. h1 / Heading Hierarchy ───────────────────────── */
@@ -254,7 +203,7 @@ test("ZH/EN pages same source: status / album count / photo count / location cou
 test("Exactly one h1; no heading level skipping (list page + detail page, bilingual)", async ({
     page,
 }) => {
-    for (const url of [ALBUMS.url, ALBUMS.en, DETAIL, DETAIL_EN]) {
+    for (const url of [ALBUMS.url, DETAIL]) {
         await stubImages(page);
         await page.goto(url, { waitUntil: "load" });
         const headings = await page.evaluate((sel) => {
@@ -369,11 +318,9 @@ test('Location filter: selecting a location shows only local albums; selecting "
     expect(back, 'Clicking "All" again must show everything').toBe(total);
 });
 
-/* ───────────────────────── 5. Thumbnail / Original Image Separation (Core) ───────────────────────── */
+/* ───────────────────────── 5. Direct Image Host URLs (Core) ───────────────────────── */
 
-test("Thumbnail and original image separation: quantity reconciliation + mutually exclusive URL patterns", async ({
-    page,
-}) => {
+test("Direct image host URLs: quantity reconciliation + unique photo URLs", async ({ page }) => {
     await openPage(page, DETAIL, "light");
 
     const grid = page.locator(GRID.container);
@@ -396,17 +343,8 @@ test("Thumbnail and original image separation: quantity reconciliation + mutuall
     );
 
     for (const photo of photos) {
-        expect(photo.href, `${photo.path}: Original must be image-host URL`).toMatch(ORIGINAL);
-        expect(photo.href, `${photo.path}: Original must not have width parameter`).not.toMatch(
-            THUMB,
-        );
-        const thumb = THUMB.exec(photo.src);
-        expect(thumb, `${photo.path}: Thumbnail must be site /cdn-cgi/image URL`).not.toBeNull();
-        expect(thumb?.[1], `${photo.path}: Thumbnail width must be 640`).toBe("640");
-        expect(photo.href, `${photo.path}: Thumbnail and original cannot be same URL`).not.toEqual(
-            photo.src,
-        );
-        // Image host key appears on both sides: these are two sizes of the same source, not two different images
+        expect(photo.href, `${photo.path}: Original must be image-host URL`).toMatch(PIC_URL);
+        expect(photo.src, `${photo.path}: Thumbnail must be image-host URL`).toMatch(PIC_URL);
         expect(photo.href).toContain(photo.path);
         expect(photo.src).toContain(photo.path);
         // alt / lightbox descriptions must be provided (empty alt on images with content is an a11y defect)
@@ -415,18 +353,16 @@ test("Thumbnail and original image separation: quantity reconciliation + mutuall
     }
 
     const distinct = new Set(photos.map((photo) => photo.href));
-    expect(distinct.size, "Original URL must be unique (same image must not appear twice)").toBe(
+    expect(distinct.size, "Photo URL must be unique (same image must not appear twice)").toBe(
         photos.length,
     );
 
-    // Thumbnail quantity reconciliation: every img src in the grid must be a 640w thumbnail (excluding og:image in page header)
     const gridHtml = await page.locator(GRID.container).innerHTML();
-    const thumbHits = gridHtml.match(/cdn-cgi\/image\/width=640/g) ?? [];
-    expect(thumbHits.length, "Grid must contain exactly N 640-wide thumbnails").toBe(declared);
-
-    console.log(
-        `[split] ${declared} images: ${thumbHits.length} thumbnails (width=640) · ${distinct.size} originals (image host, no width)`,
+    expect(gridHtml, "Grid must not use site /cdn-cgi/image transform").not.toContain(
+        "/cdn-cgi/image/",
     );
+
+    console.log(`[images] ${declared} photos: ${distinct.size} unique direct image-host URLs`);
 });
 
 /* ───────────────────────── 6. Three Viewport Column Counts (Core) ───────────────────────── */
@@ -506,8 +442,8 @@ test("Lightbox: click to show original image; Esc to close and return focus to t
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") ?? ""));
     expect(mainSrcs.length, "Lightbox main view must have image").toBeGreaterThan(0);
     expect(
-        mainSrcs.every((src) => ORIGINAL.test(src)),
-        "Lightbox main view must all be image-host originals",
+        mainSrcs.every((src) => PIC_URL.test(src)),
+        "Lightbox main view must all be image-host URLs",
     ).toBe(true);
     expect(
         mainSrcs.some((src) => src === original),

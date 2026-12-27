@@ -7,7 +7,7 @@ const extraOrigins = [
     // Twikoo : only allow `connect-src`, **not `script-src`**.
     // Reason: this project uses npm package + `import("twikoo")`, script bundled by Vite into `'self'`;
     // only official CDN-style `<script src="https://cdn.jsdelivr.net/...">` would need relaxation
-    // `script-src`, which equals allowing arbitrary third-party JS, plus SRI required — see 既有事项, not adopted.
+    // `script-src`, which equals allowing arbitrary third-party JS, plus SRI required — see existing deferred item, not adopted.
     //
     // When `envId` is empty, `.filter(Boolean)` filters it out, so undeployed cloud function won't produce empty string.
     twikoo.enable && twikoo.envId ? twikoo.envId : null,
@@ -32,15 +32,15 @@ const scriptSrc = [
     .join(" ");
 
 // `/radio/` only live stream origin in use: Radio Paradise.
-// Its official stream-links page publishes URLs to third-party players (项目负责人 approved A2).
-// New origins require separate 项目负责人 approval, prohibit `*` and broad `https:`.
-// Note: this string only delivered via `<meta http-equiv>`, changing `_headers` ineffective (see CSP 说明 §1).
+// Its official stream-links page publishes URLs to third-party players (site owner approved A2).
+// New origins require separate site owner approval, prohibit `*` and broad `https:`.
+// Note: this string only delivered via `<meta http-equiv>`, changing `_headers` ineffective (see CSP spec §1).
 const mediaSrc = ["'self'", "https://stream.radioparadise.com"].join(" ");
 
 /**
  * `frame-src` deliberately keeps strictest `'self'` — **do not relax for Giscus (or any comment/embed service)**.
  *
- * (2026-11-20, 项目负责人 approved) closed: this project does not support Giscus.
+ * (2026-11-20, site owner approved) closed: this project does not support Giscus.
  *
  *  · Giscus must inject `giscus.app` iframe (official Enable giscus text), so opening
  *  `frame-src` is hard prerequisite, no alternative integration;
@@ -50,9 +50,9 @@ const mediaSrc = ["'self'", "https://stream.radioparadise.com"].join(" ");
  *  `script-src` unchanged, only add cloud function domain in `connect-src`.
  *
  * In other words: allowing `frame-src` gains no capability Twikoo cannot provide; it just turns "this site can embed
- * If Giscus must be restarted later: a new decision record must be opened and 项目负责人 approval obtained,
+ * If Giscus must be restarted later: a new decision record must be opened and site owner approval obtained,
  *
- * If Giscus really needs to be restarted later: create a new 决策记录 entry and obtain 项目负责人 approval,
+ * If Giscus really needs to be restarted later: create a new decision log entry and obtain site owner approval,
  * **Must not be slipped into other cards as a "quick add-on".**
  */
 const frameSrc = "'self'";

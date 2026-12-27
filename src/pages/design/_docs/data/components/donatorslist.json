@@ -4,7 +4,7 @@
     "name": "DonatorsList",
     "cn": "Supporter list",
     "layer": "ui",
-    "spec": "src/components/UI/DonatorsList.astro (per implementation · 该阶段)",
+    "spec": "src/components/UI/DonatorsList.astro (per implementation · this phase)",
     "source": "src/components/UI/DonatorsList.astro",
     "purpose": "Appreciation page list: each supporter gets a small card (avatar/icon, name, amount, message, date). Only renders adapter-normalized `Donator[]`; component does not null-check or de-duplicate.",
     "notFor": [

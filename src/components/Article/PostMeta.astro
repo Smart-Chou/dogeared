@@ -6,10 +6,11 @@
  * - variant="card" (default, list card): preserves pre-M2 original markup and copy, zero change on blog/tag list pages.
  * - variant="article" (article page): new editorial layout, styles in src/styles/pages/article.css.
  *
- * Behavior: view count placeholder remains `.waline-pageview-count[data-path]` — 既有决策's
+ * Behavior: view count placeholder remains `.waline-pageview-count[data-path]` — existing decision's
  *  `~/scripts/pageview` backfills by this selector after build; changing class name fails silently.
  */
 import { formatDateToYYYYMMDD } from "~/utils";
+import { getLocale } from "~/utils/i18n";
 import { waline } from "~/config";
 
 interface Props {
@@ -31,9 +32,9 @@ const {
     variant = "card",
 } = Astro.props;
 
-// View count path: follows current language prefix; English page drops -en suffix (Chinese page not trimmed)
-const isEnPage = Astro.url.pathname.startsWith("/en");
-const pathPrefix = isEnPage ? "/en/article" : "/article";
+// View count path: the article route is unprefixed; English slugs drop their -en suffix.
+const isEnPage = getLocale(Astro.currentLocale) === "en";
+const pathPrefix = "/article";
 const cleanSlug = isEnPage ? currentSlug.replace(/-en$/, "") : currentSlug;
 const viewPath = `${pathPrefix}/${cleanSlug}/`;
 
@@ -49,8 +50,8 @@ const showUpdated =
     safeModified &&
     Math.abs(safeModified.getTime() - publishedTime.getTime()) / (1000 * 60 * 60 * 24) > 1;
 
-// reading-time package only outputs English ("8 min read"); Chinese pages swap units at the display layer, leaving utils untouched.
-const readLabel = isEnPage ? readTime : readTime.replace(/min read/i, "分钟");
+// reading-time package only outputs English ("8 min read").
+const readLabel = readTime;
 const isArticle = variant === "article";
 ---
 
@@ -58,30 +59,30 @@ const isArticle = variant === "article";
     isArticle ? (
         <div class="post-meta">
             <span class="post-meta__item">
-                <span class="post-meta__key">{isEnPage ? "Published" : "发布于"}</span>
+                <span class="post-meta__key">Published</span>
                 <time datetime={publishedTime.toISOString()}>
                     {formatDateToYYYYMMDD(publishedTime)}
                 </time>
             </span>
             {showUpdated && safeModified && (
                 <span class="post-meta__item">
-                    <span class="post-meta__key">{isEnPage ? "Updated" : "更新于"}</span>
+                    <span class="post-meta__key">Updated</span>
                     <time datetime={safeModified.toISOString()}>
                         {formatDateToYYYYMMDD(safeModified)}
                     </time>
                 </span>
             )}
             <span class="post-meta__item">
-                <span class="post-meta__key">{isEnPage ? "Words" : "字数"}</span>
-                <span>{wordCount.toLocaleString(isEnPage ? "en-US" : "zh-CN")}</span>
+                <span class="post-meta__key">Words</span>
+                <span>{wordCount.toLocaleString("en-US")}</span>
             </span>
             <span class="post-meta__item">
-                <span class="post-meta__key">{isEnPage ? "Reading" : "阅读"}</span>
+                <span class="post-meta__key">Reading</span>
                 <span>{readLabel}</span>
             </span>
             {waline.enable && (
                 <span class="post-meta__item">
-                    <span class="post-meta__key">{isEnPage ? "Views" : "浏览"}</span>
+                    <span class="post-meta__key">Views</span>
                     {/* Placeholder uses —: real numbers wait for Waline /article API backfill (~1–3s on SPA entry).
                         Writing 0 makes people think "no one has read this" . */}
                     <span class="waline-pageview-count" data-path={viewPath}>

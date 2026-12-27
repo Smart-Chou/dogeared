@@ -3,10 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Article details acceptance  — 8 page-level criteria for `页面交付规范` §3.0 + article page special checks.
+ * Article details acceptance  — 8 page-level criteria for `page delivery spec` §3.0 + article page special checks.
  *
  * Coverage:
- *  1. Route 200 (`/article/bitwarden/` and `/en/article/blog-seo-practice/`)
+ *  1. Route 200 (`/article/bitwarden/` and `/article/blog-seo-practice/`)
  *  2. Exactly 1 <h1>; heading hierarchy does not skip levels
  * 3. light/dark × 390/768/1440 no horizontal overflow
  * 4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): `.post` and `.toc.post-toc`
@@ -30,7 +30,7 @@ const AXE_SOURCE = readFileSync(
 );
 
 const ARTICLE = "/article/bitwarden/";
-const ARTICLE_EN = "/en/article/blog-seo-practice/";
+const ARTICLE_EN = "/article/blog-seo-practice/";
 /** Same article in build artifacts (static evidence) */
 const ARTICLE_FILE = path.join(process.cwd(), "dist", "article", "bitwarden", "index.html");
 
@@ -45,6 +45,11 @@ async function openArticle(page: Page, theme: Theme, url = ARTICLE): Promise<voi
     const response = await page.goto(url, { waitUntil: "load" });
     expect(response?.status(), `GET ${url}`).toBe(200);
     await page.evaluate((value) => {
+        const style = document.createElement("style");
+        style.id = "article-no-transition";
+        style.textContent =
+            "*,*::before,*::after{transition:none !important;animation:none !important}";
+        document.head.appendChild(style);
         document.documentElement.setAttribute("data-theme", value);
     }, theme);
     await page.evaluate(async () => {
@@ -68,14 +73,14 @@ test.describe("routes", () => {
     });
 
     test("route-en 200", async ({ page }) => {
-        // Content repo currently has 0 `lang: en` articles (89 all-Chinese), /en/article/* routes are empty:
+        // Local articles currently have 0 `lang: en` articles, /en/article/* routes are empty:
         // No testable EN article pages → skip as "no content to verify", note reason in report.
         // Once added to an English article (lang: en), this will automatically become a true assertion.
         const enDir = path.join(process.cwd(), "dist", "en", "article");
         const hasEnArticles = existsSync(enDir);
         test.skip(
             !hasEnArticles,
-            "the content repo has no lang: en articles: /en/article/* routes are empty",
+            "local articles have no lang: en articles: /en/article/* routes are empty",
         );
 
         const response = await page.goto(ARTICLE_EN, { waitUntil: "load" });
@@ -302,17 +307,20 @@ test("Tab order + focus ring", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await openArticle(page, "light");
-    // pagefind search trigger is lazy-loaded placeholder: wait for stabilization to avoid mid-sequence Tab changes
-    await page
-        .waitForFunction(
-            () => {
-                const el = document.querySelector("pagefind-modal-trigger");
-                return !el || el.matches(":defined");
-            },
-            undefined,
-            { timeout: 5000 },
-        )
-        .catch(() => undefined);
+    // pagefind search trigger is lazy-loaded: the placeholder button is replaced by the real
+    // button on upgrade. Finish the upgrade before snapshotting, otherwise Tab triggers the swap
+    // mid-sequence, detaches the tracked node, and the new button has no data-kbd index.
+    await page.evaluate(async () => {
+        const load = (window as Window & { __loadPagefindUI?: () => Promise<unknown> })
+            .__loadPagefindUI;
+        if (!load) throw new Error("Search.astro does not expose __loadPagefindUI");
+        await load();
+        await customElements.whenDefined("pagefind-modal-trigger");
+    });
+    await page.waitForFunction(() => {
+        const el = document.querySelector("pagefind-modal-trigger");
+        return el?.matches(":defined") === true;
+    });
     await page.waitForTimeout(300);
 
     // #back-to-top is focusable only after scroll threshold: enumerate at bottom first,
@@ -451,7 +459,7 @@ test("Back to Top: native button, focusable, aria-label from i18n", async ({ pag
     }));
     expect(meta.tag).toBe("BUTTON");
     expect(meta.type).toBe("button");
-    expect(meta.label).toBe("返回顶部");
+    expect(meta.label).toBe("Back to top");
 
     await button.focus();
     await expect(button).toBeFocused();
@@ -481,11 +489,11 @@ test("Back to Top: keyboard Enter / Space triggers scroll to top", async ({ page
 test("Back to Top: aria-label is English on English pages", async ({ page }) => {
     // Content repository currently has no articles with lang: en, /en/article/* is empty; English blog list also renders BackToTop,
     // use /en/blog/1/ to verify path inference logic for the same component.
-    await page.goto("/en/blog/1/", { waitUntil: "load" });
+    await page.goto("/blog/1/", { waitUntil: "load" });
     const label = (await page.locator("#back-to-top").getAttribute("aria-label")) ?? "";
     expect(label).toBe("Back to top");
     expect(label).toMatch(/[A-Za-z]/);
-    expect(label).not.toMatch(/[一-鿿]/);
+    expect(label).not.toMatch(/[\u4e00-\u9fff]/);
 });
 
 /* ───────────────────────── 6. reduced-motion ───────────────────────── */
@@ -685,7 +693,7 @@ test("Logo sprite: icons use /icons.svg and all resolve to graphics (no missing 
     expect(report.zeroBox, "all icons must render non-zero size").toBe(0);
 });
 
-/* ───────────────────────── 既有决策 · TOC build artifact ───────────────────────── */
+/* ───────────────────────── existing decision · TOC build artifact ───────────────────────── */
 test("TOC is written into the build artifact", async () => {
     expect(existsSync(ARTICLE_FILE), `missing build artifact ${ARTICLE_FILE}`).toBe(true);
     const html = readFileSync(ARTICLE_FILE, "utf8");
@@ -701,7 +709,7 @@ test("TOC is written into the build artifact", async () => {
     expect(missing, "TOC anchors missing corresponding heading ids in content").toEqual([]);
 
     // TOC title also at build time (no JS dependency)
-    expect(html).toMatch(/class="post-toc__title">(目录|Contents)</);
+    expect(html).toMatch(/class="post-toc__title">Contents/);
 
     const nested = (html.match(/class="toc-list-item is-collapsible"/g) ?? []).length;
     console.log(
@@ -761,7 +769,7 @@ test.describe("No JS: TOC still renders and navigable ", () => {
 
         const toc = page.locator(".toc.post-toc");
         await expect(toc).toBeVisible();
-        await expect(page.locator(".toc.post-toc .post-toc__title")).toHaveText(/目录|Contents/);
+        await expect(page.locator(".toc.post-toc .post-toc__title")).toHaveText(/Contents/);
 
         const links = page.locator(".toc.post-toc .toc-link");
         const count = await links.count();
@@ -782,7 +790,7 @@ test.describe("No JS: TOC still renders and navigable ", () => {
     });
 });
 
-/* ───────────────────── 该阶段 · Mobile TOC Drawer (390) ───────────────────── */
+/* ───────────────────── this phase · Mobile TOC Drawer (390) ───────────────────── */
 
 test.describe("Mobile TOC drawer", () => {
     test.use({ viewport: { width: 390, height: 844 } });
@@ -899,7 +907,7 @@ test.describe("No JS: Mobile TOC drawer still works (declarative popover)", () =
     });
 });
 
-/* ───────────────────────── 既有决策 · Reading Progress ───────────────────────── */
+/* ───────────────────────── existing decision · Reading Progress ───────────────────────── */
 
 test("Reading progress bar advances on scroll", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -931,7 +939,7 @@ test("Reading progress bar advances on scroll", async ({ page }) => {
     console.log(`[progress] scaleX: top=${atTop} mid=${mid}`);
 });
 
-/* ───────────────────────── 既有决策 · View Count ───────────────────────── */
+/* ───────────────────────── existing decision · View Count ───────────────────────── */
 
 test("View count placeholder with data-path", async ({ page }) => {
     await page.goto(ARTICLE, { waitUntil: "load" });
@@ -1053,7 +1061,7 @@ test("Regular article pages do not mount chart / markmap / reveal renderers (reg
 
 /**
  * Math resources loaded by feature: body has 0 formulas, pages declaring [mermaid, mathjax] in frontmatter
- * mathjax must not pull in KaTeX CSS. Precondition: content repo article still does not declare katex; if changed to declare, assertion invalid.
+ * mathjax must not pull in KaTeX CSS. Precondition: the sampled local article does not declare katex; if changed to declare, assertion invalid.
  */
 test("Math resources loaded by feature (expressive-code does not pull KaTeX CSS)", async ({
     page,
@@ -1075,7 +1083,7 @@ test('Expiration warning uses dictionary copy, no hard-coded "Expiration warning
         "utf8",
     );
     expect(html).toContain("post-stale");
-    expect(html).toContain("本页面距今已有");
-    expect(html).not.toContain("过期警告");
+    expect(html).toContain("may be outdated");
+    expect(html).not.toContain("Expiration warning");
     expect(html).not.toContain("article.staleWarning");
 });

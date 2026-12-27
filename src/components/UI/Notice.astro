@@ -3,7 +3,7 @@ import { notice } from "~/config";
 import { t, getLocale } from "~/utils/i18n";
 
 const { pathname = "" } = Astro.url;
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 
 if (!notice.enable) {
     return;
@@ -69,7 +69,7 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
                     <button
                         data-notice-close
                         class="notice-btn notice-btn--close"
-                        aria-label="关闭公告"
+                        aria-label="Close notice"
                     >
                         <svg
                             width="16"
@@ -200,7 +200,7 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
     }
 
     .notice-banner-title::after {
-        content: "：";
+        content: "\FF1A";
     }
 
     .notice-banner-content {

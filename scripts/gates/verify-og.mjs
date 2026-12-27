@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Background: OG image rendering extracted from verify-og.mjs into 该阶段
+ * Background: OG image rendering extracted from verify-og.mjs into this phase
  *
  * Background: OG image rendering moved from `src/integrations/og-image-route.ts` into `packages/og-image`
  * (route factory). Acceptance cannot just be "build passes" — OG images are **static artifacts**,

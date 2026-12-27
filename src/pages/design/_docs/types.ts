@@ -5,7 +5,7 @@
  * Why JSON over TS objects: `scripts/gates/verify-atom-docs.mjs` and Astro build
  * share the same data, no need for a separate TS parser; field completeness enforced by gate script + e2e dual verdict.
  *
- * Seven required fields (matching 设计交付说明 §5 item 5 and DESIGN.md §5.6 field definitions):
+ * Seven required fields (matching design delivery spec §5 item 5 and DESIGN.md §5.6 field definitions):
  *  1. purpose / notFor — purpose / when not to use
  *  2. props — name / type / default / values / description
  *  3. slots — name / required / description
@@ -74,7 +74,7 @@ export interface SizeTable {
  * - `ui`: 22 legacy UI docs (`src/components/UI/*.astro`).
  *
  * `kind` is optional in `DocEntry`: 15 atom data files (`data/*.json`) unchanged,
- * derived by `kindOf()` from `layer`; legacy UI JSON appears in 该阶段, then `kind: "ui"` written explicitly.
+ * derived by `kindOf()` from `layer`; legacy UI JSON appears in this phase, then `kind: "ui"` written explicitly.
  */
 export type DocKind = "atom" | "molecule" | "ui";
 

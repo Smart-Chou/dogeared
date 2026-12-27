@@ -1,7 +1,7 @@
 audio source licence record (Audio source licence record)
 ====================================================
 
-This file produced by 该阶段 gate inventory (2026-11-12). **No audio binaries**; only records intended hosting paths,
+This file produced by this phase gate inventory (2026-11-12). **No audio binaries**; only records intended hosting paths,
 rightsholders, licences, and evidence locations. Licence text in same directory `CC0-1.0-legalcode.txt`.
 
 Licence full text sha256 = a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499
@@ -22,7 +22,7 @@ CC0 clause 2 (Waiver) key sentence (`CC0-1.0-legalcode.txt` lines 63–73):
 
     Affirmer hereby overtly, fully, permanently, irrevocably and unconditionally
     waives, abandons, and surrenders all of Affirmer's Copyright and Related
-    Rights ... including without limitation commercial, advertising or
+    Rights... including without limitation commercial, advertising or
     promotional purposes (the "Waiver").
 
 Conclusion: **Covers commercial use and public display on this site** (explicitly including without limitation commercial
@@ -117,18 +117,18 @@ Rejected candidates and reasons (from the same batch audit)
 ------------------------------
 - Freesound (indexed via Openverse, CC0): e.g., "Typewriter.mp3" (pakasit21, 138049),
   "heart beat.mp3" (greyseraphim, 21409). File pages confirm CC0; mp3 previews verified usable.
-  （heart beat: 200 / 892,760 B / audio/mpeg / 41.41 s / ~172 kbps）。
+  (heart beat: 200 / 892,760 B / audio/mpeg / 41.41 s / ~172 kbps).
   **Reason for rejection**: Openverse indexes *preview* snippets from cdn.freesound.org; Freesound
   redistribution terms for previews must be verified individually; additionally, the Commons path has auditable wikitext license templates,
-  providing stronger evidence. If 项目负责人 wants more sound effects, this pipeline is usable but requires an extra layer of term verification.
-- "Comme Jospin - 09 - Joyeux Anniversaire.ogg"、"RADIO HUMMINGBIRD - 161 - true
+  providing stronger evidence. If site owner wants more sound effects, this pipeline is usable but requires an extra layer of term verification.
+- "Comme Jospin - 09 - Joyeux Anniversaire.ogg", "RADIO HUMMINGBIRD - 161 - true
   "feelings.ogg": CC0 but category includes "License review needed (audio)" — meaning the Commons community
   has not completed the license review; insufficient evidence, rejected.
 - Nightride FM live stream: No authorization text found (site /terms /tos /about all return the same homepage,
-  old terms page is 410 Gone). **Unusable**, consistent with 既有决策 conclusion.
+  old terms page is 410 Gone). **Unusable**, consistent with existing decision conclusion.
 - Radio Paradise live stream: operator publicly provides stream URL for third-party player consumption, qualifies as "public endpoint +
-  invitation to use", not a redistribution license substitutable by this file; and it is **cross-origin**, requires separate 项目负责人 approval.
-  See 既有决策 for details.
+  invitation to use", not a redistribution license substitutable by this file; and it is **cross-origin**, requires separate site owner approval.
+  See existing decision for details.
 - Four existing on-site music entries (Zhou Song commercial release recordings): no authorization text, **cannot self-host, cannot hotlink**.
 
 Investigation scope (this measurement)
@@ -142,7 +142,7 @@ Investigation scope (this measurement)
   Its FMA-derived entries have covered that source.
 
 ---
-Author: 项目验收 (gate inventory)
+Author: acceptance review (gate inventory)
 Date: 2026-11-12
-Related: 既有决策; evidence test-results/data/audio-source-audit-20261112.md
+Related: existing decision; evidence test-results/data/audio-source-audit-20261112.md
 (This file is the "license text location"; audio binaries are not stored)

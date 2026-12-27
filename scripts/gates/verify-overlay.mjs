@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * verify-overlay.mjs — 该阶段 overlay gate contract (criteria + classifier)
+ * verify-overlay.mjs — this phase overlay gate contract (criteria + classifier)
  *
- * Turn the three path categories (T / O / X) in `主题交付规范` §4.1 from docs into runnable criteria:
+ * Turn the three path categories (T / O / X) in `theme delivery spec` §4.1 from docs into runnable criteria:
  * Every rule in site manifest `site.manifest.json` must map to a real file; any tracked file
  * must not be missed (unclassified) nor claimed by two categories at once (ambiguous).
  *
  *  O0 manifest self-consistency: `site.manifest.json` parseable; manifestVersion / theme / classes / anchors present;
  *  theme.version lockstep with root `package.json` version; `changeLog` each entry is
- *  `决策编号` + valid date + non-empty description (manifest changes leave trace, "write 决策记录" criterion).
+ *  `decision number` + valid date + non-empty description (manifest changes leave trace, "write decision log" criterion).
  *  O1 full coverage: every file in `git ls-files` hits exactly one category → `classified=N unclassified=0`.
  *  O2 unique ownership: same path must not match both T/O/X → `ambiguous=0`.
  *  O3 rule liveness: every `rules` in T/O hits at least 1 tracked file (dead rule = contract drift, fail);
@@ -92,7 +92,7 @@ export function loadManifest(root) {
 
 /**
  * `changeLog` criteria : manifest is sole source of truth, so every manifest change must leave a
- * `{decision, date, summary}` in the file, `decision` pointing to `决策记录` entry.
+ * `{decision, date, summary}` in the file, `decision` pointing to `decision log` entry.
  * Here we only validate shape (template cannot judge "is conclusion correct"), but missing/malformed entries fail hard.
  */
 export function checkChangeLog(entryList) {
@@ -114,7 +114,7 @@ export function checkChangeLog(entryList) {
         }
         if (typeof entry.decision === "string" && entry.decision.trim()) {
             if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(entry.decision))
-                problems.push(`${where}.decision=${entry.decision} 不是合法变更标识`);
+                problems.push(`${where}.decision=${entry.decision} is not a valid change ID`);
             else if (seen.has(entry.decision))
                 problems.push(
                     `${where}.decision=${entry.decision} Duplicate (decision cannot be reused)`,
@@ -626,7 +626,7 @@ function main() {
             );
         }
         if (!overlaysChecked) o7info.push("no overlay directory under apps/ (skipped)");
-    } else o7info.push("apps/ does not exist (no demo site before 该阶段)");
+    } else o7info.push("apps/ does not exist (no demo site before this phase)");
     addCheck("O7", `demo overlay fields complete (${overlaysChecked} )`, o7, o7info);
 
     /* Output */

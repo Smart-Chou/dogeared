@@ -1,17 +1,17 @@
 /**
- * Registry for 22 legacy UI component docs (11 created by 该阶段, completes the 22).
+ * Registry for 22 legacy UI component docs (11 created by this phase, completes the 22).
  *
  * Consistent with atom's `./index.ts`: data is JSON, Astro build and
  * `scripts/gates/verify-component-docs.mjs` share the same file; array order determines the doc page
  * prev / next order, as well as the footer index and `/design/components/` routing order.
  *
  * Directory selection: the 22 legacy UI JSON files are placed in `./data/components/` subdirectory, not
- * flattened with 该阶段's 15 atom JSON files. This is technical: `verify-atom-docs.mjs`,
+ * flattened with this phase's 15 atom JSON files. This is technical: `verify-atom-docs.mjs`,
  * `verify-doc-drift.mjs`, and `verify-component-inventory.mjs` all perform full assertions based on "`data/*.json` =
  * exactly 15 atom docs" (drift also requires each `spec` to resolve to §5.6.N;
  * legacy UI has no §5.6 contract). Flattening would trigger all three gatekeepers simultaneously, even though they are outside this card's file boundary.
  *
- * Slug rules from 既有决策 (`index.ts`'s `legacyUiSlug`): legacy UI components with the same name as atom
+ * Slug rules from existing decision (`index.ts`'s `legacyUiSlug`): legacy UI components with the same name as atom
  * get a `ui-` prefix (`ui-button` / `ui-card`); others use lowercase component names.
  * This set of slugs must match `docs/component-inventory.json`'s ui records item by item.
  */

@@ -82,7 +82,7 @@ function resolve(): Hud | null {
 }
 
 function label(ui: Hud): string {
-    return ui.root.dataset.annotationHudLabel ?? "批注";
+    return ui.root.dataset.annotationHudLabel ?? "Annotations";
 }
 
 function copy(ui: Hud, key: string): string {
@@ -167,7 +167,7 @@ function item(ui: Hud, record: AnnotationRecord, formatter: Intl.DateTimeFormat)
     remove.dataset.annotationHudDelete = record.id;
     remove.setAttribute(
         "aria-label",
-        `${copy(ui, "Remove")}：${record.quote.slice(0, 24)}${record.quote.length > 24 ? "…" : ""}`,
+        `${copy(ui, "Remove")}: ${record.quote.slice(0, 24)}${record.quote.length > 24 ? "…" : ""}`,
     );
     remove.innerHTML = ICON_TRASH;
 

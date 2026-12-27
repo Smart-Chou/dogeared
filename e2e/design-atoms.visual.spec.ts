@@ -14,17 +14,17 @@ import { test, expect, type Page } from "@playwright/test";
  *  - `document.fonts.ready` awaited before every shot
  *  - animations disabled twice: `animations: "disabled"` + `prefers-reduced-motion: reduce`
  *  - the diff threshold is NOT set here: it lives in playwright.config.ts per project
- *    (macOS keeps 该阶段's maxDiffPixelRatio 0.01; the Linux CI project demands maxDiffPixels 0)
+ *    (macOS keeps this phase's maxDiffPixelRatio 0.01; the Linux CI project demands maxDiffPixels 0)
  *
  * Baselines are platform-specific (the fixture loads no @font-face, so glyph metrics come
  * from the OS font stack), so each platform has its own set and its own Playwright project:
  *
  *   macOS → e2e/__screenshots__/design-atoms/*.png       (project `chromium`, generated locally)
  *   Linux → e2e/__screenshots__/design-atoms-linux/*.png (project `chromium-linux`, generated
- *           inside mcr.microsoft.com/playwright:v1.66.0-noble — the same image CI uses)
+ *           inside mcr.microsoft.com/playwright:v1.66.1-noble — the same image CI uses)
  *
  * Regenerate the Linux set only inside that image:
- *   docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.0-noble \
+ *   docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-noble \
  *     bash -lc 'npm i -g pnpm@12.10.1 && pnpm install --frozen-lockfile && pnpm exec astro build && \
  *               pnpm exec playwright test e2e/design-atoms.visual.spec.ts --update-snapshots'
  */

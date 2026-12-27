@@ -10,10 +10,10 @@
 
 | Layer | Directory | Allowed import | prohibitions |
 |---|---|---|---|
-| L1 atom | `src/components/UI/atom/` | `tokens.css`、`Icons/*`、`~/types` | Other components, `~/config`, `~/data`, `~/content`, `layouts/` |
+| L1 atom | `src/components/UI/atom/` | `tokens.css`, `Icons/*`, `~/types` | Other components, `~/config`, `~/data`, `~/content`, `layouts/` |
 | L2 molecule | `src/components/UI/molecule/` | atom, `~/types`, `~/utils` (pure functions) | organism / page, data sources, browser persistence |
 | L3 organism | `src/components/UI/organism/` | atom + molecule + `~/utils` + `~/scripts` | page, `~/content` (data injected via props) |
-| L4 page | `src/pages/`、`src/layouts/` | All | Reverse imported by any L1–L3 |
+| L4 page | `src/pages/`, `src/layouts/` | All | Reverse imported by any L1–L3 |
 | infra | `src/components/BaseHead/` | Configuration | Renders visible UI |
 
 **Four classification questions** (no approval needed, just judge): Access site data/config? → not component layer. Has behavior/lifecycle? → at least organism (unless falls in §2's "local" slot). Composed of two or more system components? → molecule or above. All no → atom. <!-- DESIGN §4.4 -->
@@ -35,7 +35,7 @@
 | Cross-component / cross-page (routing, global events, shared singleton) | organism, and use `onPageReady` + singleton convention |
 | Module top-level side effects (execute on import) | **Prohibited in any layer** |
 
-<!-- DESIGN §4.3 · 既有决策 -->
+<!-- DESIGN §4.3 · existing decision -->
 
 ## 3. atom / molecule must have 0 JS
 
@@ -51,7 +51,7 @@
 - Types declared with `export interface Props`, defaults at destructuring (`const { variant = "secondary", size = "md" } = Astro.props`), do not scatter `Astro.props.variant ?? ...` literals in template.
 - `class` must be forwardable and **not override caller classes**: merge with `class:list={[...]}`, no string concatenation. <!-- follow the existing pattern in atom/Button.astro -->
 - icon-only controls must have a `aria-label` source (`label` prop); when visible text exists `label` must be empty — cannot provide both. <!-- DESIGN §6.1 N4 · §5.6.1 -->
-- If there is visible copy, use a slot; do not hard-code Chinese into the component: A8 scans for `"中文` / `>中文` two forms, a hit is a violation. User-visible copy goes into `src/data/i18n/*.json`; the component only accepts a string. <!-- DESIGN §5.6 A8 · src/data/i18n -->
+- If there is visible copy, use a slot; do not hard-code non-English text into the component: A8 scans for `"non-English` / `>non-English` two forms, a hit is a violation. User-visible copy goes into `src/data/i18n/*.json`; the component only accepts a string. <!-- DESIGN §5.6 A8 · src/data/i18n -->
 
 ## 5. Style contract
 
@@ -74,7 +74,7 @@
 
 ## 7. P9 denominator: New components must enter the manifest; "file exists" is not enough.
 
-- The sole denominator is `docs/component-inventory.json`; the frozen value is written in `verify-component-inventory.mjs`'s `FROZEN_COUNTS`. 2026-12-16 status: `atom 11 / molecule 4 / ui 25 / layout 1 / page-organism 10 / total 51` . <!-- 既有决策 · verify-component-inventory.mjs:80 -->
+- The sole denominator is `docs/component-inventory.json`; the frozen value is written in `verify-component-inventory.mjs`'s `FROZEN_COUNTS`. 2026-12-16 status: `atom 11 / molecule 4 / ui 25 / layout 1 / page-organism 10 / total 51` . <!-- existing decision · verify-component-inventory.mjs:80 -->
 - When adding a atom/molecule, four tasks must be done **in the same batch**: ① Create the component file; ② Add `_docs/data/<slug>.json` + doc page; ③ Update `FROZEN_COUNTS`; ④ Run `--update` to regenerate the manifest (**do not manually edit `docs/component-inventory.json`**). Discrepancies among the three (manifest reported = frozen value = measured) cause a red failure (I6). <!-- verify-component-inventory I2/I6 -->
 - `slug` is globally unique; legacy UI sharing the name of an atom must add the `ui-` prefix (`ui-button` / `ui-card` / `ui-pagination`). <!-- verify-component-inventory I5 -->
 - Every `UI/*.astro` / `Pages/*.astro` must explicitly specify its layer in `DESIGN_LAYERS` (DESIGN §4.2 four questions) and include a one-sentence criterion; omitting it fails red on I8; the 15 documented atom/molecule directly use `data.layer`. <!-- verify-component-inventory I8 -->
@@ -89,7 +89,7 @@
 - ❌ Writing `border-radius: 12px`, `padding: 14px`, `color: #c84b31` inside `<style>`.
 - ❌ Inventing custom `:hover { background: … }` instead of using state tokens.
 - ❌ Creating lowercase `src/components/ui/` (macOS collides with `UI/`, Linux becomes two directories). <!-- DESIGN §4.1 -->
-- ❌ Hard-coding Chinese button copy in a component, or writing `aria-label="关闭"` literals.
+- ❌ Hard-coding non-English button copy in a component, or writing `aria-label="Close"` literals.
 
 ## 9. Props authoring template (write exactly this shape so review does not ping-pong)
 

@@ -133,7 +133,7 @@
                 "pair": "Body links: `fg-link` → `fg-default` locally scoped (dark against tone bg)",
                 "light": "— (not measured separately)",
                 "dark": "4.33 → 8.90",
-                "threshold": "≥ 4.5（以既有决策为准）"
+                "threshold": "≥ 4.5 (existing decision)"
             }
         ],
         "focusRing": "G4; close button and actions elements each have ring.",
@@ -141,7 +141,7 @@
         "reducedMotion": "Transition to 0; no close animation (instant removal).",
         "notes": [
             "Only valid use of `role=\"alert\"`: content inserted at runtime by user action. Toasts present on page load using `assertive` would interrupt screen readers — the most common mistake with this component — so default is `none`.",
-            "`--color-fg-link` inside Alert subtree locally scoped to `--color-fg-default`（以既有决策为准）: dark `fg-link` against tone bg only 4.33, below 4.5; geometry, underline, border unchanged, second channel remains underline and border.",
+            "`--color-fg-link` inside Alert subtree locally scoped to `--color-fg-default` (existing decision): dark `fg-link` against tone bg only 4.33, below 4.5; geometry, underline, border unchanged, second channel remains underline and border.",
             "Tone not expressed by color alone: icon + copy are primary channel (N5); border does not carry 3:1."
         ]
     },

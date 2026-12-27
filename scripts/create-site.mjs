@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * create-site.mjs — 该阶段 site assembler (theme T + overlay O → a buildable site)
+ * create-site.mjs — this phase site assembler (theme T + overlay O → a buildable site)
  *
- * Based on `主题交付规范` §4.4 (minimal runnable directory tree) + §6.2 (P1 installable) + 既有决策①
+ * Based on `theme delivery spec` §4.4 (minimal runnable directory tree) + §6.2 (P1 installable) + existing decision 1
  * (`theme-template/` downgraded to "example overlay baseline", replaced by this tool instead of `snapshot-theme.mjs`).
  *
  * Usage
@@ -14,7 +14,7 @@
  *
  * Assembly layers (bottom-up, later layers override earlier per file, all written by relative path)
  *  1 theme `site.manifest.json` files classified as T, skipping NON_RUNTIME (docs / e2e / CI / baseline snapshots)
- *  2 baseline `theme-template/{src,public}` — placeholder overlay baseline (35 files, 既有决策①)
+ *  2 baseline `theme-template/{src,public}` — placeholder overlay baseline (35 files, existing decision 1)
  *  3 shim `src/data/{adapters,entities}/**` — imported directly by theme pages, manifest belongs to O but no baseline copy;
  *  build fails if missing, so a copy is taken from repo root (divergence logged in this card comment)
  *  4 overlay `--overlay <dir>` (apps/demo): site identity, highest priority
@@ -139,7 +139,7 @@ function buildLayers({ overlayRel }) {
         if (classes.length !== 1) continue; // Unclassified / ambiguous items are flagged red by verify-overlay; skipped here.
         const cls = classes[0];
         if (cls === "T") {
-            // `theme-template/**` is the "example overlay baseline" (既有决策①), not a site runtime file:
+            // `theme-template/**` is the "example overlay baseline" (existing decision 1), not a site runtime file:
             // Saved to baseline layer after removing prefix (only src/ and public/ are taken).
             if (file.startsWith("theme-template/")) {
                 const rel = file.slice("theme-template/".length);

@@ -1,12 +1,12 @@
-# Three-deployment matrix 
+# Three-deployment matrix
 
 Same source code, built and artifact-asserted on three targets: **GitHub Pages / Cloudflare Pages / Vercel**.
 This article only describes "how the same artifact adapts to three platforms", no actual deployment, secrets, or platform project setup involved.
 
-- Matrix scope source: `主题交付规范` §5 (v1.0, frozen)
-- Adaptation layer implementation: `scripts/deploy-matrix.sh`, `scripts/gates/verify-deploy-artifacts.mjs`, 
-  `public/_redirects`、`vercel.json`、`astro.config.mjs`（`SITE_URL` + `tagRedirectStubs`）
-- CI: `部署矩阵流水线` (matrix three jobs, build + assert only, **no deploy**)
+- Matrix scope source: `theme delivery spec` §5 (v1.0, frozen)
+- Adaptation layer implementation: `scripts/deploy-matrix.sh`, `scripts/gates/verify-deploy-artifacts.mjs`,
+  `public/_redirects`, `vercel.json`, `astro.config.mjs` (`SITE_URL` + `tagRedirectStubs`)
+- CI: `deploy-matrix workflow` (matrix three jobs, build + assert only, **no deploy**)
 
 ## 1. One command
 
@@ -41,7 +41,7 @@ Domain can be overridden via env var (in CI it's repo Variables):
 | Build command | `pnpm build:ci` | Same as left | Same as left (explicitly specify `buildCommand` of `vercel.json`) |
 | Build-time differences | `SITE_URL` | Same as left | Same as left |
 | base path | `/` | `/` | `/` |
-| Artifact directory | `dist` | `dist` | `dist`（`outputDirectory`） |
+| Artifact directory | `dist` | `dist` | `dist` (`outputDirectory`) |
 | Cache capability | **None** (Pages does not support custom response headers) | Strong (`public/_headers`) | Medium (`vercel.json` `headers`) |
 | 301 capability | None (build-time meta-refresh stub only) | `public/_redirects` | `vercel.json` `redirects` |
 | Deployed this time | No | No | No |
@@ -56,7 +56,7 @@ The canonical address is `/tags/<tag>/`; `/tag/<tag>/` is the legacy entry point
 
 1. **GitHub Pages**: no server-side redirect capability at all. `astro.config.mjs`'s `tagRedirectStubs`
    Integrated after `astro:build:done`, it reads the produced `dist/tags/<tag>/` and writes one per tag
-   `dist/tag/<tag>/index.html`（`<meta http-equiv="refresh">` + `rel=canonical` +
+   `dist/tag/<tag>/index.html` (`<meta http-equiv="refresh">` + `rel=canonical` +
    `robots=noindex`). Stubs are not in the sitemap and not in the pagefind index.
 2. **Cloudflare Pages**: `public/_redirects`, 4 rules, `301`.
 3. **Vercel**: `vercel.json`'s `redirects`, the same set of 4 rules, `301`.
@@ -84,7 +84,7 @@ grep -rn 'url("/' src --include=*.css | wc -l     # Measured 4
 ```
 
 To support subpath, need to change these ~50 places to `BASE_URL` concatenation and re-run build/axe/visual baseline;
-该阶段 explicitly not doing (decision ①). Gate has an assertion for `无 <base href>` to prevent someone from thinking they fixed it
+this phase explicitly not doing (decision ①). Gate has an assertion for `No <base href>` to prevent someone from thinking they fixed it
 by changing `base` config — that would only misalign all site-internal absolute links.
 
 GH Pages prod uses custom domain, CF Pages and Vercel are all root domains, so subpath is not a prerequisite for any real target.
@@ -106,7 +106,7 @@ Switching hosting targets doesn't require migrating the comment service, and the
 
 ```
 node scripts/gates/verify-deploy-artifacts.mjs dist --target gh-pages|cloudflare|vercel \
-     [--expect-site https://host] [--repo .]
+     [--expect-site https://host] [--repo.]
 ```
 
 | Group | Assertion |
@@ -116,7 +116,7 @@ node scripts/gates/verify-deploy-artifacts.mjs dist --target gh-pages|cloudflare
 | A2 | `_redirects` resolvable, no `/*` fallback, all 301s, matches `vercel.json` item by item, no chained redirects |
 | A3 | `/tag/*/` stub count = tag page count, each entry's content (target / noindex / canonical) correct; rule targets sampled to disk |
 | A4 | `astro.config.redirects`'s `/blog`, `/en/blog` meta-refresh stub exists and target is correct |
-| A5 | `dist/_headers`：`/assets/*`、`/_astro/*` immutable，HTML must-revalidate |
+| A5 | `dist/_headers`: `/assets/*`, `/_astro/*` immutable, HTML must-revalidate |
 | A6 | No `<base href>` (root-only premise) |
 | A7 | Target-specific: GH Pages → `404.html` + full stub coverage; CF → `_redirects` 4 rules + `_headers`; Vercel → `buildCommand`/`outputDirectory`/`NODE_OPTIONS`/`headers`/4 rules `redirects` |
 
@@ -124,24 +124,23 @@ Any ✗ → exit 1; the last line is `RESULT PASS|FAIL target=... site=... stubs
 
 ## 6. CI
 
-`部署矩阵流水线`：`matrix.target: [gh-pages, cloudflare, vercel]`，
+`deploy-matrix workflow`: `matrix.target: [gh-pages, cloudflare, vercel]`,
 Each job runs only its own target (`--target`), so on success it prints `1/1 target PASS`; three jobs
 All green means "the three-target matrix holds". `fail-fast: false`; one platform going red doesn't affect the other two's conclusions.
 
 Cost (measured locally on 2026-11-05, `/usr/bin/time -p`): cold cache single run 6m06s, warm cache 1m16s–4m02s;
 A full-matrix run `real 445s` (255s / 102s / 88s); archived re-verification adds ~3s per target. Three CI jobs in parallel,
 Wall clock roughly equals the slowest job. `paths` only includes inputs that change artifacts
-（`src/**`、`packages/**`、`apps/**`、`public/**`、`astro.config.mjs`、`vercel.json`、
-dependency list, the two scripts on this card); pure documentation changes don't trigger .
+(`src/**`, `packages/**`, `apps/**`, `public/**`, `astro.config.mjs`, `vercel.json`,
+dependency list, the two scripts on this card); pure documentation changes don't trigger.
 
-Known limitation: content lives in the private repo `smart-chou/dogeared-articles`, so the job needs `ARTICLES_PAT`.
-Fork PRs can't get the secret and fail at the checkout stage — this repo's PRs all come from branches, not forks, so not handled for now.
+Content is read from the local `src/content/article/` committed in this repository, so the matrix job no longer checks out a private article repo or needs `ARTICLES_PAT`.
 
 ## 7. Known gaps (out of scope for this card)
 
 1. `/en/tags/<tag>/` detail pages aren't currently generated (English tags only have index pages), so `/en/tag/:tag`'s
    two rule targets point to 404 for now. The rules are kept to align with historical URLs; adding English tag pages is content-side work.
-2. Vercel's `headers` only writes the HTML `must-revalidate` (plan wording: "该阶段 only writes this one").
+2. Vercel's `headers` only writes the HTML `must-revalidate` (plan wording: "this phase only writes this one").
    Moving the immutable rules of `/assets/*` and `/_astro/*` to Vercel as well is platform tuning — separate card.
 3. Platform-side project settings (build commands, environment variables, domains) are never automated in this repo: this card doesn't touch CF/Vercel
    project settings, nor performs any actual deploys.

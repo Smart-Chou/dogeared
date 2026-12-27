@@ -21,15 +21,15 @@ const MAX_ITEMS = 20;
 
 function relativeTime(iso) {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-    if (diff < 60) return "刚刚";
+    if (diff < 60) return "just now";
     const mins = Math.floor(diff / 60);
-    if (mins < 60) return `${mins} 分钟前`;
+    if (mins < 60) return `${mins} min ago`;
     const hours = Math.floor(diff / 3600);
-    if (hours < 24) return `${hours} 小时前`;
+    if (hours < 24) return `${hours} hours ago`;
     const days = Math.floor(diff / 86400);
-    if (days < 30) return `${days} 天前`;
+    if (days < 30) return `${days} days ago`;
     const months = Math.floor(diff / 2592000);
-    return `${months} 个月前`;
+    return `${months} months ago`;
 }
 
 // ── Author name → avatar color (based on name hash) ──
@@ -71,12 +71,12 @@ function parseItem(itemXml) {
         if (creator) {
             name = creator;
         } else {
-            const sepIdx = rawTitle.search(/[：:]\s/);
+            const sepIdx = rawTitle.search(/[\uFF1A:]\s/);
             if (sepIdx > 0) {
                 name = rawTitle.slice(0, sepIdx).trim();
                 title = rawTitle
                     .slice(sepIdx + 1)
-                    .replace(/^[：:]\s*/, "")
+                    .replace(/^[\uFF1A:]\s*/, "")
                     .trim();
             }
         }

@@ -3,7 +3,7 @@
  * /design/components/quote-card/ — QuoteCard canvas renderer · internal demo page
  *
  * This is an **internal demo page**, not a product page:
- *   · No article selection integration (the toolbar lands in a later 该阶段 cut), no new public routes or controls;
+ *   · No article selection integration (the toolbar lands in a later this phase cut), no new public routes or controls;
  *   · Copy is a hard-coded fixture (`data-quote` / `data-title` / `data-author`); the page script only reads it;
  *   · noindex, not in the main nav, and not part of the `_docs` component inventory (that inventory counts
  *     12 atoms + 23 UI components; this page demonstrates a renderer, not a component contract).
@@ -20,7 +20,7 @@ import "../../../styles/fonts.css";
 const FIXTURE = {
     quote: "Treat the blog as a product and you will start counting every first screen and every line of copy; write it as a diary and you will only count whether you told the truth.",
     title: "Treat the blog as a product",
-    author: "项目负责人",
+    author: "Site Owner",
     kicker: "QUOTE",
     site: "example.com",
 };
@@ -63,14 +63,14 @@ const CONTRACT = [
     </head>
     <body>
         <header class="page-head">
-            <p class="page-kicker">Design system · internal demo · 该阶段</p>
+            <p class="page-kicker">Design system · internal demo · this phase</p>
             <h1 class="page-title">Quote card Canvas renderer</h1>
             <p class="page-lead">
                 One quote, one source, one signature, drawn locally in the browser as a 1080×1440
                 (3:4) PNG. No third-party library, no network request. This page only proves the
                 renderer works:
                 <strong>article selection is not wired yet</strong>; the entry point on article
-                pages arrives in the next 该阶段 cut.
+                pages arrives in the next this phase cut.
             </p>
             <nav class="page-nav" aria-label="Related pages">
                 <a href="/design/">Documentation home</a>
@@ -137,7 +137,7 @@ const CONTRACT = [
                     </div>
                     <div class="fixture__row">
                         <dt>Source (title)</dt>
-                        <dd>《{FIXTURE.title}》</dd>
+                        <dd>“{FIXTURE.title}”</dd>
                     </div>
                     <div class="fixture__row">
                         <dt>Signature (author)</dt>

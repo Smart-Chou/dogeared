@@ -42,7 +42,7 @@ import {
     tokensRel,
 } from "../../packages/tokens/scripts/build-tokens.mjs";
 
-/** Token source of truth and compiler are both in the `@marxchou/dogeared-tokens` package (from 该阶段 onward); gate stays in the repo. */
+/** Token source of truth and compiler are both in the `@marxchou/dogeared-tokens` package (from this phase onward); gate stays in the repo. */
 const builderRel = "packages/tokens/scripts/build-tokens.mjs";
 
 const results = [];

@@ -4,7 +4,7 @@
     "name": "TypewriterText",
     "cn": "Typewriter text",
     "layer": "ui",
-    "spec": "src/components/UI/TypewriterText.astro (per implementation · 既有决策)",
+    "spec": "src/components/UI/TypewriterText.astro (per implementation · existing decision)",
     "source": "src/components/UI/TypewriterText.astro",
     "purpose": "Typewriter effect for homepage slogan: The first sentence arrives with the HTML (handling LCP), while JS only manages the subsequent \"stay → delete → next sentence\" loop. The cursor is CSS `|`.",
     "notFor": [
@@ -40,7 +40,7 @@
             "type": "`number`",
             "default": "`2000`",
             "values": "Milliseconds",
-            "notes": "Delay after a sentence is finished before deletion. The first sentence also waits this long (it won't re-type from scratch, 既有决策)."
+            "notes": "Delay after a sentence is finished before deletion. The first sentence also waits this long (it won't re-type from scratch, existing decision)."
         },
         {
             "name": "class",

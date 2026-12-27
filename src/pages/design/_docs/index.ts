@@ -1,5 +1,5 @@
 /**
- * Registry of 15 component documents (12 for 该阶段 + 3 for 该阶段).
+ * Registry of 15 component documents (12 for this phase + 3 for this phase).
  *
  * Data is JSON (`./data/<slug>.json`), built by Astro and `scripts/gates/verify-atom-docs.mjs`
  * Share the same file; order determines the prev / next order of document pages and the specimen order of /design/atoms.
@@ -48,14 +48,14 @@ export function bySlug(slug: string): DocEntry {
     return found;
 }
 
-/* ───────────────────────── Type and slug conflict rules (既有决策 §9.1-3) ───────────────────────── */
+/* ───────────────────────── Type and slug conflict rules (existing decision §9.1-3) ───────────────────────── */
 
 /**
  * Prefix for legacy UI components with the same name as atom/molecule.
  *
  * Rule: atoms keep short names (`button` / `card` / `pagination`), legacy UI uses `ui-` prefix
  * (`ui-button` / `ui-card`). Routes are `/design/atoms/<slug>/`
- * Merge with `/design/components/<slug>/` and 该阶段, then add 301.
+ * Merge with `/design/components/<slug>/` and this phase, then add 301.
  * Gate: `scripts/gates/verify-component-inventory.mjs` follows the same checklist rule.
  */
 export const LEGACY_UI_SLUG_PREFIX = "ui-";
@@ -65,7 +65,7 @@ export function kindOf(entry: DocEntry): DocKind {
     return entry.kind ?? entry.layer;
 }
 
-/** The slug collection of atom/molecule (filtered by layer; still only 15 items after 该阶段 adds legacy UI); legacy UI uses it to decide whether to add the `ui-` prefix when naming. */
+/** The slug collection of atom/molecule (filtered by layer; still only 15 items after this phase adds legacy UI); legacy UI uses it to decide whether to add the `ui-` prefix when naming. */
 export const ATOM_SLUGS: ReadonlySet<string> = new Set(
     DOCS.filter((entry) => entry.layer === "atom" || entry.layer === "molecule").map(
         (entry) => entry.slug,

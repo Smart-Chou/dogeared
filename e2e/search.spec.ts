@@ -50,7 +50,7 @@ test("Results appear after entering query", async ({ page }) => {
     await expect(results.first()).toBeVisible({ timeout: 15000 });
 });
 
-/* ───────── 该阶段: Search spotlight wired into overlay base ───────── */
+/* ───────── this phase: Search spotlight wired into overlay base ───────── */
 
 test("Closed: 0 [data-overlay], and no pagefind / overlay modules downloaded", async ({ page }) => {
     const requested: string[] = [];
@@ -104,7 +104,7 @@ test("mod+k can open even when the module is not loaded (warm-up hook)", async (
     await expect(page.locator('[data-overlay="search"]')).toHaveCount(1, { timeout: 8000 });
 });
 
-/* ───────── 该阶段: spotlight visual (desktop command panel / mobile narrow version)───────── */
+/* ───────── this phase: spotlight visual (desktop command panel / mobile narrow version)───────── */
 
 const AXE_SOURCE = readFileSync(
     path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),
@@ -140,7 +140,7 @@ async function openSearch(
     await page.locator("pagefind-modal-trigger").click();
     const input = page.locator("pagefind-modal input").first();
     await expect(input).toBeVisible({ timeout: 15000 });
-    await input.fill(opts.query ?? "服务器");
+    await input.fill(opts.query ?? "server");
     await expect(page.locator(".custom-result-item").first()).toBeVisible({ timeout: 20000 });
     await page.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),

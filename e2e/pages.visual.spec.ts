@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Page-level visual baselines — 该阶段 (V-0).
+ * Page-level visual baselines — this phase (V-0).
  *
  * 7 pages × 2 themes × 3 viewports = 42 tests per platform (Linux set: 48 shots —
  * `/culture/` adds a second segment so its heatmap stays inside the gate):
@@ -15,8 +15,8 @@ import { test, expect, type Page } from "@playwright/test";
  * ## Why the shots are reproducible (read before adding a page)
  *
  * 1. **Fixed content.** The preview server is built from `e2e/fixtures/pages-visual/`
- *    (`pnpm visual:build:pages`), not from the private content repo. Otherwise adding one
- *    article to `dogeared-articles` would shift `/`, `/archives/` and every list on the page
+ *    (`pnpm visual:build:pages`), not from the live local articles. Otherwise adding one
+ *    article to `src/content/article/` would shift `/`, `/archives/` and every list on the page
  *    and turn the visual gate red for reasons that have nothing to do with the theme.
  *    Every fixture article must carry `upDate` — without it the build falls back to
  *    `new Date()` and the baseline encodes the day it was generated.
@@ -111,7 +111,7 @@ async function freezePageClock(page: Page): Promise<void> {
 /**
  * Known, pre-existing horizontal overflow (px of document-level scrollWidth extra).
  *
- * Empty since 该阶段: the article page's long tables/wide code now scroll inside their own
+ * Empty since this phase: the article page's long tables/wide code now scroll inside their own
  * `overflow-x: auto` box, so the document no longer exceeds the viewport at 375. Every page
  * and viewport must therefore stay ≤ 1px. (had frozen `article@375: 16` as a known
  * responsive gap; removed it instead of re-freezing it.)

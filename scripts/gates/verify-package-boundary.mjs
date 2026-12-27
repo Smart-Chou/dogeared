@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * verify-package-boundary.mjs — 该阶段 package boundary gate
+ * verify-package-boundary.mjs — this phase package boundary gate
  *
- * Turn the four prohibitions (B1–B4) for `主题交付规范` §3.4 from docs into runnable criteria,
+ * Turn the four prohibitions (B1–B4) for `theme delivery spec` §3.4 from docs into runnable criteria,
  * plus W0 (skeleton prerequisite): workspace declaration, three package manifests and version lockstep.
  *
  *  W0 workspace skeleton: `pnpm-workspace.yaml` has `packages:`; all three package dirs are members;
@@ -40,14 +40,14 @@ const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 const repoRoot = path.resolve(argValue("--root") ?? scriptRoot);
 const rel = (p) => path.relative(repoRoot, p) || ".";
 
-/** Three packages: dir name → expected package.json name. 该阶段 §3.1–§3.3 frozen. */
+/** Three packages: dir name → expected package.json name. this phase §3.1–§3.3 frozen. */
 const REQUIRED = new Map([
     ["tokens", "@marxchou/dogeared-tokens"],
     ["ui", "@marxchou/dogeared-ui"],
     ["og-image", "@marxchou/dogeared-og-image"],
 ]);
 
-/** Publish manifest (→ 既有决策): all three packages published from 该阶段. */
+/** Publish manifest (→ existing decision): all three packages published from this phase. */
 const RELEASE_PACKAGES = new Set(["tokens", "ui", "og-image"]);
 
 /**
@@ -77,7 +77,7 @@ const DEP_WHITELIST = {
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 
 /**
- * B2 site identity strings (consistent with 站点身份检查脚本 scope + umami site id).
+ * B2 site identity strings (consistent with site identity check script scope + umami site id).
  * Segment stitching: avoid export sanitization rewriting literals into placeholder values, causing gate false positives on legitimate placeholders.
  */
 const IDENTITY_PATTERNS = [
@@ -216,7 +216,7 @@ if (!existsSync(workspaceFile)) {
         for (const extra of names) {
             if (!REQUIRED.has(extra))
                 w0.push(
-                    `packages/${extra} not in 该阶段 frozen three packages (new packages must go through 决策记录 first)`,
+                    `packages/${extra} not in this phase frozen three packages (new packages must go through decision log first)`,
                 );
         }
     }
@@ -247,12 +247,12 @@ for (const pkg of REQUIRED.keys()) {
         w0.push(
             `packages/${pkg} version=${value.version}, with theme ${themeVersion} not lockstep`,
         );
-    // 该阶段 publish stance : tokens/og-image publishable, ui stays private.
-    // 该阶段 "all three packages private / no publishConfig" expired with publish card, cannot remain a gate.
+    // this phase publish stance : tokens/og-image publishable, ui stays private.
+    // this phase "all three packages private / no publishConfig" expired with publish card, cannot remain a gate.
     if (RELEASE_PACKAGES.has(pkg)) {
         if (value.private !== false)
             w0.push(
-                `packages/${pkg} should declare "private": false (该阶段 initial publish manifest)`,
+                `packages/${pkg} should declare "private": false (this phase initial publish manifest)`,
             );
         if (value.publishConfig?.access !== "public")
             w0.push(`packages/${pkg} missing publishConfig.access="public"`);

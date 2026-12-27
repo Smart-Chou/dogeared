@@ -12,7 +12,7 @@
 //
 // Exit codes: 0 = pass (WARN/INFO does not block); 1 = drift; 3 = less than --min-age-hours since latest release (not a failure).
 //
-// This is the 该阶段 24h recheck command: everything on the registry is the source of truth, no local cache, no guessing.
+// This is the this phase 24h recheck command: everything on the registry is the source of truth, no local cache, no guessing.
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { loadPackages, makeCollector, PUBLISH_DIRS, report } from "./lib.mjs";
@@ -36,7 +36,7 @@ const minAgeHours = Number(opt("min-age-hours", "0"));
 const c = makeCollector();
 const facts = { packages: {}, nonPublish: {}, placeholder: {} };
 
-// Placeholder version name: one-off version published before first release to reserve the package name (该阶段 stage legacy).
+// Placeholder version name: one-off version published before first release to reserve the package name (this phase stage legacy).
 const PLACEHOLDER = "0.0.0-stage";
 const PLACEHOLDER_UNPUBLISH_WINDOW_H = 72;
 
@@ -206,7 +206,7 @@ for (const p of packages.filter((x) => publishNames.has(x.name))) {
     }
 }
 
-// ---- R9: Off-manifest packs must remain 404 (UI does not publish per 既有决策) ----
+// ---- R9: Off-manifest packs must remain 404 (UI does not publish per existing decision) ----
 for (const p of packages.filter((x) => !publishNames.has(x.name))) {
     const probe = await getJson(`${REGISTRY}/${encodeURIComponent(p.name).replace("%40", "@")}`);
     facts.nonPublish[p.name] = { httpStatus: probe.status, private: p.private };
@@ -224,7 +224,7 @@ for (const p of packages.filter((x) => !publishNames.has(x.name))) {
     }
 }
 
-// ---- R10: 0.0.0-stage placeholder read-only check (this card does not delete; unpublish requires 项目负责人 approval) ----
+// ---- R10: 0.0.0-stage placeholder read-only check (this card does not delete; unpublish requires site owner approval) ----
 for (const name of publishNames) {
     const meta = await getJson(`${REGISTRY}/${encodeURIComponent(name).replace("%40", "@")}`);
     if (meta.status !== 200) continue;
@@ -257,7 +257,7 @@ for (const name of publishNames) {
                 facts.placeholder[name].unpublishableSelfServe
                     ? "still self-service deletable"
                     : "past the window; only deprecate or contact npm support"
-            })\nDeletion requires separate 项目负责人 approval (only verifies, does not execute)`,
+            })\nDeletion requires separate site owner approval (only verifies, does not execute)`,
         );
     }
 }

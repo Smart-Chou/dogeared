@@ -1,7 +1,7 @@
 /**
  * Public types of package `dogeared-og-image`.
  *
- * Interface frozen according to `主题交付规范` §3.3:
+ * Interface frozen according to `theme delivery spec` §3.3:
  *
  * ```ts
  * createOgImageRoute(options: {

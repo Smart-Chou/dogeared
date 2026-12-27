@@ -1,13 +1,13 @@
 /**
  * Annotation data layer
  *
- * Only handles "data", not DOM: where the selection comes from and how mark is rendered are both 该阶段's responsibility. What this gives is
+ * Only handles "data", not DOM: where the selection comes from and how mark is rendered are both this phase's responsibility. What this gives is
  * a stable contract that can be tested independently and reused by any page:
  *
  *  · **Storage**: a versioned key in `localStorage` (`dogeared:annotations:v1`),
  *  The value is an envelope `{ schema, version, updatedAt, records }`. On read, any failed check
  *  (non-JSON, version mismatch, records is not an array) is treated as "no annotations" and **proactively cleaned**
- *  — bad data left on disk only makes 该阶段 fail with it every time.
+ *  — bad data left on disk only makes this phase fail with it every time.
  *  · **Locating**: An annotation records `docId + blockIndex + [start, end)`; the offset unit is
  *  **UTF-16 code unit**, the exact same convention as `Selection` / `String.prototype.slice`,
  *  so getting offsets from the selection and slicing the source text back out needs no conversion. `quote` is also stored, used to
@@ -26,7 +26,7 @@
 /** Store a schema version. Bump it when the structure changes: old-version data becomes unrecognizable and gets cleaned up. */
 export const ANNOTATIONS_SCHEMA_VERSION = 1;
 
-/** Versioned key: `…:v1`. 该阶段 only recognizes this one; stop reading bare keys without a version. */
+/** Versioned key: `…:v1`. this phase only recognizes this one; stop reading bare keys without a version. */
 export const ANNOTATIONS_STORAGE_KEY = `dogeared:annotations:v${ANNOTATIONS_SCHEMA_VERSION}`;
 
 /** Historically seen unversioned/old-version keys are cleaned on first read (acceptance: "old versions safely ignored and cleaned"). */
@@ -444,7 +444,7 @@ export function createAnnotationStore(options: AnnotationStoreOptions = {}): Ann
 
 let singleton: AnnotationStore | null = null;
 
-/** Page-level singleton. 该阶段 directly `getAnnotationStore()`; do not new another one. */
+/** Page-level singleton. this phase directly `getAnnotationStore()`; do not new another one. */
 export function getAnnotationStore(options: AnnotationStoreOptions = {}): AnnotationStore {
     if (!singleton) singleton = createAnnotationStore(options);
     return singleton;

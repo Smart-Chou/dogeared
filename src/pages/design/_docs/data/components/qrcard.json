@@ -4,7 +4,7 @@
     "name": "QrCard",
     "cn": "Payment method card",
     "layer": "ui",
-    "spec": "src/components/UI/QrCard.astro (per implementation · 该阶段)",
+    "spec": "src/components/UI/QrCard.astro (per implementation · this phase)",
     "source": "src/components/UI/QrCard.astro",
     "purpose": "A payment method for the appreciation page: QR code image (or icon placeholder if no code) + platform name + account + description + optional external link button. Fully tokenized, the latest version in this group.",
     "notFor": [

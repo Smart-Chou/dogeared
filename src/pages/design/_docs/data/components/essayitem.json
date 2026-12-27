@@ -118,7 +118,7 @@
         "reducedMotion": "Yes: `@media (prefers-reduced-motion: reduce)` disables source link transition. Only component in this group with a reduced-motion branch.",
         "notes": [
             "Measured scope: all four color pairs from tokens.json semantic keys, computed via WCAG formula (light/dark each a set), 2 decimals; doc page and production page share source (styles all in component), browser measurements match.",
-            "**Only fully tokenized component in the group**: all 32 token references resolvable in tokens.json (9 colors, 23 metrics), zero literal color values or bare sizes. It is the 0-debt row in 该阶段's 23-row tally.",
+            "**Only fully tokenized component in the group**: all 32 token references resolvable in tokens.json (9 colors, 23 metrics), zero literal color values or bare sizes. It is the 0-debt row in this phase's 23-row tally.",
             "Images use `astro:assets`'s `<Image>`, fixed 320×320 + `aspect-ratio: 1`; `data-count` controls columns: 1 col for 1 image, 2 cols for 2, 3 cols for 3–4 (≤640px falls back to 2 cols).",
             "`item.text` uses `set:text` not `set:html`: angle brackets in body display literally, no markup parsing — why this component is safe without XSS defense."
         ]

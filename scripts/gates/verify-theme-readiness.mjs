@@ -2,21 +2,21 @@
 /**
  * verify-theme-readiness.mjs — Theme exit five gates (P1 installable / P2 configurable / P3 upgradable / P7 quality / P10 customer-zero)
  *
- * Based on `主题交付规范` §6.2 (exit item → executable criteria) + §6.4 (minor upgrade drill).
+ * Based on `theme delivery spec` §6.2 (exit item → executable criteria) + §6.4 (minor upgrade drill).
  * This script only evaluates criteria; does not implement theme/overlay semantics: classification truth comes from `site.manifest.json` +
  * `scripts/gates/verify-overlay.mjs` (same as theme-sync / create-site), assembly and upgrade invoked separately
- * `scripts/create-site.mjs` / `scripts/theme-sync.mjs`。
+ * `scripts/create-site.mjs` / `scripts/theme-sync.mjs`.
  *
  *  P1 INSTALLABLE assemble(theme + apps/demo) + real `pnpm install --frozen-lockfile` + `astro build`
  *  Timing scope: fresh out dir (no node_modules) → install deps → build, wall-clock ≤ 30:00; dist HTML ≥ 8.
  *  P2 CONFIGURABLE overlay site.ts change title/domain → reassemble build; `git status --porcelain -- src/components packages`
  *  Must be empty (theme 0 file changes), and new title appears in dist/index.html.
  *  P3 UPGRADABLE 1 dry-run: `theme-sync --from <drill-from> --to <drill-to>` prints
- *                      `theme_changed>0 overlay_changed=0 unclassified_changed=0`；
+ *                      `theme_changed>0 overlay_changed=0 unclassified_changed=0`;
  *  2 real apply: clean clone on drill-from `pnpm install` + `--apply` + `build:ci`
  *  + check-tokens + perf-budget + verify-overlay, wall-clock ≤ 30:00; O path `git diff` 0 lines;
  *  drill copy into artifact; finally `git reset --hard <drill-from>` rollback and assert clean workspace.
- *  P7 QUALITY clean clone (`git clone file://<repo>`, 0 posts) `pnpm install --frozen-lockfile`
+ *  P7 QUALITY clean clone (`git clone file://<repo>`, tracked local articles) `pnpm install --frozen-lockfile`
  *                    + `pnpm build:ci` + verify-overlay + verify-package-boundary + check-tokens
  *  + perf-budget, all exit 0.
  *  P10 CUSTOMER-ZERO `site.manifest.json` `theme.ref` (release tag) must exist;
@@ -146,7 +146,7 @@ function run(cmd, args, { cwd = repoRoot, timeout = TIMEOUT_MS, label = null } =
 function digest(out, limit = 6) {
     return out
         .split("\n")
-        .filter((line) => /^RESULT |^\s*Result:|^\s*结果：|^SUMMARY /.test(line))
+        .filter((line) => /^RESULT |^\s*Result:|^SUMMARY /.test(line))
         .slice(0, limit);
 }
 
@@ -225,7 +225,7 @@ function checkP1(pnpmVersion) {
         `timing spec rm -rf node_modules && time...: new out dir + pnpm install(--frozen-lockfile) + astro build`,
     );
     info.push(
-        `wall clock ${secs(res.ms)}(budget ${mmss(BUDGET_MS)}）· dist HTML=${html} · node_modules real install=${realInstall}`,
+        `wall clock ${secs(res.ms)} (budget ${mmss(BUDGET_MS)}) · dist HTML=${html} · node_modules real install=${realInstall}`,
     );
     info.push(`pnpm ${pnpmVersion ?? "?"} · out=${toPosix(path.relative(repoRoot, outDir))}`);
     if (resultLine) info.push(resultLine.trim());
@@ -285,8 +285,8 @@ function checkP2(pnpmVersion) {
         .split("\n")
         .filter(Boolean);
 
-    info.push(`Overlay copy: title="${P2_TITLE}」 url=${P2_URL}`);
-    info.push(`Theme-side git status（src/components packages):${themeDirty.length} Line`);
+    info.push(`Overlay copy: title="${P2_TITLE}" url=${P2_URL}`);
+    info.push(`Theme-side git status (src/components packages): ${themeDirty.length} Line`);
     info.push(`dist/index.html matches new title ${hits} times · pnpm ${pnpmVersion ?? "?"}`);
 
     if (res.code !== 0) problems.push(`create-site exit code ${res.code}`);
@@ -438,13 +438,13 @@ function checkP3(pnpmVersion) {
     const markerHits = existsSync(distDir) ? grepDist(distDir, DRILL_MARKER) : 0;
 
     info.push(
-        `Apply timing scope: clean clone with rm -rf node_modules → install + apply + build + gate · wall-clock ${secs(elapsed)}(budget ${mmss(BUDGET_MS)}）`,
+        `Apply timing scope: clean clone with rm -rf node_modules -> install + apply + build + gate · wall-clock ${secs(elapsed)} (budget ${mmss(BUDGET_MS)})`,
     );
     info.push(
-        `applied written=${applied[0] ?? "?"} removed=${applied[1] ?? "?"} · Artifact matches "${DRILL_MARKER}」${markerHits}  HTMLs · dist HTML=${html} · pnpm ${pnpmVersion ?? "?"}`,
+        `applied written=${applied[0] ?? "?"} removed=${applied[1] ?? "?"} · Artifact matches "${DRILL_MARKER}" ${markerHits} HTMLs · dist HTML=${html} · pnpm ${pnpmVersion ?? "?"}`,
     );
     info.push(
-        `O side git diff（src/config src/content src/data src/assets public/assets/note public/images):${overlayDiff.length} Line`,
+        `O side git diff (src/config src/content src/data src/assets public/assets/note public/images): ${overlayDiff.length} Line`,
     );
     for (const line of digest(build.out)) info.push(line.trim());
     for (const line of digest(perf.out)) info.push(line.trim());
@@ -504,7 +504,7 @@ function checkP7() {
     const work = resetWork("p7");
     const clone = path.join(work, "cc");
     const cloned = run("git", ["clone", "--depth", "1", `file://${repoRoot}`, clone], {
-        label: "git clone --depth 1（clean clone）",
+        label: "git clone --depth 1 (clean clone)",
     });
     if (cloned.code !== 0) return { problems: ["clean clone failed"], info };
 
@@ -513,7 +513,10 @@ function checkP7() {
         cwd: clone,
         label: "pnpm install --frozen-lockfile",
     });
-    const build = run("pnpm", ["build:ci"], { cwd: clone, label: "pnpm build:ci（0 posts)" });
+    const build = run("pnpm", ["build:ci"], {
+        cwd: clone,
+        label: "pnpm build:ci (local articles)",
+    });
     const html = countHtml(path.join(clone, "dist"));
     const gates = [
         [
@@ -537,13 +540,13 @@ function checkP7() {
         if (res.code !== 0) problems.push(`${name} Exit code ${res.code}`);
     }
 
-    info.push(
-        `clean clone post count=${articles}(src/content/article gitignored) · dist HTML=${html}`,
-    );
+    info.push(`clean clone post count=${articles}(tracked local articles) · dist HTML=${html}`);
     info.push(`install ${secs(install.ms)} · build ${secs(build.ms)}`);
     if (install.code !== 0) problems.push(`install exit code ${install.code}`);
     if (build.code !== 0)
-        problems.push(`build exit code ${build.code}(0 posts must also exit 0, see plan §6.3)`);
+        problems.push(
+            `build exit code ${build.code}(local articles build must exit 0, see plan §6.3)`,
+        );
     if (html < 8) problems.push(`dist HTML=${html} < 8`);
     return { problems, info, metrics: { html, articles } };
 }
@@ -563,7 +566,7 @@ function checkP10(classifier) {
     if (!ref) return { problems: ["site.manifest.json missing theme.ref"], info };
     const refSha = gitOut(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).trim();
     if (!refSha) {
-        problems.push(`release tag does not exist:${ref}(first git tag ${ref} <release commit>）`);
+        problems.push(`release tag does not exist: ${ref} (first git tag ${ref} <release commit>)`);
         return { problems, info };
     }
     info.push(`release baseline ${ref} @ ${refSha.slice(0, 7)}`);
@@ -605,7 +608,7 @@ function checkP10(classifier) {
         });
     const byPath = new Map(tree.map((entry) => [entry.file, entry]));
     /* create-site's baseline layer (`theme-template/{src,public}` → strip prefix and write to disk) overwrites same-named T files by design
-       (Placeholder logo/favicon is the demo site identity, 既有决策①). These paths are not compared against theme blobs, but against **the same-named files under theme-template in the tag**. */
+       (Placeholder logo/favicon is the demo site identity, existing decision 1). These paths are not compared against theme blobs, but against **the same-named files under theme-template in the tag**. */
     const baselineMap = new Map();
     for (const entry of tree) {
         if (!entry.file.startsWith("theme-template/")) continue;
@@ -644,7 +647,7 @@ function checkP10(classifier) {
         if (actual !== expected.sha) mismatches.push(rel);
     }
     info.push(
-        `Assembly artifact T files byte-by-byte comparison: compared=${compared} mismatch=${mismatches.length}(baseline layer overlay ${baselineOverridden}, skip symlinks ${skippedSymlink}, package.json rewrite ${skippedRetag}）`,
+        `Assembly artifact T files byte-by-byte comparison: compared=${compared} mismatch=${mismatches.length} (baseline layer overlay ${baselineOverridden}, skip symlinks ${skippedSymlink}, package.json rewrite ${skippedRetag})`,
     );
     if (compared < 100)
         problems.push(
@@ -652,7 +655,7 @@ function checkP10(classifier) {
         );
     if (mismatches.length)
         problems.push(
-            `and ${ref} Inconsistent T files (${mismatches.length}）：${mismatches.slice(0, 6).join(", ")}`,
+            `and ${ref} inconsistent T files (${mismatches.length}): ${mismatches.slice(0, 6).join(", ")}`,
         );
     return { problems, info, metrics: { compared, mismatches: mismatches.length } };
 }
@@ -662,7 +665,7 @@ function checkP10(classifier) {
 function main() {
     const pnpmVersion = ensurePnpm();
     console.log(
-        "该阶段 exit gate (P1 installable / P2 configurable / P3 upgradable / P7 quality / P10 customer zero)",
+        "this phase exit gate (P1 installable / P2 configurable / P3 upgradable / P7 quality / P10 customer zero)",
     );
     console.log(`root: ${repoRoot}`);
     console.log(`work: ${WORK}${KEEP ? " (keep)" : ""}   pnpm: ${pnpmVersion ?? "not found"}`);
@@ -726,7 +729,7 @@ function main() {
         rmSync(WORK, { recursive: true, force: true });
         console.log("Temporary directory cleaned (--keep retained)");
     } else {
-        console.log(`Temp dir retained at ${WORK}（--keep）`);
+        console.log(`Temp dir retained at ${WORK} (--keep)`);
     }
     console.log(`RESULT PASS  ${line}`);
     process.exit(0);

@@ -82,7 +82,7 @@ const SKIP_DIRS = new Set([
     ".wrangler",
 ]);
 
-// Split and concatenate segments so the scan does not match the script itself (same approach as 站点身份检查脚本)
+// Split and concatenate segments so the scan does not match the script itself (same approach as site identity check script)
 const WALINE_SCOPE = "@waline/" + "client";
 const ALLOWED_SPECIFIERS = new Set([
     WALINE_SCOPE,

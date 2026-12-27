@@ -22,7 +22,7 @@
  * Component gate (12 landed components, also hard constraints of §5.6.0):
  *  A1 All 12 component files present (10 atom + 2 molecule)
  *  A2 0 literal colors in components (N1)
- *  A3 0 Tailwind syntax in components (N1/既有决策)
+ *  A3 0 Tailwind syntax in components (N1/existing decision)
  *  A4 Component-referenced --token all exist in tokens.json
  *  A5 0 JS in components (G8: no <script>, no client:* directives)
  *  A6 Interactive components have unified focus ring (G4: outline 2px + ring-focus)
@@ -221,7 +221,7 @@ function gateP4() {
     section56.split(/\r?\n/).forEach((line, i) => {
         if (!line.includes("--palette-")) return;
         // Rule text (G2 lines, P4 self-check lines) says "prohibit palette", not reference
-        if (/违规|本节无 palette 引用|violations?|no palette references/i.test(line)) return;
+        if (/violations?|no palette references/i.test(line)) return;
         hits.push(`L${start56 + i + 1}: ${line.trim().slice(0, 100)}`);
     });
     return {
@@ -400,7 +400,7 @@ function gateP10() {
             if (i >= whitelistStart && i < whitelistEnd) return;
             if (banStart >= 0 && i >= banStart && (banEnd < 0 || i < banEnd)) return;
             if (
-                /不采用|不用|不能用|禁止|不要|\b(?:do not|don't|must not|never|prohibit(?:ed)?|forbidden|not allowed)\b/i.test(
+                /\b(?:do not|don't|must not|never|prohibit(?:ed)?|forbidden|not allowed)\b/i.test(
                     line,
                 )
             )

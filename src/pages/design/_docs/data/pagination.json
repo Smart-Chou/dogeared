@@ -9,7 +9,7 @@
     "notFor": [
         "Infinite scroll / \"load more\" → organism (requires JS and requests).",
         "Only two pages → prev/next two Links.",
-        "Filtered results pagination → URL-first strategy (该阶段 does not do)."
+        "Filtered results pagination → URL-first strategy (this phase does not do)."
     ],
     "props": [
         {

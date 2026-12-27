@@ -4,8 +4,8 @@
    Layout source: Stitch `mobile_article_detail` + `toc` (editorial long-read).
    Contract between structure and existing behavior (no changes allowed):
    - `.post-title-text` Article page h1 (e2e/article.spec)
-   - `.reading-progress` 既有决策 progress bar, ~ / scripts/reading-progress picks element by it
-   - `.waline-pageview-count[data-path]` 既有决策 view count backfill
+   - `.reading-progress` existing decision progress bar, ~ / scripts/reading-progress picks element by it
+   - `.waline-pageview-count[data-path]` existing decision view count backfill
    - `.post-nav` Toc.astro scroll positioning relies on it to compute article bottom
    - `.share-bar[data-post-share]` / `.share-wechat-wrap` / `.share-pop`
                              ~/scripts/share all hooks
@@ -284,7 +284,7 @@
     outline-offset: 2px;
 }
 
-/* ── Comments (only moves position: bottom of main column; interaction still owned by 该阶段) ───────── */
+/* ── Comments (only moves position: bottom of main column; interaction still owned by this phase) ───────── */
 
 .post-comments {
     max-width: var(--layout-article);
@@ -1268,7 +1268,7 @@
     border-radius: var(--radius-xs);
 }
 
-/* Reading progress (既有决策; throttle strategy in JS, don't touch here).
+/* Reading progress (existing decision; throttle strategy in JS, don't touch here).
    `.content` prefix overrides shared article.css's same-named `.reading-progress` (loads after this file). */
 .content .reading-progress {
     height: 2px;

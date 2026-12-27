@@ -8,7 +8,7 @@
  * no /article request, `.waline-pageview-count` stuck at build-time rendered 0.
  * Direct open / refresh of article page works (module first execution) — matches user reports exactly.
  *
- * Fix follows 既有决策 conclusion: move "per-page init" into BaseLayout resident module,
+ * Fix follows existing decision conclusion: move "per-page init" into BaseLayout resident module,
  * drive via document-level events, stop relying on page scripts re-executing.
  * Added another layer of lazy loading: the waline pageview module is not downloaded on pages without counter elements.
  */

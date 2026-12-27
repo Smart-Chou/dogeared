@@ -77,7 +77,7 @@
 }
 
 /* Status dot: static solid fill.
-   Earlier it was an infinite-loop breathing animation, but 该阶段's overlays.spec will, inside the `[data-overlay]` subtree,
+   Earlier it was an infinite-loop breathing animation, but this phase's overlays.spec will, inside the `[data-overlay]` subtree,
    All animations call Animation.finish() — infinite-iteration animations throw InvalidStateError on finish()
    Just make that gate red. The guard page's "alive" signal isn't worth this cost; make it static instead. */
 .rg__dot {

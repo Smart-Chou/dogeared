@@ -34,7 +34,7 @@
     min-inline-size: 0;
 }
 
-/* ── Series Index (→ 该阶段 Card Grid)────────────────────── */
+/* ── Series Index (→ this phase Card Grid)────────────────────── */
 
 .series-index {
     display: flex;

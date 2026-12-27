@@ -189,7 +189,7 @@ if (fallback && /changeset publish/.test(fallback.run))
 else c.fail("W8c", "missing provenance failure fallback republish step");
 
 // When provenance=false the main release step is skipped by if; there must be another explicit publish step;
-// Otherwise the workflow will "record as closed" but not write to registry (该阶段 hit in real release dry-run).
+// Otherwise the workflow will "record as closed" but not write to registry (this phase hit in real release dry-run).
 const disabledPublish = stepsOf("publish").find((s) => /explicitly disabled/i.test(s.name));
 if (
     disabledPublish &&

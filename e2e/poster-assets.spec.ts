@@ -9,7 +9,7 @@ import path from "node:path";
  *  1. Artifacts actually written to disk: every PNG under `dist/poster/` is 1200×1600 and strictly 3:4
  *  (not "can render" but "actually generated at build time");
  *  2. preview server serves it as static file: `<img src="/poster/…">` path works,
- *  no runtime rendering needed (share modal 该阶段 consumes this URL directly);
+ *  no runtime rendering needed (share modal this phase consumes this URL directly);
  *  3. Default OG branch not led astray: same slug's `/og/<slug>.png` still 1200×630.
  *
  * Read-only IHDR (8-byte signature + first 24 bytes), no pixel decode — wrong size is already red.

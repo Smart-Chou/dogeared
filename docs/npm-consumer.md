@@ -5,9 +5,9 @@ config overlay) still follows `docs/upgrade.md`'s `theme-sync` / `create-site` p
 packages published to npm.
 
 > Current version (verified 2026-11-07): `@marxchou/dogeared-tokens@2.1.2`,
-> `@marxchou/dogeared-og-image@2.1.2`（registry `latest`）。
-> `@marxchou/dogeared-ui@2.1.2` metadata published ready per 既有决策 (`private: false`,
-> `publishConfig.access=public`), but **availability on the registry is subject to query** — first release requires 项目负责人 approval
+> `@marxchou/dogeared-og-image@2.1.2` (registry `latest`).
+> `@marxchou/dogeared-ui@2.1.2` metadata published ready per existing decision (`private: false`,
+> `publishConfig.access=public`), but **availability on the registry is subject to query** — first release requires site owner approval
 > and new-package onboarding sequence constraints (see `docs/release.md` §13):
 >
 > **Version per registry**, version numbers here are just writing-time snapshots:
@@ -28,7 +28,7 @@ packages published to npm.
 > `2.1.2` is the **first release version** for `ui` (tokens / og-image's `2.1.2` predates it). Three packages same version, but not necessarily
 > enter registry simultaneously — judging whether a package version can be installed, always use `npm view <pkg>@<version> version`.
 
-> Early-release `0.0.0-stage` placeholders deleted 2026-11-06 ; registry now only has
+> Early-release `0.0.0-stage` placeholders deleted 2026-11-06; registry now only has
 > `2.1.0 / 2.1.1 / 2.1.2` three versions; `versions` list can be directly `npm view <pkg> versions` cross-checked.
 
 ## 1. Minimal Astro consumer
@@ -219,8 +219,8 @@ npm install @marxchou/dogeared-tokens@2.2.0 @marxchou/dogeared-og-image@2.2.0
 npm run build
 ```
 
-- pnpm：`pnpm add @marxchou/dogeared-tokens@2.2.0 @marxchou/dogeared-og-image@2.2.0`
-- Yarn：`yarn add @marxchou/dogeared-tokens@2.2.0 @marxchou/dogeared-og-image@2.2.0`
+- pnpm: `pnpm add @marxchou/dogeared-tokens@2.2.0 @marxchou/dogeared-og-image@2.2.0`
+- Yarn: `yarn add @marxchou/dogeared-tokens@2.2.0 @marxchou/dogeared-og-image@2.2.0`
 
 **An upgrade you can do today**: `2.2.0` not yet released, so now replace the version number in step 1 above with `2.1.2`
 (starting from `2.1.1`), commands and acceptance steps identical—this path has been run for real on 4 cells this round (§7).
@@ -228,7 +228,7 @@ npm run build
 **Beware caret ranges**: if `package.json` specifies `"^2.1.2"`, `npm update` will automatically pick up
 `2.2.0` (minor within caret range), so upgrade happens without explicit action. To make 'upgrade decided by human'
 write exact versions (all examples here are exact); to 'follow latest' write caret, and pin in CI
-`package-lock.json`。
+`package-lock.json`.
 
 ### 5.3 Post-upgrade acceptance (all three must pass to succeed)
 
@@ -303,7 +303,7 @@ versions, dist-tags, provenance do not change because a consumer rolled back.
 
 Each cell follows the same lifecycle: **initial install `2.1.1` → upgrade to `2.1.2` → upgrade to 2.2.0 preview package → pin rollback `2.1.2`
 → lockfile rollback `2.1.2`**, each step followed by one `astro build` and artifact assertions (HTML + `--color-accent`
-+ 1200×630 PNG）。
++ 1200×630 PNG).
 
 | Cell            | Node    | npm    | OS                    | Fresh-install `2.1.1` (s) | Upgrade `2.1.2` (s) | minor dry-run (s) | pin rollback (s) | lockfile rollback (s) | peer warnings | Other npm warnings | Results |
 | --------------- | ------- | ------ | --------------------- | ---------------: | ---------------: | -------------: | -----------: | ----------------: | --------: | ------------: | ---- |
@@ -350,9 +350,9 @@ then use `--include=/path/to/cell.json --skip-local=true` to merge.
   Upstream issue draft at `test-results/reviews/consumer-audit/upstream-satori-fflate-issue.md`, not filing now.
 - This page only verifies pkg integration, not Dogeared pages/components/content schema; full theme consumption go
   `docs/upgrade.md`, and note whether `@marxchou/dogeared-ui` is on registry per
-  `npm view @marxchou/dogeared-ui version` (origin data ready, but first release needs 项目负责人 approval).
+  `npm view @marxchou/dogeared-ui version` (origin data ready, but first release needs site owner approval).
 - `2.2.x` has no registry version yet: §5 minor upgrade path verified by local dry-run pkgs (§5.5), after release swap §5.1
-  's `npm view ...@2.2.0` to real query and rerun once.
-- Whether prod site switches is unrelated to npm consumption; `example.com` stays old . Demo site
+  's `npm view...@2.2.0` to real query and rerun once.
+- Whether prod site switches is unrelated to npm consumption; `example.com` stays old. Demo site
   <https://demo.dogeared.pages.dev> uses pkg content **byte-for-byte identical** to `2.1.2` tarball in repo
   (see `test-results/reviews/consumer-matrix/report.md` hash diff), not a separate codebase.

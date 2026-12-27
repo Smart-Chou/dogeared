@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * verify-component-inventory.mjs — 该阶段 component list gate (denominator of P9)
+ * verify-component-inventory.mjs — this phase component list gate (denominator of P9)
  *
- * Determine the first two things of `页面交付规范` §3 该阶段:
+ * Determine the first two things of `page delivery spec` §3 this phase:
  *  ① Infer component list from source code, freeze P9 denominator: 15 atoms (11 atom + 4 molecule)
  *  + 25 legacy UI + 10 page-organism debt (plus 1 layout shell, see I3);
  *  ② `docs/component-inventory.json` is the sole denominator; list vs source mismatch = red.
@@ -56,12 +56,12 @@ const PAGES_DIR_REL = "src/components/Pages";
 const CONTENT_DIR_REL = "src/components/Content";
 const LEGACY_UI_SLUG_PREFIX = "ui-";
 
-/** Frozen denominator: change here = change P9 caliber, must go through 决策记录. */
+/** Frozen denominator: change here = change P9 caliber, must go through decision log. */
 /**
- * 2026-11-04 该阶段 : `Pages/HomeContent.astro` dissolved as pure template shell into
+ * 2026-11-04 this phase : `Pages/HomeContent.astro` dissolved as pure template shell into
  * `src/pages/index.astro` / `src/pages/en/index.astro` and deleted, page-organism debt
- * 12 → 11, total 48 → 47. This is a **tightening** (denominator only decreases), per `页面交付规范`
- * §3 该阶段 "dissolve into route and delete file in card; §4.4 page-organism debt -1".
+ * 12 → 11, total 48 → 47. This is a **tightening** (denominator only decreases), per `page delivery spec`
+ * §3 this phase "dissolve into route and delete file in card; §4.4 page-organism debt -1".
  */
 /**
  * Frozen denominator (P9). Changing this line = one explicit denominator change, must also state what was added/removed.
@@ -73,7 +73,7 @@ const LEGACY_UI_SLUG_PREFIX = "ui-";
  * Both are **runtime assembly shells**, not visual components, so status=pending, no atom ownership.
  */
 /**
- * dead-code-inventory (2026-12-12, 既有决策): delete 0-ref `Pages/AlbumsContent.astro`,
+ * dead-code-inventory (2026-12-12, existing decision): delete 0-ref `Pages/AlbumsContent.astro`,
  * page-organism 11 → 10, total 52 → 51. Same card deletes `Content/TableOfContents.astro`
  * never entered scan surface or denominator, no count impact.
  */
@@ -438,7 +438,7 @@ function buildInventory(registry) {
         note: "The sole denominator of P9. Component set, slug, doc_url, design_layer are frozen by verify-component-inventory.mjs; usage_count/usage_tags is a snapshot, only --update may rewrite it.",
         counts,
         slug_rules: {
-            atom: "atom/molecule keeps short names: button / card / pagination (15 entries = 12 from 该阶段 + 3 from 该阶段)",
+            atom: "atom/molecule keeps short names: button / card / pagination (15 entries = 12 from this phase + 3 from this phase)",
             ui: "When legacy UI shares a name with an atom, add the `ui-` prefix: ui-button / ui-card; otherwise same rules as atoms",
             layout: "Pure slot containers under UI/ with no props / state / styles are excluded from the UI doc denominator, marked status=excluded with a reason",
             doc_url: { atom: "/design/atoms/<slug>/", ui: "/design/components/<slug>/" },

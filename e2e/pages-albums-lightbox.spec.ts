@@ -5,12 +5,12 @@ import path from "node:path";
 /**
  * album lightbox (album third cut)
  * ------------------------------------------------------------------
- * Contract (`卡片拆分规格` §5.3 该阶段):
+ * Contract (`card split spec` §5.3 this phase):
  *  1. Desktop (1440): lightbox centered, max viewport 92%; bottom thumbnail bar horizontally scrollable.
  *  2. Mobile (390): full-screen sheet (image edge-to-edge, overlay uses theme background, no arrow floating indicators).
  *  3. Keyboard: ←/→ navigate, Esc close; Tab focus trap; focus returns to clicked image on close.
  *  4. Semantics: `role=dialog` + `aria-modal=true` + readable title (updates on image change).
- *  5. reduced-motion: 0 running animations inside lightbox (same criteria as 该阶段 modal).
+ *  5. reduced-motion: 0 running animations inside lightbox (same criteria as this phase modal).
  *  6. Touch: mobile swipe left/right to navigate (real CDP touch sequence, not mouse simulation).
  *  7. 0 horizontal overflow (1440 / 390, lightbox open).
  * 8. axe light/dark: serious/critical = 0.
@@ -38,9 +38,6 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200">
 type Theme = "light" | "dark";
 
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://example.com/cdn-cgi/image/**", (route) =>
-        route.fulfill({ status: 200, contentType: "image/svg+xml", body: SVG }),
-    );
     await page.route("https://pic-api.example.com/**", (route) =>
         route.fulfill({ status: 200, contentType: "image/svg+xml", body: SVG }),
     );

@@ -1,15 +1,15 @@
 # Pitfall records (Pitfalls)
 
 > The sole source of truth for this document is code repository `rules/pitfalls.md`; the archived governance-repository copy is no longer maintained.
-> Fixed order for adding pitfalls: first append `决策记录` (get `决策编号`), then categorize—reversing leaves pitfalls without decision numbers.
+> Fixed order for adding pitfalls: first append `decision log` (get `decision number`), then categorize—reversing leaves pitfalls without decision numbers.
 > When referencing, cite the decision number, not the section number (section numbers shift with categorization).
-> Full text: 9 chapters, 28 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions.
+> Full text: 10 chapters, 37 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
 > The commonality among these pitfalls is not "wrong commands," but that **the verification methods themselves are deceptive** (false green / false red / false success); confirm the criteria are not broken before fixing business logic. 
 
-> This document is the retrieval layer for `决策记录`, not its replacement. The 决策记录 appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
+> This document is the retrieval layer for `decision log`, not its replacement. The decision log appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
 > Each entry has three parts: **Phenomenon / Root Cause / Solution**, with the source decision ID in parentheses at the end.
-> Every entry can be found in its original form in `决策记录` (backfilled 4 toolchain pitfalls that previously only existed in chat sessions).
-> New pitfalls must first be appended to the 决策记录 before being categorized here to avoid divergence between the two sources.
+> Every entry can be found in its original form in `decision log` (backfilled 4 toolchain pitfalls that previously only existed in chat sessions).
+> New pitfalls must first be appended to the decision log before being categorized here to avoid divergence between the two sources.
 
 ---
 
@@ -30,6 +30,16 @@
 **Root Cause**: Card status only proves "implementation passed," not "artifacts committed to repository." CI cannot access the spec and baseline images, making the gate non-existent in the pipeline, even though the local workspace appears normal.
 
 **Solution**: Split into three independent commits—icon fix + S8, gate script and spec (excluding images), and 72 baseline images; each commit can be rolled back independently. Rolling back `edaaec11` is "removing CI gates," and rolling back `71400eb2` is "having gates but no baselines." When accepting gate-related work, check `git ls-files` instead of card status. 
+
+### 1.3 Visual baselines regenerated on Linux only while docs still require both platforms
+
+**Phenomenon**: `75adba78` regenerated 12 `e2e/__screenshots__/pages-linux/{albums,projects}-*` baselines for the English entity labels, while the same 12 macOS `e2e/__screenshots__/pages/` images stayed at the old copy (last changed `cd2e9d1b`, 2026-11-11). `rules/visual-regression.md:53` still said "both platforms must re-generate" and `README.md:448` said "regenerate both platforms", while `rules/visual-regression.md:31` and `:39` already recorded macOS `pages/` as non-gate since existing deferred item. CI was green, so the contradiction stayed invisible.
+
+**Root Cause**: After macOS `pages/` stopped being a gate , the update procedure and README were not updated; only Linux is a CI criterion, so regenerating Linux alone passes every gate and the stale macOS images produce no signal.
+
+**Solution**: CI criteria are the four Linux suites only (`rules/visual-regression.md` §1). macOS `pages/` is a non-gate since existing deferred item and is not regenerated for copy changes; update only `pages-linux/`. Docs and procedure must say so; do not treat a green CI run as proof that macOS baselines match.
+
+Seen: 1 time (2026-12-24).
 
 ---
 
@@ -55,13 +65,13 @@
 
 **Symptom**: Content contract gate (A2b) initial version extracted allowed keys from `content.config.ts`, only recognized 2, and treated `url` / `alt` inside `image` as frontmatter keys.
 
-**Root cause (2026-11-14 measured final, overturned three attributions in 既有决策)**:
+**Root cause (2026-11-14 measured final, overturned three attributions in existing decision)**:
 
 1. **"Counting braces misled by `image`" — balancing itself is correct, error was missing indent filter**. Object boundary location can only rely on brace balancing (only viable method); missing keys because key collection gathered all `X:` in outer object. Measured without indent filter yields **22~28 keys**, 5 fake: `url`, `alt`, `loader`, `schema`, `message` (`message` from `.regex(…, { message: "…" })` option object, easiest to miss). **Add 16-space indent filter and get exactly 18**.
 2. **"Regex finding the first `z.object(` lands inside `image`" — misattribution**. prettier splits `z` and `.object(` onto two lines. The **literal** `z.object(` appears only once in the whole file, in the `pages` set (`src/content.config.ts:139`), while `pages` has exactly `title`/`description` **2 keys**. So the "only 2 keys recognized" **symptom is real, but the cause is not image; it mis-locked onto pages**. The real fix is to match `\.\s*object\s*\(` (allow a newline between the dot and `object`), not to guard against image.
 3. **"Not stripping comments misses half the keys" — false for this implementation**. Tested: the current config yields 18 keys with or without stripping. That line refers to the "split keys by comma" approach. But stripping comments is still required, for the real reason: **commented-out field lines in block comments without the `*` prefix (e.g. `retiredField: z.string(),`) look identical to real keys; not stripping effectively widens the allowlist** (Case: comment out a field, mention it in content → no stripping: false-green 0; stripping: 1).
 
-**Solution**: Skip structural keys `loader`/`schema`, use the indentation of the first non-structural key (`title`) as the baseline, collect only same-level indentation, stop at smaller indentation (prettier preserves same-level indentation, so stable); strip comments before detection; **also** blank out string literal contents before balancing (`{`/`}` in strings break balancing; keep quotes and newlines); allow the key set to be parsed from source files, not hand-copied in the gate. Exit codes: `0` all keys recognized / `1` unknown keys / `2` gate itself failed; **empty content directory exits 2, not green**—"content not synced" and "content clean" produce the same false green in output. (既有决策 errata)
+**Solution**: Skip structural keys `loader`/`schema`, use the indentation of the first non-structural key (`title`) as the baseline, collect only same-level indentation, stop at smaller indentation (prettier preserves same-level indentation, so stable); strip comments before detection; **also** blank out string literal contents before balancing (`{`/`}` in strings break balancing; keep quotes and newlines); allow the key set to be parsed from source files, not hand-copied in the gate. Exit codes: `0` all keys recognized / `1` unknown keys / `2` gate itself failed; **empty content directory exits 2, not green**—"content not synced" and "content clean" produce the same false green in output. (existing decision errata)
 
 ### 2.4 Deleting optional fields by "usage 0" disables the entire site for consumers that branch on `&&`
 
@@ -139,9 +149,9 @@
 
 **Symptom**: `e2e/pages-radio.spec.ts` 11 assertions all pass, but player deterministic assertions only ran locally; `/radio/` has zero coverage in CI.
 
-**Root cause**: `ci.yml` only runs `design-atoms.*` / `pages.visual` / `pages-states.visual`, `无障碍 PR 流水线` route list also lacks `/radio/`. This does not contradict the literal claim "has e2e coverage", but fails on **regression guard**.
+**Root cause**: `ci.yml` only runs `design-atoms.*` / `pages.visual` / `pages-states.visual`, `a11y PR workflow` route list also lacks `/radio/`. This does not contradict the literal claim "has e2e coverage", but fails on **regression guard**.
 
-**Solution**: Treat "spec present in workflow command or route list" as the coverage criterion, not "file exists in repo"; either wire into CI (CI cost decision, needs 项目负责人) or explicitly document as "local-only, no regression guard", do not write as covered. 
+**Solution**: Treat "spec present in workflow command or route list" as the coverage criterion, not "file exists in repo"; either wire into CI (CI cost decision, needs site owner) or explicitly document as "local-only, no regression guard", do not write as covered. 
 
 ### 4.4 Probe uses bare string to judge element existence, misflags 439 files as red
 
@@ -149,7 +159,7 @@
 
 **Root cause**: Bare string hits copy JSON, comments, `id`/`class` names, inline script variable names, **does not equal DOM node exists**. E.g. `site-player` string only appears in copy block `id="site-player-copy"`, while real `<site-player>` element count is 0.
 
-**Solution**: Use DOM node regex (e.g. `<(site-player)\b`) to assert element, not bare string; split "element count" and "copy appearance" into two assertions. Reusable example is 既有决策 artifact self-check: `<site-player` node 0, string only in `id="site-player-copy"` copy; production acceptance should also dual-check status code + content signature, not string search. (既有决策; criterion example see 既有决策)
+**Solution**: Use DOM node regex (e.g. `<(site-player)\b`) to assert element, not bare string; split "element count" and "copy appearance" into two assertions. Reusable example is existing decision artifact self-check: `<site-player` node 0, string only in `id="site-player-copy"` copy; production acceptance should also dual-check status code + content signature, not string search. (existing decision; criterion example see existing decision)
 
 ### 4.5 `A && B || true && C` left-associative, lets A failure be swallowed by `|| true`
 
@@ -157,7 +167,57 @@
 
 **Root cause**: Shell `&&` and `||` same precedence and left-associative, `A && B || true && C` actually parses as `((A && B) || true) && C`; `|| true` rewrites A failure to success, subsequent steps run normally.
 
-**Solution**: Only add fault tolerance to explicitly tolerable steps, and group explicitly — e.g. 既有决策 supplement note's `(fetch:all || true)` each wrapped in parentheses; contract-guarding normalize stays hard-fail. Complex conditions write stepwise with `if A; then B; fi`, don't rely on single-line `&&`/`||` chaining. (既有决策; fix example see 既有决策 supplement)
+**Solution**: Only add fault tolerance to explicitly tolerable steps, and group explicitly — e.g. existing decision supplement note's `(fetch:all || true)` each wrapped in parentheses; contract-guarding normalize stays hard-fail. Complex conditions write stepwise with `if A; then B; fi`, don't rely on single-line `&&`/`||` chaining. (existing decision; fix example see existing decision supplement)
+
+### 4.6 Dependabot bumping `@playwright/test` does not sync the Playwright image tag or Linux visual baselines
+
+**Phenomenon**: PR #77 (merge `00c31be5`) bumped `@playwright/test` from 1.66.0 to 1.66.1 (`9562e270`), but `.github/workflows/ci.yml:168` and `Linux visual baseline workflow` still pinned `mcr.microsoft.com/playwright:v1.66.0-noble`; follow-up `60c711b6` changed the image tag to v1.66.1 in workflows, docs and config, and `7d4923da` regenerated 78 Linux baseline PNGs (`e2e/__screenshots__/pages-linux/` 42 + `pages-states-linux/` 36).
+
+**Root Cause**: Dependabot PRs only edit `package.json` and the lockfile; the Playwright image tag and the Linux baseline PNGs are maintained by hand elsewhere. The browser build follows the npm version and Linux baselines are compared pixel by pixel (`maxDiffPixels: 0`), so a bumped version leaves the image tag and baselines from the old browser build.
+
+**Solution**: A dependabot PR that bumps `@playwright/test` is not merge-ready on its own. Sync every Playwright image tag in `.github/workflows/ci.yml`, `Linux visual baseline workflow`, docs and config, then regenerate the Linux baselines inside the matching image via `Linux visual baseline workflow` (see `rules/visual-regression.md` §4.1).
+
+Seen: 1 time (2026-12-25).
+
+### 4.7 After switching to local articles and English-only routes, e2e, workflows and gates still hardcode the old content-repo snapshot
+
+**Phenomenon**: `b07e98ed` changed `e2e/pages-archives.spec.ts:53`, `e2e/pages-tags.spec.ts` and `scripts/gates/perf-budget.py:45` from `/tags/DOCKER/` to `/tags/MARKDOWN/` and rewrote `e2e/pages-404.spec.ts:103-117` to intersect `popular.json` with local articles and skip on an empty intersection; `5f728309` removed the legacy `/en/` route from `a11y PR workflow` `ROUTES` and `package.json:79` `audit:a11y:smoke`; `0d786741` deleted `src/pages/en/**` and enabled tracked local articles under `src/content/article/`.
+
+**Root Cause**: e2e specs, workflows and gate scripts encoded concrete tags, route lists and counts from the old private content repo. After the content source moved to local articles and the default locale became `en`, those expectations no longer hold, so gates judge against a false premise.
+
+**Solution**: Derive expectations from the current build or the local content (or skip when the expected intersection is empty) instead of hardcoding old content-repo tags, route lists or post counts. After changing the content source or language routes, scan `e2e/`, `.github/workflows/` and `scripts/gates/` for old content and route references. (Also seen on 2026-12-22 for `verify-build` post-count snapshots; one more date reaches the §9 promotion threshold.)
+
+Seen: 2 times (2026-12-22, 2026-12-25).
+
+### 4.8 Export rewrite rules match Chinese full-width parentheses and wording, leaving markers after documents are translated to English
+
+**Phenomenon**: `aeb061b9` changed `scripts/export-public.mjs:312` from `/≥ 4\.5/g` to `/≥ 4\.5\s*[(]existing decision[)]/g` and added rule `doc-drift-decision-marker-note` at `:318` for `` `--color-fg-default` `` with ``. The English docs use half-width `` (`src/pages/design/_docs/data/alert.json:136,144`), which the old regex did not match, so the decision marker survived in the public export (`decision number` is a residual category, `scripts/export-public.mjs:1600`).
+
+**Root Cause**: The rewrite regexes were written against the Chinese source wording and full-width punctuation; translating the document changes the text while the rules stay, and no test covers the English form.
+
+**Solution**: Do not depend on full-width punctuation or a single language in export rewrite and de-personalization rules; accept both full-width and half-width parentheses (or match structurally), cover both Chinese and English wording, add tests for the rules, and re-check the rules whenever the source documents are translated or reworded.
+
+Seen: 1 time (2026-12-25).
+
+### 4.9 Quote toolbar hides on `selectionchange` fired during `pointerdown`, and the click action is lost
+
+**Phenomenon**: `41837cd0`; `src/scripts/quote-selection.ts:210` adds a `holding` flag, `:230` returns early in `onSelectionChange` while `holding` is true, `:242-248` set `holding` in `onPointerDown` when the pointer lands inside the toolbar and clear it in `onPointerUp`, and `onViewportChange` (`:251-260`) re-shows the toolbar while a selection exists instead of always hiding it; `e2e/pages-article.spec.ts:52` adds `animation:none !important` to the no-transition style injected before theme switches.
+
+**Root Cause**: The browser fires `selectionchange` during the `pointerdown` phase; `onSelectionChange` saw a changed or empty selection and called `hideToolbar` before `click`, so the toolbar disappeared and the click action was lost. Viewport scroll or resize also hid the toolbar while the selection was still intact, and theme transition animation affected axe timing in the same spec.
+
+**Solution**: For a floating toolbar driven by selection state, keep it visible when `pointerdown` lands inside the toolbar (hold flag, released on `pointerup`) so `selectionchange` cannot hide it before `click`; on viewport changes, show the toolbar again when a selection still exists and hide it only when the selection is gone.
+
+Seen: 1 time (2026-12-25).
+
+### 4.10 axe `color-contrast` cannot judge transparent HTML labels inside SVG `foreignObject`; mermaid labels turn pages-article axe red
+
+**Phenomenon**: `d3fde8a6`; `src/components/Layout/MermaidRenderer.astro:49-63` sets the background of every `foreignObject > div` label to the computed `fill` of its node shape (`getComputedStyle(shape).fill`).
+
+**Root Cause**: mermaid label divs are transparent and sit inside an SVG `foreignObject`; axe cannot infer the real background behind the label and reports `color-contrast incomplete`, so the pages-article axe check fails on the mermaid diagram.
+
+**Solution**: When axe reports `color-contrast incomplete` for HTML labels inside an SVG `foreignObject`, set the label background to the computed fill of the node shape underneath. This does not change the rendering, and do not use site tokens (they conflict with mermaid's default light nodes in dark theme); skip shapes whose fill is empty, `none` or `transparent`.
+
+Seen: 1 time (2026-12-25).
 
 ---
 
@@ -187,7 +247,7 @@
 
 **Root cause**: Two things stack. ① Tag cloud same-count sort uses `a[0].localeCompare(b[0])`, result depends on build process locale: local `LANG=zh_CN.UTF-8`, CI container is `C.UTF-8`, so same data sorts two ways; ② `node_modules/.astro/data-store.json` persists entries across `CONTENT_ARTICLE_BASE` switches, fixture build and full build cross-contaminate (measured full build once dropped to 481 pages, tag stub 0).
 
-**Solution**: Local baseline must do both steps — first `rm -f node_modules/.astro/data-store.json`, then build fixture with `LANG=C.UTF-8 LC_ALL=C.UTF-8 pnpm visual:build:pages`; container also carries same `LANG/LC_ALL`. After fix check `git status`: only target page PNG should change, archive/home etc. unrelated pages must be byte-identical. Before full build, delete data-store again, else fixture content leaks into `dist/`. (`git add` preflight and 既有决策 platform rules unchanged)
+**Solution**: Local baseline must do both steps — first `rm -f node_modules/.astro/data-store.json`, then build fixture with `LANG=C.UTF-8 LC_ALL=C.UTF-8 pnpm visual:build:pages`; container also carries same `LANG/LC_ALL`. After fix check `git status`: only target page PNG should change, archive/home etc. unrelated pages must be byte-identical. Before full build, delete data-store again, else fixture content leaks into `dist/`. (`git add` preflight and existing decision platform rules unchanged)
 
 ---
 
@@ -197,7 +257,7 @@
 
 **Symptom**: After site switches to `dogeared.pages.dev`, every page's `<link rel="canonical">`, `robots.txt` Sitemap, `sitemap-0.xml` 114 `<loc>` all point to `example.com`; pages themselves accessible, HTTP all 200.
 
-**Root cause**: In `deploy.yml` `SITE_URL` only set in IndexNow step, **Build step didn't pass it**; `astro.config` canonical / sitemap / robots all read it, fallback to `src/config/site.ts:78` default `https://example.com` when missing. `示例站流水线` is actually correct (`SITE_URL: ${{ env.DEMO_URL }}`).
+**Root cause**: In `deploy.yml` `SITE_URL` only set in IndexNow step, **Build step didn't pass it**; `astro.config` canonical / sitemap / robots all read it, fallback to `src/config/site.ts:78` default `https://example.com` when missing. `demo workflow` is actually correct (`SITE_URL: ${{ env.DEMO_URL }}`).
 
 **Solution**: Build step explicitly add `SITE_URL: https://dogeared.pages.dev`; acceptance checklist must include `<head>` meta (canonical / og:url / robots / sitemap), not just HTTP 200 and DOM nodes. Consequence is not "wrong links" but "new site actively hands authority to old site", search engines treat as duplicate content and don't index. (supplement)
 
@@ -213,7 +273,7 @@
 
 **Symptom**: `https://dogeared.pages.dev/ko/`, `/ja/`, `/de/` 8 locale paths all return 404, looks like deployment missing artifacts.
 
-**Root Cause**: `deploy.yml` does not set `I18N_LOCALES`, and `src/utils/i18n.ts:49`'s `defaultBuildLocales = ["zh","en"]` determines production only builds routes for these two languages; `I18N_LOCALES=all` only appears in `无障碍夜间流水线`. Three pieces of evidence corroborate this: the production sitemap contains 36 en `<loc>` entries out of 115 total, with 0 for other languages; the homepage `<link rel="alternate">` only serves zh / en / x-default; and the response body MD5 for `/` and `/en/` matches this deployment's alias.
+**Root Cause**: `deploy.yml` does not set `I18N_LOCALES`, and `src/utils/i18n.ts:49`'s `defaultBuildLocales = ["zh","en"]` determines production only builds routes for these two languages; `I18N_LOCALES=all` only appears in `a11y nightly workflow`. Three pieces of evidence corroborate this: the production sitemap contains 36 en `<loc>` entries out of 115 total, with 0 for other languages; the homepage `<link rel="alternate">` only serves zh / en / x-default; and the response body MD5 for `/` and `/en/` matches this deployment's alias.
 
 **Solution**: Deploy acceptance checks only `/` and `/en/`; 404 for other languages is expected. To verify all languages, use `I18N_LOCALES=all pnpm build:ci` for a local build or check a11y-nightly artifacts; do not treat production 404s as defects.
 
@@ -243,7 +303,7 @@
 
 **Root cause**: macOS filesystem case-insensitive, locally appears as one file; Git case-sensitive, index can have two paths. Meanwhile Astro glob loader lowercases filenames when generating slugs (`dist/article/` and production sitemap both all-lowercase), so `typoraImg-tool` and `typoraimg-tool` end up as same URL.
 
-**Fix**: When checking "missing articles", first `git ls-files` to see actual case, don't rely on Finder or local paths; standardize new article filenames to lowercase to avoid misjudgment and URL conflicts from mixed case. (既有决策)
+**Fix**: When checking "missing articles", first `git ls-files` to see actual case, don't rely on Finder or local paths; standardize new article filenames to lowercase to avoid misjudgment and URL conflicts from mixed case. (existing decision)
 
 ### 7.4 Symlink root `node_modules` into temp monorepo, `pnpm exec` purges real repo via realpath
 
@@ -259,11 +319,11 @@
 
 ### 8.1 `DISPATCH_PAT` only covers one repo, dispatch to another repo fails
 
-**Symptom**: After adding `通知流水线` to article repo, dispatching `repository_dispatch` to `dogeared` fails; v2 auto-sync never actually triggered.
+**Symptom**: After adding `notify workflow` to article repo, dispatching `repository_dispatch` to `dogeared` fails; v2 auto-sync never actually triggered.
 
-**Root cause**: `DISPATCH_PAT` (created 2026-05-30) only covers `smart-chou/dogeared`, lacks `dogeared` permissions; `通知流水线` only dispatched to old repo. Superficially "auto-notify configured", but target repo receives nothing.
+**Root cause**: `DISPATCH_PAT` (created 2026-05-30) only covers `smart-chou/dogeared`, lacks `dogeared` permissions; `notify workflow` only dispatched to old repo. Superficially "auto-notify configured", but target repo receives nothing.
 
-**Fix (2026-12-19 done)**: Owner creates fine-grained PAT `DISPATCH_PAT_V2` (only `dogeared`, Contents: Read and write), sets as content repo `dogeared-articles` secret; content repo `通知流水线` restores dogeared dispatch step (content repo commit `5a9da39`, token uses `secrets.DISPATCH_PAT_V2`), step `exit 1` if secret empty or dispatch fails (failure now visible post-fix, no longer swallowed by warning). Verified content repo re-run `Notify sites` succeeds, dogeared `repository_dispatch (articles-updated)` Deploy run publishes to `dogeared.pages.dev`. Historically  v2 could only rely on its own `push main` auto-deploy, manual `gh workflow run deploy.yml` after article updates; that's now covered by above fix; an article repo push now also dispatches the legacy site and dogeared.
+**Fix (2026-12-19 done)**: Owner creates fine-grained PAT `DISPATCH_PAT_V2` (only `dogeared`, Contents: Read and write), sets as content repo `dogeared-articles` secret; content repo `notify workflow` restores dogeared dispatch step (content repo commit `5a9da39`, token uses `secrets.DISPATCH_PAT_V2`), step `exit 1` if secret empty or dispatch fails (failure now visible post-fix, no longer swallowed by warning). Verified content repo re-run `Notify sites` succeeds, dogeared `repository_dispatch (articles-updated)` Deploy run publishes to `dogeared.pages.dev`. Historically  v2 could only rely on its own `push main` auto-deploy, manual `gh workflow run deploy.yml` after article updates; that's now covered by above fix; an article repo push now also dispatches the legacy site and dogeared.
 
 **Renewal reminder**: fine-grained PAT has expiry; after expiry `Notify sites` step 2 will `exit 1`; renewal only needs expiry change on PAT page, secret value unchanged. If token recreated, must re-`gh secret set DISPATCH_PAT_V2`.
 
@@ -283,3 +343,38 @@
 - **Promotion Threshold**: Once a pattern appears on **3 different dates**, it is promoted to a rule (written to `rules/<domain>.md` or implemented as a machine gate), and `Promoted → <target>` is appended to the original entry; if the threshold is not met, only record Seen in the original entry without promotion.
 - **Historical Entries**: Existing 28 entries without Seen records remain unchanged; do not retroactively add dates or counts. New issues from this decision forward must follow the above format.
 - **Writer**: Before daily retrospective automation is implemented, `Seen` is filled manually when new issues arise; after automation is implemented, maintain it according to automation standards.
+
+---
+
+## 10. Governance documents
+
+### 10.1 Writing transient state (uncommitted / not pushed / draft / `Implemented on dev`) into the append-only decision log
+
+**Phenomenon**: decision log entries record branch, commit, push, PR draft or local-workspace state at the moment of writing (e.g. existing decision Status `Implemented on dev; PR #76 was converted to draft before the first push`, existing decision–existing decision `uncommitted` / `not pushed`). Once the branch merges or the PR is marked ready, the recorded state is permanently wrong because the log is append-only.
+
+**Root Cause**: The decision log has no rule separating settled decisions from transient delivery state, and no gate checks entry wording, so authors copy the live status into the record.
+
+**Solution**: Write only decisions and landed outcomes that will not change; put transient state in Orca items or status files (`CURRENT.md`). Correct an existing entry only by appending a new record that references it; never edit the old entry. See `rules/project-rules.md` §10.
+
+Seen: 3 times (2026-12-21, 2026-12-22, 2026-12-24).
+Promoted → `rules/project-rules.md` §10 (2026-12-24).
+
+### 10.2 Bulk translation or comment cleanup rewrites append-only decision log history entries
+
+**Phenomenon**: PR #76 (merge `9d56cb07`) rewrote `decision log` history entries wholesale into English (+4252 / −4227 lines against its first parent `ff0c1c3f`), and `d1547ab4` also changed old entries (e.g. `:137`). Build, lint and every gate stay green because no gate compares old entries.
+
+**Root Cause**: The append-only rule lives only in the file header (`decision log:3`); bulk translation and comment-cleanup passes treat the log as ordinary Markdown prose, and no gate detects edits to existing lines.
+
+**Solution**: Never translate, clean up or reword existing decision log entries. Correct an old decision only by appending a new record that references the entry it overturns. When an English rendering is needed, add a new note or appendix instead of rewriting the original. Any bulk translation pass must exclude `decision log` and check `git diff` for edits to existing lines before commit.
+
+Seen: 1 time (2026-12-24).
+
+### 10.3 Bulk translation rewrites technical literals and standard terms in comments and docs
+
+**Phenomenon**: Translation of comments and docs silently replaced technical literals: `src/styles/global.css:23` changed `(AA)` (WCAG contrast level) to `(A8)`, and `decision log:137` changed `"noindex, nofollow"` to `"not indexed, not linked"`. Prettier and every gate stay green because comments and prose are not asserted.
+
+**Root Cause**: Translation treated technical literals, standard terms and directives as prose; no protected-term list exists to check them, and CI cannot detect semantic drift in comments or Markdown.
+
+**Solution**: Keep technical literals, standard terms and directives verbatim during translation — WCAG levels (`AA`, `AAA`), robots directives (`noindex, nofollow`), code identifiers, commands, attribute and property names — and check each file against a protected-term list instead of relying on prettier/CI. Correcting a mistranslated comment is allowed; a mistranslated historical decision log entry is corrected only by appending a new record (see 10.2).
+
+Seen: 1 time (2026-12-24).
