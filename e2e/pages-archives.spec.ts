@@ -2,26 +2,30 @@ import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+// The archives heatmap window derives from `new Date()`; freeze at a UTC Sunday so the
+// 54-column / 372-cell layout (which triggers the month-label overflow) is always covered.
+const AXE_FROZEN_NOW = "2026-12-27T04:00:00.000Z";
+
+async function freezePageClock(page: Page, iso: string): Promise<void> {
+    await page.addInitScript((frozenIso) => {
+        const NativeDate = Date;
+        const fixed = NativeDate.parse(frozenIso);
+        class FrozenDate extends NativeDate {
+            constructor(...args: unknown[]) {
+                if (args.length === 0) super(fixed);
+                else super(...(args as [value: string | number]));
+            }
+            static now(): number {
+                return fixed;
+            }
+        }
+        window.Date = FrozenDate as unknown as DateConstructor;
+    }, iso);
+}
+
 /**
- * Archive · Tag · 404 Acceptance  — `page delivery spec` §3.0 8 page-level criteria.
- *
- * Coverage:
- *  1. Route 200 (zh/en sync; unknown path 404); 404 page content assertion uses `/404/`
- *  (Astro preview returns its built-in 404 for unknown paths; production Cloudflare Pages falls back to dist/404.html)
- *  2. Exactly 1 <h1>; heading hierarchy does not skip levels
- *  3. light/dark × 390/768/1440: no horizontal overflow
- *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
- *  5. Keyboard: Tab order matches DOM; focusable elements in page have focus ring ≥2px and color = --color-ring-focus
- *  6. prefers-reduced-motion: 0 running animations, block displacement <0.5px
- *  7. Page-level CLS (2s after load) ≤ 0.05 (archive page 1440 + 390)
- *  8. New interactions in this card: tag map/timeline are pure static links, closed state generates no extra requests (see network assertions)
- *
- * Specialized (evidence for this card):
- *  · `/archives/` Heatmap DOM: container has 3 child nodes, node count ≤ 420, outerHTML ≤ 24KB (this phase baseline 3 / 21KB)
- *  · Tag graph does not overflow at 390px width; pill count matches page statistics
- *  · All tag detail cards point to /article/*
- *  · 404 page is readable with zero JS (terminal copy and beacons remain with javaScriptEnabled:false)
- *  · swup: Home → Archive (internal click) then page styles settled (width 1200)
+ * Archive/Tag/404: 404 content asserted via `/404/` (Astro preview returns built-in 404; Cloudflare Pages falls back to dist/404.html);
+ * single h1, no overflow, axe clean, focus ring ≥2px, reduced-motion, CLS ≤0.05, static tag links, zero-JS 404, swup applies page CSS.
  */
 
 const AXE_SOURCE = readFileSync(
@@ -34,10 +38,8 @@ const VIEWPORTS = [390, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
 /**
- * Heatmap baseline: structure (3 child nodes / 400 cells) determined by `Heatmap.astro` + `src/scripts/heatmap.ts`
- * Decision: this card three-file diff empty → byte-for-byte identical to this phase.
- * Size scope: container outerHTML measured 33.2KB (of which data-posts 85 entries JSON 13.9KB);
- * Planned 21KB was reading under earlier content volume; here regression ceiling set per current data volume and measured value printed.
+ * Heatmap baseline: structure (3 child nodes / 400 cells) determined by `Heatmap.astro` + `src/scripts/heatmap.ts`.
+ * Size ceiling follows current data volume (container outerHTML measured 33.2KB incl. 13.9KB data-posts JSON).
  */
 const HEATMAP_BASELINE = { children: 3, nodes: 420, htmlBytes: 34_000 };
 
@@ -238,8 +240,39 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
         for (const theme of THEMES) {
             test(`axe-${item.key}-${theme}`, async ({ page }) => {
                 test.setTimeout(90_000);
+                await freezePageClock(page, AXE_FROZEN_NOW);
                 await page.setViewportSize({ width: 1440, height: 900 });
                 await openPage(page, item.url, theme);
+
+                if (item.key === "archives") {
+                    const overflow = await page.evaluate(() => {
+                        const spans = Array.from(
+                            document.querySelectorAll<HTMLElement>(".heatmap-months > span"),
+                        );
+                        return spans
+                            .map((span) => {
+                                const range = document.createRange();
+                                range.selectNodeContents(span);
+                                const text = range.getBoundingClientRect();
+                                const box = span.getBoundingClientRect();
+                                return {
+                                    label: span.textContent ?? "",
+                                    over: Math.max(
+                                        0,
+                                        box.left - text.left,
+                                        text.right - box.right,
+                                        box.top - text.top,
+                                        text.bottom - box.bottom,
+                                    ),
+                                };
+                            })
+                            .filter((entry) => entry.over > 0.5);
+                    });
+                    expect(
+                        overflow,
+                        "heatmap month labels must stay inside their grid cell (axe color-contrast bgOverlap)",
+                    ).toEqual([]);
+                }
 
                 const shell = await runAxe(page, item.shell);
                 const doc = await runAxe(page);
@@ -609,7 +642,7 @@ test("swup: page styles are correct after Home → Archive (internal click)", as
         return Math.round(el.getBoundingClientRect().width);
     });
     console.log(`[swup] .archives width after navigation = ${width} (page CSS applied)`);
-    // receives 1140 (1440 viewport − 15px classic scrollbar − 2×24 gutter = 1077),
+    // .archives receives 1140 (1440 viewport − 15px classic scrollbar − 2×24 gutter = 1077),
     // so the criterion changed from ">1100 in the 1200 era" to ">1050": still sufficient to prove page CSS is loaded
     // (without loading,.archives is a zero-width flex column).
     expect(width).toBeGreaterThan(1050);

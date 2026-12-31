@@ -14,8 +14,8 @@
     },
     "changeLog": [
         {
-            "decision": "public-2026-12-27",
-            "date": "2026-12-27",
+            "decision": "public-2026-12-31",
+            "date": "2026-12-31",
             "summary": "Public source export: complete the overlay baseline, public manifest, and runnable gates."
         }
     ],

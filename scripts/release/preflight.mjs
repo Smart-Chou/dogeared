@@ -5,7 +5,7 @@
 //   node scripts/release/preflight.mjs --mode=publish        # publish mode: private / prohibitions / empty publish-plan → hard failure
 //   node scripts/release/preflight.mjs --tag v2.1.0 --json
 //
-// Criteria sources: (metadata/legal), (tokens consumption), (og-image consumption).
+// Criteria sources: metadata/legal, tokens consumption, og-image consumption.
 // Note: This script does not modify packages/** — prohibitions are reported only; fixing is the responsibility of the package gate.
 import { readFileSync, mkdirSync, writeFileSync, chmodSync, rmSync } from "node:fs";
 import os from "node:os";
@@ -59,7 +59,7 @@ checkVersions(c, { packages, tag });
 // Criteria apply only to packages within the "publish list" (lib.mjs's PUBLISH_DIRS):
 //   - In list + private:true → hard failure (publish mode) / INFO (check mode) — private under publish will silently no-op;
 //   - In list + private:false → PASS;
-//   - Out of list + private:true → INFO (per existing decision, not publishing this stage, private allowed; no longer blocking);
+//   - Out of list + private:true → INFO (not publishing this stage, private allowed; no longer blocking);
 //   - Out of list + private:false → WARN (suspected accidental flip: packages outside the list should not enter registry).
 // Note: "out of list" does not mean ignored—version lockstep / build / pack still checks all three packages in PACKAGE_DIRS.
 for (const dir of PUBLISH_DIRS) {
@@ -200,7 +200,7 @@ for (const p of packages) {
     else c.pass(`P3c:${p.name}`, "Packed text lacks local absolute path");
 }
 
-// ---------------------------------------------------------------- P4: publish prohibitions (this phase findings)
+// ---------------------------------------------------------------- P4: publish prohibitions
 for (const p of packages) {
     const exportsMap = p.pkg.exports ?? {};
     const dot = exportsMap["."];

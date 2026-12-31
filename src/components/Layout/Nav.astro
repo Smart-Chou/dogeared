@@ -41,9 +41,8 @@ const navItems = getNavItems(loc, currentPath);
             })
         }
         {
-            /* overlay entries (keyboard cheatsheet / gesture cheatsheet). The gesture entry only appears at the mobile breakpoint
-               (`.nav-dropdown-extra--gesture` in overlays.css) and is hidden on desktop.
-               `?` also opens the keyboard cheatsheet directly (src/scripts/overlay.ts). */
+            /* Overlay entries (keyboard cheatsheet / gesture cheatsheet). The gesture entry only appears at the mobile breakpoint
+               (`.nav-dropdown-extra--gesture` in overlays.css) and is hidden on desktop. `?` also opens the keyboard cheatsheet directly (src/scripts/overlay.ts). */
         }
         <li class="nav-dropdown-extra">
             <button
@@ -155,8 +154,7 @@ const navItems = getNavItems(loc, currentPath);
     });
 
     /* Keyboard shortcut cheatsheet / gesture cheatsheet entry — see end-of-file is:inline script.
-       No import() here: script with dynamic import gets hoisted by Astro into separate file,
-       equals one extra request and 0.8KB first-screen JS per page (observed list page JS exceeds budget). */
+       No import() here: script with dynamic import gets hoisted by Astro into a separate file, adding one request and 0.8KB first-screen JS per page. */
 
     window.addEventListener(
         "scroll",
@@ -176,10 +174,8 @@ const navItems = getNavItems(loc, currentPath);
 </script>
 
 <script is:inline>
-    /* keyboard / gesture quick-access entry.
-       overlay base is lazy-loaded (0 requests / 0 init in closed state); warm-up hook from Search.astro
-       module script injection (window.__ovlSheet). This only forwards — this segment is is:inline,
-       preventing Nav's module script from becoming a standalone first-paint file (would add 0.8KB JS + 1 request per page). */
+    /* Keyboard / gesture quick-access entry.
+       overlay base is lazy-loaded (0 requests / 0 init in closed state); warm-up hook from Search.astro module script injection (window.__ovlSheet). This only forwards — is:inline prevents Nav's module script from becoming a standalone first-paint file (would add 0.8KB JS + 1 request per page). */
     (function () {
         function open(name, el) {
             // once base is loaded, it takes over (avoid opening two panels on same click).
@@ -221,7 +217,7 @@ const navItems = getNavItems(loc, currentPath);
         margin: 0.2rem;
     }
 
-    /* hamburger button collapses into pill capsule, same height as search trigger / tool group (--shell-control-h). */
+    /* Hamburger button collapses into pill capsule, same height as search trigger / tool group (--shell-control-h). */
     .nav-menu-btn {
         display: flex;
         align-items: center;

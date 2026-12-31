@@ -4,7 +4,7 @@ import { sortByPubDate } from "~/utils/date-utils";
 import { getAdjacentPosts } from "~/utils/adjacent-posts";
 import { articleLang } from "~/utils/article-url";
 import { articleLangOf, getLocale, t } from "~/utils/i18n";
-// Lightbox styles are injected on demand (see src/utils/fancybox.ts / existing decision)
+// Lightbox styles are injected on demand (see src/utils/fancybox.ts)
 
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import PostMeta from "~/components/Article/PostMeta.astro";
@@ -28,6 +28,7 @@ import Breadcrumb from "~/components/Article/Breadcrumb.astro";
 import { site, postView, donate, author as siteAuthor } from "~/config";
 import { getRandomImageUrl } from "~/utils";
 import { seriesContextOf } from "~/utils/series";
+import type { ImageMetadata } from "astro";
 
 interface Props {
     frontmatter: Record<string, any>;
@@ -73,9 +74,8 @@ const articlePrefix = "/article";
 const contentLang = articleLangOf(getLocale(Astro.currentLocale));
 
 /**
- * features[] → render switches (G4 / A13)
- * The v4 contract merges 7 render boolean keys into features[]; the template performs a single mapping here.
- * All 89 articles have been migrated, so we no longer fallback to old mathjax/mermaid boolean keys .
+ * features[] → render switches: the v4 contract merges 7 render boolean keys into features[]; the template maps them here.
+ * Old mathjax/mermaid boolean keys are not read.
  */
 const features: string[] = frontmatter.features ?? [];
 const hasMathjax = features.includes("mathjax");
@@ -95,9 +95,8 @@ const allPosts = (await getAllArticles()).filter((post) => articleLang(post) ===
 const sorted = sortByPubDate(allPosts);
 
 /**
- * Series context : Only articles with `series` trigger aggregation — articles without a series
- * do not even enter `collectSeries`, leaving no `.series-nav` empty shells in the page.
- * Sorting/members come from `~/utils/series`, sharing the same data as `/series/<slug>/` pages.
+ * Series context: Only articles with `series` trigger aggregation — articles without a series do not enter `collectSeries`,
+ * leaving no `.series-nav` empty shells. Sorting/members come from `~/utils/series`, shared with `/series/<slug>/` pages.
  */
 const seriesContext = frontmatter.series ? seriesContextOf(allPosts, slug) : null;
 
@@ -108,10 +107,29 @@ const daysSinceUpdate = Math.floor(
     (today.getTime() - updateTime.getTime()) / (1000 * 60 * 60 * 24),
 );
 
-const imageUrl = frontmatter.image?.url || getRandomImageUrl();
+/**
+ * Share cards reuse the article cover itself: `image()` in the content schema resolves the
+ * relative `image.url` to an ImageMetadata whose `src` is the original 1920×1080 file Astro
+ * emits under `/_astro/`; OG/Twitter need it as an absolute URL. Articles without a cover
+ * keep the generated `/og/<slug>.png` card (1200×630).
+ */
+const cover = frontmatter.image?.url as ImageMetadata | string | undefined;
+const imageUrl = cover || getRandomImageUrl();
 const imageAlt = frontmatter.image?.alt || "Blog Cover";
-const ogImage =
-    import.meta.env.DEV || import.meta.env.PREVIEW ? imageUrl : `${Astro.site}og/${slug}.png`;
+
+const coverSrc = typeof cover === "string" ? cover : cover?.src;
+const isDevOrPreview = import.meta.env.DEV || import.meta.env.PREVIEW;
+const ogImage = coverSrc
+    ? new URL(coverSrc, Astro.site ?? Astro.url.origin).href
+    : isDevOrPreview
+      ? imageUrl
+      : `${Astro.site}og/${slug}.png`;
+const ogImageMeta =
+    cover && typeof cover !== "string"
+        ? { width: cover.width, height: cover.height, type: `image/${cover.format}` }
+        : coverSrc || isDevOrPreview
+          ? null
+          : { width: 1200, height: 630, type: "image/png" };
 
 // Related posts: sorted by tag match count descending, exclude current post, take top 3
 const currentTags: string[] = frontmatter.tags || [];
@@ -130,10 +148,8 @@ const relatedPosts = sorted
 const firstTag = currentTags[0] || "";
 
 /**
- * Two derivatives of 8/4 layout.
- * - `tocCount`: Section count on mobile "TOC N" button — same scope as TOC card (`~/utils/toc`),
- *  Both compute separately so they inevitably diverge;
- * - `showRail`: Right column not rendered when all three blocks empty (no empty column, main spans full width).
+ * Two derivatives of 8/4 layout. `tocCount` is the mobile "TOC N" section count (`~/utils/toc`), computed separately
+ * from the TOC card and may diverge. `showRail` hides the right column when all three blocks are empty (main spans full width).
  */
 const tocCount = tocNodes(headings).length;
 const showToc = Boolean(frontmatter.toc) && tocCount > 0;
@@ -146,6 +162,9 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
     description={`${frontmatter.title} - ${frontmatter.description}`}
     image={ogImage}
     imageAlt={imageAlt}
+    imageWidth={ogImageMeta?.width}
+    imageHeight={ogImageMeta?.height}
+    imageType={ogImageMeta?.type}
     keywords={frontmatter.tags}
     publishedTime={publishedTime}
     modifiedTime={modifiedTime}
@@ -256,7 +275,7 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
                     }
                     <RelatedPosts relatedPosts={relatedPosts} locale={locale} />
                     {
-                        /* Comments only repositioned (bottom of main column, consistent with toc draft), interaction still owned by this phase */
+                        /* Comments only repositioned (bottom of main column, consistent with toc draft) */
                     }
                     {
                         frontmatter.waline && (
@@ -283,7 +302,7 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
             }
         </div>
     </article>
-    {/* this phase: Select body text → quote card overlay (script and renderer both lazy-loaded) */}
+    {/* Select body text → quote card overlay (script and renderer both lazy-loaded) */}
     <QuoteSelection
         title={frontmatter.title}
         author={siteAuthor.type}
@@ -298,7 +317,7 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
     {hasMermaid && <MermaidRenderer />}
 </BaseLayout>
 
-<!-- Styles moved to src/styles/article.css (merged into global stylesheet to avoid duplicate CSS on article pages). -->
+<!-- Styles live in src/styles/article.css to avoid duplicate CSS on article pages. -->
 
 {hasMarkmap && <script>import "~/scripts/markmap-renderer.ts";</script>}
 {hasChart && <script>import "~/scripts/chart-renderer.ts";</script>}

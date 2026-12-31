@@ -1,15 +1,7 @@
 #!/usr/bin/env node
 /**
- * Package smoke test (F6): locks down which files actually get published and the "bare Node cannot import" rule.
- * Documented limitation.
- *
- *   pnpm --filter ./packages/ui test
- *
- * The package's visible API is `.astro` components; only Astro/Vite's compiler can consume them—no "compile to plain JS".
- * This is the case. Therefore, assertions here are split into two categories:
- *  1. Release shape: every entry in the manifest points to a real file in dist, and component bodies (.astro) are indeed in the package;
- *  2. Constraint verification: bare Node imports of barrel files will fail due to `.astro` extensions (exactly what the README
- *  "Requirements" section specifies) — tests lock this constraint to prevent someone from assuming it works and silently releasing a broken package.
+ * Package smoke test: every manifest entry points to a real file in dist and `.astro` component bodies ship in the package;
+ * bare Node imports of barrel files fail on `.astro` extensions, which only Astro/Vite's compiler can consume.
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";

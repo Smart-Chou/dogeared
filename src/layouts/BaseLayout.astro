@@ -5,7 +5,7 @@ import "~/styles/global.css";
 // old scale (2/4px radius, 30/36px font-size scale, full-width shell). Loaded once here;
 // Generated output is unlayered, taking precedence over the old values in global.css's @layer(variables).
 import "~/styles/tokens/tokens.css";
-// Page-level styles are consolidated into the global style chain (existing decision):
+// Page-level styles are consolidated into the global style chain:
 // No longer fetch a fresh CSS copy on page navigation — on slow links, that request was the root cause of content appearing before styles arrived.
 // home.css rules are now all scoped under.home-page; article.css is last, and component rules still follow base styles.
 import "~/styles/home.css";
@@ -28,6 +28,10 @@ interface Props {
     description: string;
     image?: string;
     imageAlt?: string;
+    /** Intrinsic dimensions / MIME type of `image`, emitted as og:image:width|height|type. */
+    imageWidth?: number;
+    imageHeight?: number;
+    imageType?: string;
     keywords?: string | string[];
     publishedTime?: Date | string;
     modifiedTime?: Date | string;
@@ -45,8 +49,7 @@ interface Props {
     template?: "default" | "splash" | "doc";
     /**
      * Shell columns. `auto` (default) = wrapper only when `template="doc"` exists or `columns` is explicitly passed;
-     * `8-4` / `4-8` = optional 12-col grid columns for 1140 shell (main 8 / sidebar 4),
-     * For direct use by pages refactored for this phase; pages without props output byte-for-byte unchanged.
+     * `8-4` / `4-8` = optional 12-col grid columns for 1140 shell (main 8 / sidebar 4); pages without props output byte-for-byte unchanged.
      */
     columns?: "auto" | "8-4" | "4-8";
 }
@@ -56,6 +59,9 @@ const {
     description,
     image,
     imageAlt,
+    imageWidth,
+    imageHeight,
+    imageType,
     keywords = [],
     publishedTime,
     modifiedTime,
@@ -81,9 +87,8 @@ const hasColumns = columns === "8-4" || columns === "4-8";
 const useWrapper = isDoc || hasColumns;
 
 /**
- * `<html lang>` sourced only from i18n registry : previously was `locale === "en" ? "en" : "zh-CN"`,
- * Newly added ja/ko/fr/zh-TW gets coerced to zh-CN — screen readers and browser hyphenation both pick wrong language.
- * Unknown locale falls back to zh-CN (default behavior of getLocale), zh/en output remains byte-for-byte unchanged.
+ * `<html lang>` sourced only from i18n registry: locale === "en" ? "en" : "zh-CN" would coerce ja/ko/fr/zh-TW to zh-CN,
+ * picking wrong language for screen readers/hyphenation. Unknown locale falls back to zh-CN (getLocale default); zh/en output unchanged.
  */
 const lang = htmlLangOf(loc);
 // This cleanup script is only bundled during preview builds (PUBLIC_PREVIEW=1); it is not included in the production site.
@@ -96,6 +101,9 @@ const lang = htmlLangOf(loc);
         description={description}
         image={image}
         imageAlt={imageAlt}
+        imageWidth={imageWidth}
+        imageHeight={imageHeight}
+        imageType={imageType}
         keywords={keywords}
         publishedTime={publishedTime}
         modifiedTime={modifiedTime}
@@ -151,7 +159,7 @@ const lang = htmlLangOf(loc);
         {!isSplash && <BottomTabs locale={locale} />}
         {
             /*
-            site-level floating player. Mounted outside #app (outside main), so swup does not destroy it on navigation →
+            Site-level floating player. Mounted outside #app (outside main), so swup does not destroy it on navigation →
             playback continues across pages. Gating lives inside the component: visitors who never pressed play get 0 nodes, 0 requests.
         */
         }
@@ -166,9 +174,9 @@ const lang = htmlLangOf(loc);
             import "~/scripts/a11y-scroll";
             import "~/scripts/anchor-scroll";
             import "~/scripts/tab-nav";
-            // Article view count: Persistent module + on-demand dynamic import (existing decision; module does not re-execute after SPA navigation).
+            // Article view count: Persistent module + on-demand dynamic import (module does not re-execute after SPA navigation).
             import "~/scripts/pageview";
-            // Reading progress bar : Persistent listener; SPA navigation replaces the element, not the listener.
+            // Reading progress bar: Persistent listener; SPA navigation replaces the element, not the listener.
             import "~/scripts/reading-progress";
             import "~/scripts/pwa-register";
             // Lightbox: Persistent module + astro:page-load listener. Page-level <script> during swup navigation
@@ -185,14 +193,14 @@ const lang = htmlLangOf(loc);
             loadAlbumLightbox();
             document.addEventListener("astro:page-load", loadAlbumLightbox);
 
-            // The player on `/radio/` pages is handled by BaseLayout's SitePlayer :
+            // The player on `/radio/` pages is handled by BaseLayout's SitePlayer:
             // It is a site-level node and is not loaded per route here.
         </script>
     </body>
 </html>
 
 <style is:global>
-    /* shell container. Width follows 1140 (`--layout-content-wide`), margin 24;
+    /* Shell container. Width follows 1140 (`--layout-content-wide`), margin 24;
        Old `--content-width-max` (1440) is reserved only for full-width templates. */
     .page-wrapper {
         display: grid;
@@ -210,7 +218,7 @@ const lang = htmlLangOf(loc);
         grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     }
 
-    /* Optional 12-column grid: Main 8 / Sidebar 4 (use columns="8-4" directly from this phase) */
+    /* Optional 12-column grid: Main 8 / Sidebar 4 (use columns="8-4" directly) */
     .page-wrapper--8-4 {
         grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     }

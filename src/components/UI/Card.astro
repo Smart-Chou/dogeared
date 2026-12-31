@@ -13,9 +13,8 @@ interface Props {
     rel?: string;
     class?: string;
     /**
-     * Surface language (optional). Default omitted = byte-for-byte identical output to before this phase.
-     * - `media` (default): card brings its own surface (radius + shadow), for standalone media cards.
-     * - `plain`: no own surface, delegated to outer card / list row.
+     * Surface language (optional). Default omitted = byte-for-byte identical output to previous default.
+     * `media` (default) brings its own surface (radius + shadow); `plain` delegates to outer card / list row.
      */
     variant?: "media" | "plain";
     /** Flush grid (optional): remove radius/shadow, image fills cell (gallery 3-col flush use). */

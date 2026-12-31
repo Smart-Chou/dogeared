@@ -3,25 +3,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Article details acceptance  — 8 page-level criteria for `page delivery spec` §3.0 + article page special checks.
- *
- * Coverage:
- *  1. Route 200 (`/article/bitwarden/` and `/article/blog-seo-practice/`)
- *  2. Exactly 1 <h1>; heading hierarchy does not skip levels
- * 3. light/dark × 390/768/1440 no horizontal overflow
- * 4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): `.post` and `.toc.post-toc`
- * serious=0 critical=0 incomplete=0 (dual themes)
- * 5. Tab order = DOM order; focus ring ≥2px and color = --color-ring-focus for each focusable element within `.post` / `.toc`
- * 6. prefers-reduced-motion: 0 running animations, block shifts <0.5px
- * 7. Page-level CLS (≤ 2s after load) ≤ 0.05
- * 8. Closed state: 0 extra network requests when share modal is closed (QR code is inline SVG at build time)
- *
- * Specialized (evidence for this card):
- * · TOC build-time render: read `dist/article/<slug>/index.html` directly, assert TOC nodes match anchors
- * · TOC links navigable: click TOC links in JS on/off states to land on corresponding headings
- * · reading progress: `.reading-progress` scaleX increases (0 → >0.1) on scroll
- * · views: `.waline-pageview-count[data-path="/article/bitwarden/"]` exists
- * · Share/copyright/related sections in 390/1440, light/dark screenshots (saved when ARTICLE_SHOTS=1)
+ * Article details acceptance: single h1, no overflow, axe on `.post`/`.toc`, tab order + focus ring ≥2px, reduced-motion,
+ * CLS ≤0.05, no extra requests when share modal closed; TOC rendered into build artifact and links navigate, reading progress advances, view-count placeholder present.
  */
 
 const AXE_SOURCE = readFileSync(
@@ -37,6 +20,19 @@ const ARTICLE_FILE = path.join(process.cwd(), "dist", "article", "bitwarden", "i
 const THEMES = ["light", "dark"] as const;
 const VIEWPORTS = [390, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
+
+/**
+ * Third-party QR service detection: match hostname/pathname only, never the query string.
+ * Article HTML embeds random cover URLs `pic-api.example.com/api/random?<10 chars>`; a random
+ * query containing "qr" (e.g. ?ncXQRHQSzC) is a cover image, not a QR service request.
+ */
+const QR_URL_PATTERN = /qr|qrcode|chart\.googleapis|api\.qrserver/i;
+
+function isThirdPartyQrRequest(url: string, origin: string): boolean {
+    if (url.startsWith(origin)) return false;
+    const { hostname, pathname } = new URL(url);
+    return QR_URL_PATTERN.test(hostname) || QR_URL_PATTERN.test(pathname);
+}
 
 const EVIDENCE_DIR =
     process.env.ARTICLE_EVIDENCE_DIR ?? path.resolve(process.cwd(), "test-results/reviews/article");
@@ -595,9 +591,25 @@ test("Share overlay closed state: 0 extra network requests (QR code generated lo
     // Same-origin is determined by page.url() origin: baseURL is 127.0.0.1, only excluding localhost would cause same-origin
     // chunks containing "qr" hashes (e.g., feature.DkFqrIlh.js) to be misidentified as third-party services.
     const origin = new URL(page.url()).origin;
-    const qrRequests = requests.filter(
-        (url) => !url.startsWith(origin) && /qr|qrcode|chart\.googleapis|api\.qrserver/i.test(url),
-    );
+    // Random cover URL query must not be classified as a QR request (deterministic guard; the
+    // build-time random suffix makes the live requests check fail only ~1% of builds).
+    expect(
+        isThirdPartyQrRequest("https://pic-api.example.com/api/random?ncXQRHQSzC", origin),
+        "random cover image query containing qr is not a QR request",
+    ).toBe(false);
+    expect(
+        isThirdPartyQrRequest("https://api.qrserver.com/v1/create-qr-code/?data=x", origin),
+        "known QR service hostname must still match",
+    ).toBe(true);
+    expect(
+        isThirdPartyQrRequest("https://chart.googleapis.com/chart?cht=qr", origin),
+        "known QR service hostname must still match",
+    ).toBe(true);
+    expect(
+        isThirdPartyQrRequest("https://example.com/static/qrcode.png", origin),
+        "third-party path containing qrcode must still match",
+    ).toBe(true);
+    const qrRequests = requests.filter((url) => isThirdPartyQrRequest(url, origin));
     expect(
         qrRequests,
         "share QR must be generated locally, no third-party QR service requests",
@@ -693,7 +705,7 @@ test("Logo sprite: icons use /icons.svg and all resolve to graphics (no missing 
     expect(report.zeroBox, "all icons must render non-zero size").toBe(0);
 });
 
-/* ───────────────────────── existing decision · TOC build artifact ───────────────────────── */
+/* ───────────────────────── TOC build artifact ───────────────────────── */
 test("TOC is written into the build artifact", async () => {
     expect(existsSync(ARTICLE_FILE), `missing build artifact ${ARTICLE_FILE}`).toBe(true);
     const html = readFileSync(ARTICLE_FILE, "utf8");
@@ -790,7 +802,7 @@ test.describe("No JS: TOC still renders and navigable ", () => {
     });
 });
 
-/* ───────────────────── this phase · Mobile TOC Drawer (390) ───────────────────── */
+/* ───────────────────── Mobile TOC Drawer (390) ───────────────────── */
 
 test.describe("Mobile TOC drawer", () => {
     test.use({ viewport: { width: 390, height: 844 } });
@@ -907,7 +919,7 @@ test.describe("No JS: Mobile TOC drawer still works (declarative popover)", () =
     });
 });
 
-/* ───────────────────────── existing decision · Reading Progress ───────────────────────── */
+/* ───────────────────────── Reading Progress ───────────────────────── */
 
 test("Reading progress bar advances on scroll", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -938,8 +950,6 @@ test("Reading progress bar advances on scroll", async ({ page }) => {
 
     console.log(`[progress] scaleX: top=${atTop} mid=${mid}`);
 });
-
-/* ───────────────────────── existing decision · View Count ───────────────────────── */
 
 test("View count placeholder with data-path", async ({ page }) => {
     await page.goto(ARTICLE, { waitUntil: "load" });

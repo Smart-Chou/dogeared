@@ -43,10 +43,7 @@ test("Article page tags exist", async ({ page }) => {
     expect(count).toBeGreaterThan(0);
 });
 
-/* ─────────────────────────────────────────────────────────────
-    Append: This card only adds assertions; the 5 original test cases above remain unchanged.
-   Article page redesigned structure/behavior regression grid: TOC, share, copyright, related, progress bar.
-   ───────────────────────────────────────────────────────────── */
+/* Article page redesigned structure/behavior regression grid: TOC, share, copyright, related, progress bar. */
 
 test("Article page structure and design system class names are in place", async ({ page }) => {
     await page.goto("/article/bitwarden/");

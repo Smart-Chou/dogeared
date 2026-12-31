@@ -3,18 +3,8 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Share entry bar + WeChat QR code popup (visual shell change, behavior unchanged)
- *
- * This card only changes skin: platform count/order/links, QR lazy loading, copy link, external link/Esc, focus return all unchanged
- * src/scripts/share.ts (This card unchanged). Therefore the assertions here are divided into four groups:
- *  1. Structural contract: 10 hook node order unchanged, external links still point to the real share domain;
- *  2. Lazy loading spec: closed state has 0 [data-overlay] / 0 QR pack requests / [data-share-qr] empty;
- *  3. Open state: 1 [data-overlay="share"], axe serious/critical=0 (dual theme), click outside + Esc
- *  closing restores focus to the button;
- *  4. Dual breakpoints: 390 has no horizontal overflow, same DOM is usable, overlay sticks to bottom and can be closed.
- *
- * Scope matches e2e/overlays.spec.ts (that file asserts full six-piece set, this file asserts only the share piece)
- * Two files do not import each other: spec helper reuse would drag in the other's test collection.
+ * Share entry bar + WeChat QR popup: hook node order and share-domain links, lazy loading, open-state axe/focus return, and 390 dual-breakpoint overflow.
+ * Does not import e2e/overlays.spec.ts: spec helper reuse would drag in the other file's test collection.
  */
 
 const AXE_SOURCE = readFileSync(
@@ -56,6 +46,19 @@ async function settle(page: Page): Promise<void> {
             requestAnimationFrame(() => requestAnimationFrame(() => r())),
         );
     });
+}
+
+/**
+ * Third-party QR service detection: match hostname/pathname only, never the query string.
+ * Article HTML embeds random cover URLs `pic-api.example.com/api/random?<10 chars>`; a random
+ * query containing "qr" is a cover image, not a QR service request.
+ */
+const QR_URL_PATTERN = /qr|qrcode|chart\.googleapis|api\.qrserver/i;
+
+function isThirdPartyQrRequest(url: string, origin: string): boolean {
+    if (url.startsWith(origin)) return false;
+    const { hostname, pathname } = new URL(url);
+    return QR_URL_PATTERN.test(hostname) || QR_URL_PATTERN.test(pathname);
 }
 
 async function axeShare(page: Page) {
@@ -181,9 +184,9 @@ test("1440 closed: 10 share hooks unchanged order, external links retain real sh
         const count = el.querySelector(".share-count") as HTMLElement;
         return {
             /**
-             * Vertical bar changed from `::before` pseudo-element to **real border** (`share.css:35`
+             * Vertical bar changed from `::before` pseudo-element to **real border** (`share.css:33`
              * `border-inline-start: 2px solid var(--color-accent-solid)`).
-             * Reason for change documented in `share.css:40` comments: pseudo-element would cover
+             * Reason for change documented in `share.css:38` comments: pseudo-element would cover
              * `.share-label` / `.share-count`, **axe reports color-contrast incomplete**.
              *
              * Therefore must read border width, not `::before` width — pseudo-element already
@@ -242,14 +245,30 @@ for (const theme of THEMES) {
             "WeChat launch loads overlay base/QR pack on demand.",
         ).toBeGreaterThan(0);
         const origin = new URL(page.url()).origin;
+        // Random cover URL query must not be classified as a QR request (deterministic guard; the
+        // build-time random suffix makes the live requests check fail only ~1% of builds).
         expect(
-            requests.filter(
-                (url) => !url.startsWith(origin) && /qr|qrcode|chart\.googleapis/i.test(url),
-            ),
+            isThirdPartyQrRequest("https://pic-api.example.com/api/random?ncXQRHQSzC", origin),
+            "random cover image query containing qr is not a QR request",
+        ).toBe(false);
+        expect(
+            isThirdPartyQrRequest("https://api.qrserver.com/v1/create-qr-code/?data=x", origin),
+            "known QR service hostname must still match",
+        ).toBe(true);
+        expect(
+            isThirdPartyQrRequest("https://chart.googleapis.com/chart?cht=qr", origin),
+            "known QR service hostname must still match",
+        ).toBe(true);
+        expect(
+            isThirdPartyQrRequest("https://example.com/static/qrcode.png", origin),
+            "third-party path containing qrcode must still match",
+        ).toBe(true);
+        expect(
+            requests.filter((url) => isThirdPartyQrRequest(url, origin)),
             "QR codes must be generated locally.",
         ).toEqual([]);
 
-        // Post-reskin card structure (selection §4.17 shell: eyebrow / title / viewfinder / help / footnote)
+        // Share card shell: eyebrow / title / viewfinder / help / footnote
         for (const sel of [
             ".share-card",
             ".share-card-head",
